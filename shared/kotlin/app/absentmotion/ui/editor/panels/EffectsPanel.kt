@@ -162,10 +162,11 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                     val expanded = i == index
                     val itemDef = if (expanded) definition else catalog.find(effect["id"] ?: "")
                     EffectAccordionItem(state, reorder, i, effects.size, effect, itemDef, expanded, rail = true, move = { from, to -> state.reorderEffect(layer.id, effects.size, from, to) }) {
+                        if (expanded && puppet && effect.puppetRigid(layer.t)) PuppetSection(state, layer, i, effect, pin, pinField, { pinField = it }, adding, { pin = it; pinField = "position"; if (it != null) active = null }) { adding = it }
                         if (expanded && rigged) BonesSection(state, layer, i, effect, joint, pinField, { pinField = it; active = null }, adding, ::chooseJoint) { adding = it }
                         if (itemDef != null) EffectSettings(state, layer, effect, itemDef, if (expanded) active else null, { active = it; pin = null }, scroll = null, effectIndex = i)
                         else Text(effect["id"] ?: "", Modifier.padding(12.dp).dimmed(), color = Am.OnDark, fontSize = 14.sp)
-                        if (expanded && puppet) PuppetSection(state, layer, i, effect, pin, pinField, { pinField = it }, adding, { pin = it; pinField = "position"; if (it != null) active = null }) { adding = it }
+                        if (expanded && puppet && !effect.puppetRigid(layer.t)) PuppetSection(state, layer, i, effect, pin, pinField, { pinField = it }, adding, { pin = it; pinField = "position"; if (it != null) active = null }) { adding = it }
                         if (expanded && pathText) TextPathHint(state, layer, effect)
                     }
                 }
@@ -220,10 +221,11 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                     val expanded = i == index
                     val itemDef = if (expanded) definition else catalog.find(effect["id"] ?: "")
                     EffectAccordionItem(state, reorder, i, effects.size, effect, itemDef, expanded, rail = false, move = { from, to -> state.reorderEffect(id, effects.size, from, to) }) {
+                        if (expanded && puppet && effect.puppetRigid(layer.t)) PuppetSection(state, layer, i, effect, pin, pinField, { pinField = it }, adding, { pin = it; pinField = "position"; if (it != null) active = null }) { adding = it }
                         if (expanded && rigged) BonesSection(state, layer, i, effect, joint, pinField, { pinField = it; active = null }, adding, ::chooseJoint) { adding = it }
                         if (itemDef != null) EffectSettings(state, layer, effect, itemDef, if (expanded) active else null, { active = it; pin = null }, scroll = null, effectIndex = i)
                         else Text(effect["id"] ?: "", Modifier.padding(12.dp).dimmed(), color = Am.OnDark, fontSize = 12.sp)
-                        if (expanded && puppet) PuppetSection(state, layer, i, effect, pin, pinField, { pinField = it }, adding, { pin = it; pinField = "position"; if (it != null) active = null }) { adding = it }
+                        if (expanded && puppet && !effect.puppetRigid(layer.t)) PuppetSection(state, layer, i, effect, pin, pinField, { pinField = it }, adding, { pin = it; pinField = "position"; if (it != null) active = null }) { adding = it }
                         if (expanded && pathText) TextPathHint(state, layer, effect)
                     }
                 }

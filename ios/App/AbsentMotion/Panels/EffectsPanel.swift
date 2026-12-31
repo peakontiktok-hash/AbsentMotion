@@ -232,15 +232,16 @@ private struct EffectItem: View {
     private var name: String { definition?.name ?? effect.get(attr: "id")?.split(separator: ".").last.map(String.init) ?? "" }
 
     @ViewBuilder private var content: some View {
-        let mode = EffectsPanelKt.effectMode(instance: effect, definition: definition)
+        let mode = EffectsPanelKt.effectMode(instance: effect, definition: definition), pinsFirst = effect.puppetRigid(t: layer.t)
         VStack(spacing: 0) {
+            if mode.puppet && pinsFirst { PuppetSection(state: state, host: host, layer: layer, index: index, effect: effect) }
             if mode.rigged { BonesSection(state: state, host: host, layer: layer, index: index, effect: effect) }
             if let definition {
                 EffectSettings(state: state, host: host, layer: layer, instance: effect, definition: definition, index: index, active: active)
             } else {
                 label(effect.get(attr: "id") ?? "", rail ? 14 : 12, Am.OnDark).padding(12).wide(.leading).dimmed()
             }
-            if mode.puppet { PuppetSection(state: state, host: host, layer: layer, index: index, effect: effect) }
+            if mode.puppet && !pinsFirst { PuppetSection(state: state, host: host, layer: layer, index: index, effect: effect) }
             if mode.pathText { TextPathHint(state: state, layer: layer, effect: effect) }
         }
         .padding(.bottom, rail ? 6 : 0).tutorialGuard(any: true)

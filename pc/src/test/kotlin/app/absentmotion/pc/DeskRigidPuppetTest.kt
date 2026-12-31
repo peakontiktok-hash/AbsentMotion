@@ -8,10 +8,13 @@ import app.absentmotion.R
 import app.absentmotion.desk.DeskApp
 import app.absentmotion.desk.DeskAppState
 import app.absentmotion.desk.Strings
+import app.absentmotion.editor.EditorPanel
+import app.absentmotion.editor.gizmoShown
 import app.absentmotion.editor.toggleKeyframe
 import app.absentmotion.media.CatalogModel
 import app.absentmotion.media.CatalogPage
 import app.absentmotion.media.searchCatalog
+import app.absentmotion.engine.SpaceView
 import app.absentmotion.model.Pt
 import app.absentmotion.model.Scene
 import app.absentmotion.model.allPuppetPins
@@ -129,7 +132,7 @@ class DeskRigidPuppetTest {
             assertEquals(350f, rest[0], 3f)
             assertNull(runBlocking { editor.engine.propertyNumbers(7, 0, "@puppet.rest:380.0,-60.0", editor.timeMs) })
             shot("panel-bent")
-            onAllNodesWithText(Strings.get(R.string.puppet_bend)).onFirst().performClick()
+            onAllNodesWithText(Strings.get(R.string.puppet_bend)).onFirst().performScrollTo().performClick()
             settle()
             assertEquals("pinRotation3", editor.keyTarget!!.ref.name)
             shot("panel-bend-pin")
@@ -186,6 +189,13 @@ class DeskRigidPuppetTest {
             assertEquals("model", editor.selected!!.kind)
             repeat(20) { mainClock.advanceTimeBy(500); Thread.sleep(200); waitForIdle() }
             shot("catalog-added")
+            runOnIdle { editor.panel = EditorPanel.MoveTransform }
+            repeat(4) { mainClock.advanceTimeBy(500); Thread.sleep(100); waitForIdle() }
+            shot("model-transform")
+            runOnIdle { editor.spaceView = SpaceView(35f, 20f) }
+            repeat(8) { mainClock.advanceTimeBy(500); Thread.sleep(200); waitForIdle() }
+            assertTrue(editor.gizmoShown)
+            shot("model-axes")
             runBlocking { app.closeEditor() }
             app.engine.close()
         }

@@ -402,7 +402,7 @@
     },
     "ui/editor/panels/EffectsPanel.kt": {
       "swift": ["Panels/EffectsPanel.swift"],
-      "hash": "f527aee82d4a"
+      "hash": "a35bd6144840"
     },
     "ui/editor/panels/FrameGrid.kt": {
       "swift": ["Panels/FramePanel.swift"],
