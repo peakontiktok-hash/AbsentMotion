@@ -1,0 +1,66 @@
+name: test-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - puppet-pins-3d-catalog
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+      - name: Read the version
+        id: version
+        run: |
+          $version = ((Get-Content version.properties) | Where-Object { $_ -like 'versionName=*' } | Select-Object -First 1).Split('=')[1].Trim()
+          Add-Content -Encoding ascii -Path $env:GITHUB_OUTPUT -Value "version=$version"
+          Add-Content -Encoding ascii -Path $env:GITHUB_OUTPUT -Value "llvm=$((Select-String -Path windows/ci_build.ps1 -Pattern 'llvmorg-[0-9.]+').Matches[0].Value)"
+      - id: skia
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}\amw\skia
+          key: windows-skia-${{ steps.version.outputs.llvm }}-${{ hashFiles('tools/build_skia.sh', 'tools/build_gn.sh', 'tools/skia_sync.py', 'tools/skia-patches/*.patch', 'windows/skia-args.gn') }}
+      - id: ffamp
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}\amw\ffamp-libraries
+          key: windows-ffamp-${{ steps.version.outputs.llvm }}-${{ hashFiles('third_party/FFamp/third_party/build_windows.sh') }}
+      - name: Build Skia
+        run: ./windows/ci_build.ps1 -Step skia -Work "$env:RUNNER_TEMP\amw"
+      - if: steps.skia.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}\amw\skia
+          key: ${{ steps.skia.outputs.cache-primary-key }}
+      - name: Build the FFamp libraries
+        run: ./windows/ci_build.ps1 -Step libraries -Work "$env:RUNNER_TEMP\amw"
+      - if: steps.ffamp.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}\amw\ffamp-libraries
+          key: ${{ steps.ffamp.outputs.cache-primary-key }}
+      - name: Build the app folder
+        run: ./windows/ci_build.ps1 -Step app -Work "$env:RUNNER_TEMP\amw"
+      - name: Build the installer
+        run: ./windows/ci_build.ps1 -Step installers -Work "$env:RUNNER_TEMP\amw"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-test-setup
+          compression-level: 0
+          if-no-files-found: error
+          path: pc/build/compose/binaries/main/windows/AbsentMotion-*-windows-x64-setup.exe
