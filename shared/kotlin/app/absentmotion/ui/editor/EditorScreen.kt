@@ -363,6 +363,9 @@ internal fun EditorTools(state: EditorState, scope: kotlinx.coroutines.Coroutine
                 11 -> app.absentmotion.ui.home.SmoothSlowmoScreen(engine = state.engine) { close() }
                 12 -> app.absentmotion.ui.home.FrameGrabScreen(state) { close() }
                 13 -> app.absentmotion.ui.home.ModelCatalogScreen(state) { close() }
+                14 -> app.absentmotion.ui.home.SoundLibraryScreen(state) { close() }
+                15 -> app.absentmotion.ui.home.PinImportScreen(state) { close() }
+                16 -> app.absentmotion.ui.home.FontImportScreen(state) { close() }
             }
         }
     }

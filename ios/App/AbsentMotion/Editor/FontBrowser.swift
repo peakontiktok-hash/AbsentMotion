@@ -40,21 +40,24 @@ private struct FontStar: View {
 struct FontBrowser: View {
     let library: FontLibrary
     var sample: String?
+    var onlyDaFont = false
     let select: (String) -> Void
     let close: () -> Void
 
     var body: some View {
         Hosted(make: { FontBrowserHost(library: library, onSelect: select, sample: sample) }, stop: { $0.close() }) { host in
-            FontBrowserBody(host: host, close: close)
+            FontBrowserBody(host: host, onlyDaFont: onlyDaFont, close: close)
         }
     }
 }
 
 private struct FontBrowserBody: View {
     let host: FontBrowserHost
+    var onlyDaFont = false
     let close: () -> Void
     @State private var drawer = false
-    @State private var daFont = false
+    @State private var daFontOpen = false
+    private var daFont: Bool { onlyDaFont || daFontOpen }
     @State private var languageMenu = false
     @State private var languageAt = CGRect.zero
     @State private var first = 0
@@ -62,6 +65,8 @@ private struct FontBrowserBody: View {
     @Environment(\.wide) private var wide
     @Environment(\.tablet) private var tablet
     @Environment(\.openURL) private var openURL
+
+    private func leaveDaFont() { if onlyDaFont { close() } else { animate { daFontOpen = false } } }
 
     private var searching: Bool { !(host.search ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -87,7 +92,7 @@ private struct FontBrowserBody: View {
             })
             if drawer { drawerView.transition(.opacity) }
             if daFont {
-                DaFontPanel(host: host, initial: host.search) { animate { daFont = false } }.background(Am.PanelInset).modifier(SwipeBack { animate { daFont = false } }).transition(.move(edge: .trailing))
+                DaFontPanel(host: host, initial: host.search, uses: onlyDaFont) { leaveDaFont() }.background(Am.PanelInset).modifier(SwipeBack { leaveDaFont() }).transition(.move(edge: .trailing))
             }
             if host.loading {
                 Color.black.opacity(0.5).contentShape(Rectangle()).onTapGesture {}.overlay {
@@ -171,7 +176,7 @@ private struct FontBrowserBody: View {
             }
             LazyVStack(spacing: 0) { ForEach(results.google, id: \.family) { family in googleRow(family) } }
             if host.source == .google && !searching { label(tr(R.font_google_hint), 13, Am.Caption).multilineTextAlignment(.center).wide().padding(16) }
-            Press(tr(R.dafont_find), action: { animate { daFont = true } }) {
+            Press(tr(R.dafont_find), action: { animate { daFontOpen = true } }) {
                 VStack(alignment: .leading, spacing: 4) {
                     label(tr(R.dafont_find), 15, Am.Gold)
                     label(tr(R.dafont_hint), 12, Am.Caption).multilineTextAlignment(.leading)
@@ -328,13 +333,14 @@ private struct SectionLine: View {
 private struct FontAddButton: View {
     let added: Bool
     let busy: Bool
+    var use = false
     let action: () -> Void
 
     var body: some View {
-        Press(tr(added ? R.dafont_added : R.dafont_add), enabled: !busy, action: action) {
+        Press(tr(added ? (use ? R.font_use : R.dafont_added) : R.dafont_add), enabled: !busy, action: action) {
             ZStack {
                 label(tr(R.dafont_add), 13, Am.OnAccent).lineLimit(1).opacity(!added && !busy ? 1 : 0)
-                label(tr(R.dafont_added), 13, Am.OnDark).lineLimit(1).opacity(added ? 1 : 0)
+                label(tr(use ? R.font_use : R.dafont_added), 13, use ? Am.Gold : Am.OnDark).lineLimit(1).opacity(added ? 1 : 0)
                 if busy { Spinner().frame(width: 18, height: 18) }
             }
             .padding(.horizontal, 14).frame(minWidth: 84, minHeight: 34).background(added ? Am.Field : Am.Accent, in: Capsule())
@@ -346,6 +352,7 @@ private struct FontAddButton: View {
 private struct DaFontPanel: View {
     let host: FontBrowserHost
     let initial: String?
+    var uses = false
     let back: () -> Void
     @Environment(\.wide) private var wide
     @Environment(\.openURL) private var openURL
@@ -402,7 +409,7 @@ private struct DaFontPanel: View {
                 if !detail.isEmpty { label(detail, 12, Am.Gold).lineLimit(1) }
             }
             .wide(.leading)
-            FontAddButton(added: dafont.added[key] != nil, busy: dafont.adding.contains(key)) { dafont.addOther(font: font) }
+            FontAddButton(added: dafont.added[key] != nil, busy: dafont.adding.contains(key), use: uses) { dafont.addOther(font: font) }
         }
         .padding(12).overlay { Rectangle().strokeBorder(Am.Line, lineWidth: 0.5) }
     }
@@ -424,7 +431,7 @@ private struct DaFontPanel: View {
                     label(item.licence.isEmpty ? tr(R.dafont_licence_unknown) : item.licence, 12, Am.Gold).lineLimit(2)
                 }
                 .wide(.leading)
-                FontAddButton(added: font != nil, busy: busy) { dafont.add(item: item) }
+                FontAddButton(added: font != nil, busy: busy, use: uses) { dafont.add(item: item) }
             }
         }
         .padding(12).overlay { Rectangle().strokeBorder(Am.Line, lineWidth: 0.5) }

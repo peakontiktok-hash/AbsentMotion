@@ -86,6 +86,7 @@ internal class CameraField(@StringRes val label: Int, val path: String, val defa
 
 internal val CameraAngle = CameraField(R.string.camerapanel_view_angle, "fov", 60f, 0.2f, 0.1f, 179.9f, 1, "º")
 internal val CameraZoom = CameraField(R.string.camerapanel_zoom, "fov", 60f, 0f, 0f, 0f, 0)
+internal val CameraFocal = CameraField(R.string.camera_focal_length, "fov", 60f, 0f, 1f, 5000f, 1, " mm")
 internal val CameraFocusDistance = CameraField(R.string.camerapanel_focus_distance, "focus-blur/distance", 500f, 5f, 0f, 100000f, 0)
 internal val CameraDepthOfField = CameraField(R.string.camerapanel_depth_of_field, "focus-blur/depth-of-field", 100f, 2f, 0f, 100000f, 0)
 internal val CameraBlurStrength = CameraField(R.string.camerapanel_blur_strength, "focus-blur/strength", 0.5f, 0.01f, 0f, 10f, 2)
@@ -105,7 +106,7 @@ internal fun Layer.blockOn(name: String): Boolean = node.child(name)?.let { it["
 internal fun Layer.withBlock(name: String, on: Boolean): Layer =
     copy(node = node.withChild(name, (node.child(name) ?: XmlNode(name)).with("enabled", if (on) null else "false")))
 
-internal fun cameraRows(tab: Int): List<CameraField> = when (tab) { 0 -> listOf(CameraAngle, CameraZoom); 1 -> listOf(CameraFocusDistance, CameraDepthOfField, CameraBlurStrength); else -> listOf(CameraFogNear, CameraFogFar) }
+internal fun cameraRows(tab: Int): List<CameraField> = when (tab) { 0 -> listOf(CameraAngle, CameraZoom, CameraFocal); 1 -> listOf(CameraFocusDistance, CameraDepthOfField, CameraBlurStrength); else -> listOf(CameraFogNear, CameraFogFar) }
 
 internal fun cameraTarget(layer: Layer, tab: Int, active: Int, orbiting: Boolean): KeyTarget? {
     val rows = cameraRows(tab)
@@ -116,6 +117,14 @@ internal fun cameraTarget(layer: Layer, tab: Int, active: Int, orbiting: Boolean
 internal fun cameraWrite(state: EditorState, f: CameraField, gesture: Boolean, value: (Float) -> Float) {
     state.editSelected(if (gesture) "camera-${f.path}" else null) { l -> l.withValue(f.ref, formatNumber(value(l.number(f)).coerceIn(f.min, f.max))) }
 }
+
+private const val HALF_SENSOR = 18.0
+
+internal fun focalOf(fov: Float): Float = (HALF_SENSOR / tan(Math.toRadians(fov.coerceIn(0.1f, 179.9f) / 2.0))).toFloat()
+
+internal fun fovOfFocal(focal: Float): Float = Math.toDegrees(2 * kotlin.math.atan(HALF_SENSOR / focal.coerceIn(CameraFocal.min, CameraFocal.max))).toFloat()
+
+internal fun cameraWriteFocal(state: EditorState, gesture: Boolean, focal: (Float) -> Float) = cameraWrite(state, CameraAngle, gesture) { fovOfFocal(focal(focalOf(it))) }
 
 internal fun cameraWriteZoom(state: EditorState, size: Int, gesture: Boolean, zoom: (Float) -> Float) {
     val lo = cameraZoomOf(CameraAngle.max, size)
@@ -177,6 +186,10 @@ internal fun CameraPanel(state: EditorState, layer: Layer, modifier: Modifier = 
                         val zoom = cameraZoomOf(angle, size)
                         NumberRow(zoomLabel, "${zoom.toInt()}", active == 1 && !orbiting, true, { d -> active = 1; orbiting = false; writeZoom(true) { it + d * size / 200f } }, { state.endGesture() }, { active = 1; orbiting = false },
                             { active = 1; orbiting = false; state.askNumber(zoomLabel, zoom, "", cameraZoomOf(CameraAngle.max, size), cameraZoomOf(CameraAngle.min, size)) { v -> if (v != zoom) writeZoom(false) { v } } })
+                        val focal = focalOf(angle)
+                        val focalLabel = stringResource(CameraFocal.label)
+                        NumberRow(focalLabel, formatFixed(focal, 1) + CameraFocal.unit, active == 2 && !orbiting, perspective, { d -> active = 2; orbiting = false; cameraWriteFocal(state, true) { it * kotlin.math.exp(d * 0.005f) } }, { state.endGesture() }, { active = 2; orbiting = false },
+                            { active = 2; orbiting = false; state.askNumber(focalLabel, focal, CameraFocal.unit, CameraFocal.min, CameraFocal.max) { v -> cameraWriteFocal(state, false) { v } } })
                         if (desk) SortRow()
                         LookAtRows(state, layer, orbiting) { orbiting = it }
                         SwitchRow(stringResource(R.string.preview_3d_space), state.spaceView != null) { state.toggleSpaceView() }

@@ -655,6 +655,7 @@ bool InsideGroup();
 bool EffectOwnerMatrix(int64_t owner, double timeMs, SkMatrix* matrix);
 const Layer* EffectOwner(int64_t owner);
 void SetPictureMasks(const MediaPictures* masks);
+SkV2 PuppetAspect(const Layer& layer, float t);
 bool PuppetSheet(const Layer& layer, float t, int density, float expansion, warp::Sheet* out);
 bool PuppetNumbers(const Layer& layer, int effect, const std::string& name, double timeMs, const MediaPictures& masks, float values[3]);
 

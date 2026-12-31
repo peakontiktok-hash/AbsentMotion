@@ -478,6 +478,16 @@ float PuppetNumber(const LayerEffect& e, const std::string& name, float t, float
 
 bool PuppetRigid(const LayerEffect& e, float t) { return PuppetNumber(e, "style", t, 0, 0, 1) >= 0.5f; }
 
+std::vector<warp::Pin> Seen(std::vector<warp::Pin> pins, const SkV2& aspect) {
+    for (warp::Pin& p : pins) {
+        p.x *= aspect.x;
+        p.restX *= aspect.x;
+        p.y *= aspect.y;
+        p.restY *= aspect.y;
+    }
+    return pins;
+}
+
 std::vector<warp::Pin> PuppetPins(const LayerEffect& e, float t, double timeMs) {
     const bool sway = PuppetNumber(e, "sway", t, 0, 0, 1) >= 0.5f;
     const float amount = PuppetNumber(e, "swayAmount", t, 15, 0, 500);
@@ -819,7 +829,8 @@ sk_sp<SkImageFilter> PuppetFilter(const Layer& layer, const LayerEffect& e, cons
         warp::Sheet sheet;
         if (!warp::Moved(pins) || !owner || (e.owner && !EffectOwnerMatrix(e.owner, timeMs, &placed))) return input;
         if (!PuppetSheet(*owner, t, (int)std::lround(PuppetNumber(e, "density", t, 24, 8, 48)), PuppetNumber(e, "expansion", t, 0, 0, 500), &sheet)) return input;
-        return PuppetSheetFilter(pins, sheet, area, inside, reach, placed, std::move(input));
+        const SkV2 aspect = PuppetAspect(*owner, t);
+        return PuppetSheetFilter(Seen(pins, aspect), sheet, area, inside, reach, placed * SkMatrix::Scale(1 / aspect.x, 1 / aspect.y), std::move(input));
     }
     const bool special = std::any_of(pins.begin(), pins.end(), [](const warp::Pin& p) { return p.mode != 0; });
     const bool changed = !warp::AtRest(pins) || std::any_of(pins.begin(), pins.end(), [](const warp::Pin& p) {
@@ -4647,17 +4658,22 @@ bool PuppetNumbers(const Layer& layer, int effect, const std::string& name, doub
     const bool made = PuppetSheet(layer, t, (int)std::lround(PuppetNumber(e, "density", t, 24, 8, 48)), PuppetNumber(e, "expansion", t, 0, 0, 500), &sheet);
     SetPictureMasks(nullptr);
     if (!made) return false;
-    const warp::Pose pose = warp::Rigid(sheet, pins);
+    const SkV2 aspect = PuppetAspect(layer, t);
+    const warp::Pose pose = warp::Rigid(sheet, Seen(pins, aspect));
     float x = 0, y = 0;
     const size_t at = name.find(':');
     if (at == std::string::npos || std::sscanf(name.c_str() + at + 1, "%f,%f", &x, &y) != 2 || !std::isfinite(x) || !std::isfinite(y)) return false;
     values[0] = x;
     values[1] = y;
     values[2] = 0;
-    if (name.compare(0, at, "@puppet.spot") == 0) return warp::Forward(sheet, pose, x, y, &values[0], &values[1]);
-    if (name.compare(0, at, "@puppet.rest") != 0) return false;
+    const bool rest = name.compare(0, at, "@puppet.rest") == 0;
+    if (!rest && name.compare(0, at, "@puppet.spot") != 0) return false;
     if (!warp::Moved(pins)) return true;
-    return warp::Backward(sheet, pose, x, y, &values[0], &values[1]);
+    float sx = 0, sy = 0;
+    if (!(rest ? warp::Backward(sheet, pose, x * aspect.x, y * aspect.y, &sx, &sy) : warp::Forward(sheet, pose, x * aspect.x, y * aspect.y, &sx, &sy))) return false;
+    values[0] = sx / aspect.x;
+    values[1] = sy / aspect.y;
+    return true;
 }
 
 }

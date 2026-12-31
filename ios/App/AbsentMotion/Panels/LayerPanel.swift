@@ -138,10 +138,11 @@ struct LayerPanel: View {
         if tab == MoveTab.move || tab == MoveTab.pivot {
             PopupItem(tr(R.transform_own_axes), checked: settings.moveOwnAxes) { menu = false; settings.moveOwnAxes.toggle() }
             if layer.kind != "camera" && basic { PopupItem(tr(R.a11y_tab_pivot), checked: tab == MoveTab.pivot) { menu = false; flip(plan) } }
-            PopupItem(tr(R.transform_enable_xyz_rotation), checked: settings.moveXyzRotation) {
+            PopupItem(tr(R.transform_enable_xyz_rotation), checked: LayerToolsKt.xyzOn(state: state, layer: layer)) {
                 menu = false
-                settings.moveXyzRotation.toggle()
-                if settings.moveXyzRotation && tab == MoveTab.pivot { state.transformTab = MoveTab.move }
+                let on = !LayerToolsKt.xyzOn(state: state, layer: layer)
+                LayerToolsKt.setXyz(state: state, layer: layer, on: on)
+                if on && tab == MoveTab.pivot { state.transformTab = MoveTab.move }
             }
         }
         if !DeskLayoutKt.deskLayout && tab == MoveTab.rotate && (layer.kind != "camera" || state.scene.depthOrder) {

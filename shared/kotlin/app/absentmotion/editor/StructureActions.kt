@@ -5,6 +5,8 @@ import app.absentmotion.globalState
 
 import app.absentmotion.R
 import app.absentmotion.effects.EffectCatalog
+import app.absentmotion.engine.SpaceEye
+import app.absentmotion.engine.SpaceView
 import app.absentmotion.i18n.AppText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -127,19 +129,31 @@ internal val Scene.cameraZoom: Float get() = max(width, height) / tan(Math.toRad
 fun EditorState.addCamera() {
     if (inGroup) return
     cameraTip = !cameraMode && scene.layers.none { it.kind == "camera" }
+    addAndSelect(cameraNode())
+}
+
+fun EditorState.addCamera3d() {
+    if (inGroup) return hint(R.string.camera_3d_group)
+    val camera = Layer(cameraNode())
+    edit { it.withDepthOrder(true).add(camera) }
+    selectedId = camera.id
+    panel = EditorPanel.Camera
+    addOpen = false
+    if (spaceView == null) toggleSpaceView()
+}
+
+private fun EditorState.cameraNode(): XmlNode {
     val zoom = scene.cameraZoom
     val attrs = newLayerAttrs(numbered(AppText.get(R.string.model_layer_camera)))
     if (scene.totalTime > 0) attrs["endTime"] = "${scene.totalTime}"
     attrs["type"] = "perspective"
     fun value(name: String, v: Float) = XmlNode(name, mapOf("value" to formatFloats(floatArrayOf(v))))
-    addAndSelect(
-        XmlNode("camera", attrs, listOf(
-            XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(scene.width / 2f, scene.height / 2f, -zoom)))))),
-            value("fov", 60f),
-            XmlNode("focus-blur", mapOf("enabled" to "false"), listOf(value("strength", 0.5f), value("depth-of-field", zoom / 10), value("distance", zoom))),
-            XmlNode("fog", mapOf("enabled" to "false"), listOf(XmlNode("color", mapOf("value" to "#ffffffff")), value("near-z", zoom), value("far-z", zoom * 2))),
-        )),
-    )
+    return XmlNode("camera", attrs, listOf(
+        XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(scene.width / 2f, scene.height / 2f, -zoom)))))),
+        value("fov", 60f),
+        XmlNode("focus-blur", mapOf("enabled" to "false"), listOf(value("strength", 0.5f), value("depth-of-field", zoom / 10), value("distance", zoom))),
+        XmlNode("fog", mapOf("enabled" to "false"), listOf(XmlNode("color", mapOf("value" to "#ffffffff")), value("near-z", zoom), value("far-z", zoom * 2))),
+    ))
 }
 
 fun EditorState.addLight() {
@@ -185,6 +199,17 @@ fun EditorState.addAdjustmentBlock(startMs: Int = sampleMs, lengthMs: Int = 1000
     val from = startMs.coerceIn(0, scene.totalTime.coerceAtLeast(0))
     val to = minOf(scene.totalTime.coerceAtLeast(from + 1), from + lengthMs.coerceAtLeast(1))
     addAndSelect(adjustmentBlock(newLayerAttrs(numbered(AppText.get(R.string.adjustment_block))) + mapOf("startTime" to "$from", "endTime" to "$to"), scene.width, scene.height, look.instance()))
+}
+
+fun EditorState.addAdjustmentLayer() {
+    val look = EffectCatalog.read(settings.context).find("absent.backdrop") ?: return
+    val attrs = newLayerAttrs(numbered(AppText.get(R.string.adjustment_layer)))
+    if (scene.totalTime > 0) {
+        attrs["startTime"] = "0"
+        attrs["endTime"] = "${scene.totalTime}"
+    }
+    addAndSelect(adjustmentBlock(attrs, scene.width, scene.height, look.instance()))
+    panel = EditorPanel.Effects
 }
 
 fun EditorState.groupLayers(ids: Set<Long>, blend: String? = null, anchor: Pair<Float, Float>? = null) {
@@ -394,6 +419,29 @@ internal fun Scene.turnedInSpace(layer: Layer, timeMs: Int, axis: Int, degrees: 
     val next = mul(parent.inverse(), mul(spin(axis, degrees.toDouble()), now.turn))
     val (x, y, z) = nearestTurn(next, layer.at(timeMs, fps).tilt, ownPlace(layer, timeMs, fps).rot)
     return layer.withTilt(x, y).withTransform("rotation", z)
+}
+
+internal fun Scene.seenFrom(camera: Layer, timeMs: Int, view: SpaceView): Layer {
+    val eye = SpaceEye(view, width, height)
+    val at = eye.place
+    val target = if (camera.orbits) lookTarget(camera) else null
+    if (target != null) {
+        val from = camera.orbitPlace
+        val (angle, height) = orbitSpot(camera, target, at, timeMs)
+        val middle = standing(target, timeMs)
+        val far = kotlin.math.sqrt((0..2).sumOf { i -> (at[i] - middle[i]).toDouble().let { it * it } }).toFloat()
+        return camera.withSpot(angle + 360f * ((from[0] - angle) / 360f).roundToInt(), height, far)
+    }
+    val from = standing(camera, timeMs)
+    val moved = steppedInSpace(camera, timeMs, FloatArray(3) { at[it] - from[it] })
+    if (camera.lookAt != null) return moved
+    val now = pose(camera, timeMs)
+    val here = camera.at(timeMs, fps)
+    val rotation = ownPlace(camera, timeMs, fps).rot
+    val parent = mul(now.turn, turnOf(rotation, here.tilt).inverse())
+    val axes = eye.axes
+    val (x, y, z) = nearestTurn(mul(parent.inverse(), DoubleArray(9) { axes[it % 3][it / 3] }), here.tilt, rotation)
+    return moved.withTilt(x, y).withTransform("rotation", z)
 }
 
 private fun Scene.parentOf(layer: Layer): Layer? =

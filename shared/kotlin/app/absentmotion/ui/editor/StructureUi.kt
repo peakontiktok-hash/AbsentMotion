@@ -74,7 +74,9 @@ import app.absentmotion.editor.removeAudioOfChosen
 import app.absentmotion.editor.chosenHasSound
 import app.absentmotion.editor.chosenMuted
 import app.absentmotion.editor.muteChosen
+import app.absentmotion.editor.addAdjustmentLayer
 import app.absentmotion.editor.addCamera
+import app.absentmotion.editor.addCamera3d
 import app.absentmotion.editor.addLight
 import app.absentmotion.editor.addEmptyGroup
 import app.absentmotion.editor.addAdjustmentBlock
@@ -220,6 +222,8 @@ private fun ObjectTiles(state: EditorState, reading: Boolean, pick: () -> Unit, 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ObjectTile(stringResource(R.string.adjustment_block), PanelIcons.Effects, tile) { state.addAdjustmentBlock() }
             ObjectTile(stringResource(R.string.model_catalog), ChromeIcons.Model3d, tile) { state.toolOpen = 13 }
+            ObjectTile(stringResource(R.string.camera_3d), PanelIcons.Camera, tile, enabled = !state.inGroup) { state.addCamera3d() }
+            ObjectTile(stringResource(R.string.adjustment_layer), PanelIcons.Effects, tile) { state.addAdjustmentLayer() }
         }
     }
 }

@@ -285,6 +285,8 @@ private struct ObjectTiles: View {
                 HStack(spacing: 8) {
                     tile(tr(R.adjustment_block), PanelIcons.shared.Effects, side, drags: true) { state.addAdjustmentBlock(startMs: state.sampleMs, lengthMs: 1000) }
                     tile(tr(R.model_catalog), ChromeIcons.shared.Model3d, side) { state.toolOpen = 13 }
+                    tile(tr(R.camera_3d), PanelIcons.shared.Camera, side, enabled: !state.inGroup, drags: true) { state.addCamera3d() }
+                    tile(tr(R.adjustment_layer), PanelIcons.shared.Effects, side, drags: true) { state.addAdjustmentLayer() }
                 }
             }
             .padding(10).fill(.topLeading)

@@ -48,6 +48,7 @@ class AppSettings(internal val context: Context) {
     private var frameSizeState by mutableIntStateOf(prefs.getInt("frameGridSize", 96))
     private var rotate3dState by mutableStateOf(prefs.getBoolean("rotate3d", false))
     private var rotateFreeState by mutableStateOf(prefs.getBoolean("rotateFree", false))
+    private var modelXyzState by mutableStateOf(prefs.getBoolean("modelXyz", true))
     private var moveXyzRotationState by mutableStateOf(prefs.getBoolean("moveXyzRotation", false))
     private var lowDrawPanelState by mutableStateOf(prefs.getBoolean("drawLowPanel", false))
     private var bigCanvasState by mutableStateOf(if (prefs.contains("drawBigCanvas")) prefs.getBoolean("drawBigCanvas", false) else null)
@@ -251,6 +252,10 @@ class AppSettings(internal val context: Context) {
     var rotateFree: Boolean
         get() = rotateFreeState
         set(value) { rotateFreeState = value; prefs.edit().putBoolean("rotateFree", value).apply() }
+
+    var modelXyz: Boolean
+        get() = modelXyzState
+        set(value) { modelXyzState = value; prefs.edit().putBoolean("modelXyz", value).apply() }
 
     var moveXyzRotation: Boolean
         get() = moveXyzRotationState

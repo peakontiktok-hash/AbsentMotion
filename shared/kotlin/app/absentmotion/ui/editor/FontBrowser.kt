@@ -65,7 +65,7 @@ private val BrowserLine get() = Am.Line
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClose: () -> Unit, googleList: (suspend () -> List<GoogleFamily>)? = null, deviceList: List<FontName>? = null, sample: String? = null,
-    daFontPages: suspend (String?, Int) -> DaFontPage = ::daFontSearch) {
+    daFontPages: suspend (String?, Int) -> DaFontPage = ::daFontSearch, onlyDaFont: Boolean = false) {
     val context = LocalContext.current
     val searchFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -84,7 +84,8 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
     var source by remember { mutableStateOf(FontSource.All) }
     var google by remember { mutableStateOf(emptyList<GoogleFamily>()) }
     var downloading by remember { mutableStateOf<String?>(null) }
-    var daFont by remember { mutableStateOf(false) }
+    var daFont by remember { mutableStateOf(onlyDaFont) }
+    val leaveDaFont = { if (onlyDaFont) onClose() else daFont = false }
     val searching = !search.isNullOrBlank()
     LaunchedEffect(searching) { if (searching && google.isEmpty()) google = (googleList ?: library::googleFonts)() }
     val device by produceState(emptyList<FontName>(), deviceList) { value = deviceList ?: withContext(Dispatchers.IO) { library.deviceFonts() } }
@@ -138,7 +139,7 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
     val closeSearch = { search = null; source = FontSource.All }
     val example = remember(sample) { fontSample(sample) }
     val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
-    BackHandler { when { daFont -> daFont = false; drawer -> drawer = false; search != null || source != FontSource.All -> closeSearch(); else -> onClose() } }
+    BackHandler { when { daFont -> leaveDaFont(); drawer -> drawer = false; search != null || source != FontSource.All -> closeSearch(); else -> onClose() } }
     val favourites = remember(revision) { library.favourites.toSet() }
     val imported = remember(revision) { library.importedFonts() }
     val results = remember(revision, categories, sorting, language, search, source, google, device) { fontResults(library, imported, favourites, categories, sorting, language, search, source, google, device) }
@@ -280,7 +281,7 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
         } }
         Presence(daFont) {
             Box(Modifier.presence(fade = false, slideX = 1f).fillMaxSize().background(BrowserBg).clickable(interactionSource = null, indication = null) {}) {
-                DaFontPanel(search, daFontPages, addDaFont, freeFonts, addFree, choose) { daFont = false }
+                DaFontPanel(search, daFontPages, addDaFont, freeFonts, addFree, choose, onlyDaFont, leaveDaFont)
             }
         }
         if (loading) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f)).clickable(interactionSource = null, indication = null) {}, contentAlignment = Alignment.Center) {
@@ -441,19 +442,19 @@ private fun SectionDivider(title: String) {
 }
 
 @Composable
-private fun AddButton(added: Boolean, busy: Boolean, onClick: () -> Unit) {
+private fun AddButton(added: Boolean, busy: Boolean, use: Boolean = false, onClick: () -> Unit) {
     Box(Modifier.padding(start = 10.dp).widthIn(min = 84.dp).height(34.dp).clip(RoundedCornerShape(17.dp)).background(if (added) Am.Field else Am.Accent)
         .clickable(enabled = !busy, onClick = onClick).padding(horizontal = 14.dp), Alignment.Center) {
         val hidden = Modifier.alpha(0f).clearAndSetSemantics {}
         Text(stringResource(R.string.dafont_add), if (!added && !busy) Modifier else hidden, color = Am.OnAccent, fontSize = 13.sp, maxLines = 1)
-        Text(stringResource(R.string.dafont_added), if (added) Modifier else hidden, color = Am.OnDark, fontSize = 13.sp, maxLines = 1)
+        Text(stringResource(if (use) R.string.font_use else R.string.dafont_added), if (added) Modifier else hidden, color = if (use) Am.Gold else Am.OnDark, fontSize = 13.sp, maxLines = 1)
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Am.OnAccent, strokeWidth = 2.dp)
     }
 }
 
 @Composable
 private fun DaFontPanel(initial: String?, pages: suspend (String?, Int) -> DaFontPage, add: suspend (String) -> String?, others: suspend (String) -> List<FreeFont>, addOther: suspend (FreeFont) -> String?,
-    use: (String) -> Unit, onClose: () -> Unit) {
+    use: (String) -> Unit, uses: Boolean = false, onClose: () -> Unit) {
     val links = androidx.compose.ui.platform.LocalUriHandler.current
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -517,7 +518,7 @@ private fun DaFontPanel(initial: String?, pages: suspend (String?, Int) -> DaFon
                             if (item.author.isNotEmpty()) Text(stringResource(R.string.dafont_by, item.author), color = Am.Caption, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Text(item.licence.ifEmpty { stringResource(R.string.dafont_licence_unknown) }, color = Am.Gold, fontSize = 12.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
-                        AddButton(font != null, item.slug in adding) {
+                        AddButton(font != null, item.slug in adding, uses) {
                             if (font != null) use(font)
                             else scope.launch { adding += item.slug; add(item.slug)?.let { added[item.slug] = it }; adding -= item.slug }
                         }
@@ -547,7 +548,7 @@ private fun DaFontPanel(initial: String?, pages: suspend (String?, Int) -> DaFon
                             val detail = other.licence.ifEmpty { CategoryLabels[other.category]?.let { stringResource(it) }.orEmpty() }
                             if (detail.isNotEmpty()) Text(detail, color = Am.Gold, fontSize = 12.sp, maxLines = 1)
                         }
-                        AddButton(font != null, key in adding) {
+                        AddButton(font != null, key in adding, uses) {
                             if (font != null) use(font)
                             else scope.launch { adding += key; addOther(other)?.let { added[key] = it }; adding -= key }
                         }

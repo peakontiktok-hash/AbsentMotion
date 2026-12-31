@@ -71,8 +71,16 @@ struct CameraPanel: View {
                     if v.floatValue != zoom { CameraPanelKt.cameraWriteZoom(state: state, size: size, gesture: false) { _ in v } }
                 }
             })
+        focal(angle, perspective)
         LookAtRows(state: state, layer: layer, active: orbiting) { orbiting = $0 }
         SwitchRow(tr(R.preview_3d_space), state.spaceView != nil, home: false) { _ in state.toggleSpaceView() }.frame(height: 40).padding(.horizontal, 8)
+    }
+
+    private func focal(_ angle: Float, _ perspective: Bool) -> some View {
+        let field = CameraPanelKt.CameraFocal, value = CameraPanelKt.focalOf(fov: angle), name = tr(field.label)
+        return CameraRow(label: name, text: fixed(value, 1) + field.unit, active: active == 2 && !orbiting, enabled: perspective,
+            drag: { d in active = 2; orbiting = false; CameraPanelKt.cameraWriteFocal(state: state, gesture: true) { KotlinFloat(value: $0.floatValue * exp(d * 0.005)) } }, end: { state.endGesture() }, select: { active = 2; orbiting = false },
+            type: { active = 2; orbiting = false; state.askNumber(label: name, value: value, unit: field.unit, min: field.min, max: field.max, confirm: false) { v in CameraPanelKt.cameraWriteFocal(state: state, gesture: false) { _ in v } } })
     }
 
     @ViewBuilder private func focus(_ rows: [CameraField]) -> some View {

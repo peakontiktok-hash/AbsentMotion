@@ -1,5 +1,7 @@
 package app.absentmotion.ui.editor
 
+import app.absentmotion.editor.addAdjustmentLayer
+import app.absentmotion.editor.addCamera3d
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -345,6 +347,8 @@ internal fun DeskObjects(state: EditorState) {
         item { DeskIconTile(state, stringResource(R.string.text_to_speech), ChromeIcons.Captions, direct = false) { speaking = true } }
         item { DeskIconTile(state, stringResource(R.string.adjustment_block), PanelIcons.Effects) { state.addAdjustmentBlock() } }
         item { DeskIconTile(state, stringResource(R.string.model_catalog), ChromeIcons.Model3d, direct = false) { state.toolOpen = 13 } }
+        item { DeskIconTile(state, stringResource(R.string.camera_3d), PanelIcons.Camera, enabled = !state.inGroup) { state.addCamera3d() } }
+        item { DeskIconTile(state, stringResource(R.string.adjustment_layer), PanelIcons.Effects) { state.addAdjustmentLayer() } }
     }
     if (speaking) VoiceSheet(state) { speaking = false }
 }

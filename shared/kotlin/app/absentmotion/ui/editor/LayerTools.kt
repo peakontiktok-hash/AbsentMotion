@@ -555,9 +555,9 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
         if (shown == 0 || shown == PIVOT_TAB) {
             MenuRow(stringResource(R.string.transform_own_axes), trailing = if (state.settings.moveOwnAxes) PanelIcons.Check else null, divider = false) { state.settings.moveOwnAxes = !state.settings.moveOwnAxes; close() }
             if (canPivot) MenuRow(stringResource(R.string.a11y_tab_pivot), trailing = if (shown == PIVOT_TAB) PanelIcons.Check else null, divider = false) { state.transformTab = if (shown == PIVOT_TAB) 0 else PIVOT_TAB; close() }
-            MenuRow(stringResource(R.string.transform_enable_xyz_rotation), trailing = if (state.settings.moveXyzRotation) PanelIcons.Check else null, divider = true) {
-                val next = !state.settings.moveXyzRotation
-                state.settings.moveXyzRotation = next
+            MenuRow(stringResource(R.string.transform_enable_xyz_rotation), trailing = if (xyzOn(state, selected)) PanelIcons.Check else null, divider = true) {
+                val next = !xyzOn(state, selected)
+                setXyz(state, selected, next)
                 if (next && shown == PIVOT_TAB) state.transformTab = 0
                 close()
             }
@@ -723,6 +723,14 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
 
 internal class PanelPlan(val tab: Int, val turn: Turn?, val moveTurn: Turn?, val movePad: MovePadState, val named: Boolean, val known: KeyTarget?, val menuTab: Int, val menuTurn: Turn?)
 
+private fun solid(state: EditorState, layer: app.absentmotion.model.Layer) = layer.kind == "model" || layer.kind == "camera" && state.scene.depthOrder
+
+internal fun xyzOn(state: EditorState, layer: app.absentmotion.model.Layer): Boolean = if (solid(state, layer)) state.settings.modelXyz else state.settings.moveXyzRotation
+
+internal fun setXyz(state: EditorState, layer: app.absentmotion.model.Layer, on: Boolean) {
+    if (solid(state, layer)) state.settings.modelXyz = on else state.settings.moveXyzRotation = on
+}
+
 internal fun transformTabUsable(state: EditorState, layer: app.absentmotion.model.Layer, tab: Int) = tab <= SIZE_TAB || layer.kind != "camera" || (tab == TILT_TAB && state.scene.depthOrder)
 
 internal fun panelPlan(state: EditorState, layer: app.absentmotion.model.Layer, catalog: app.absentmotion.effects.EffectCatalog, movePad: MovePadState, fillMedia: Boolean, desk: Boolean): PanelPlan {
@@ -732,7 +740,7 @@ internal fun panelPlan(state: EditorState, layer: app.absentmotion.model.Layer, 
     val canTilt = layer.kind != "camera" || state.scene.depthOrder
     val threeD = !desk && shown == ROTATE_TAB && (state.settings.rotate3d || layer.hasTilt()) && canTilt
     val turn = if (move) turnFor(layer, catalog, shown, threeD) else null
-    val moveXyz = move && shown == 0 && state.settings.moveXyzRotation
+    val moveXyz = move && shown == 0 && xyzOn(state, layer)
     val moveTurn = if (moveXyz) (turnFor(layer, catalog, TILT_TAB, threeD = true) ?: Turn()) else null
     val pad = if (moveXyz && !canTilt && movePad.group == MovePadGroup.Rotation && (movePad.x || movePad.y)) MovePadState(MovePadGroup.Rotation, false, false, true) else movePad
     val named = panel != EditorPanel.EditShape && panel != EditorPanel.Speed && panel != EditorPanel.Camera && panel != EditorPanel.Model && panel != EditorPanel.Light && panel != EditorPanel.Pose && !(move && shown == ROTATE_TAB && turn != null)

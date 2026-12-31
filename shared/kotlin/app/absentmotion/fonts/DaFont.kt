@@ -13,7 +13,7 @@ class DaFontItem(val name: String, val author: String, val licence: String, val 
 
 class DaFontPage(val items: List<DaFontItem>, val more: Boolean)
 
-private const val DaFontAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+internal const val DaFontAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 private const val MaxDaFontPage = 2 shl 20
 private const val MaxDaFontPreview = 512 shl 10
 private val DaFontHosts = setOf("www.dafont.com", "dl.dafont.com")
@@ -51,7 +51,7 @@ fun parseDaFont(html: String, page: Int): DaFontPage {
     return DaFontPage(items, items.isNotEmpty() && "page=${page + 1}\"" in html)
 }
 
-private fun plainText(html: String): String = HtmlEntity.replace(HtmlTags.replace(GlyphSpans.replace(html, ""), "")) { match ->
+internal fun plainText(html: String): String = HtmlEntity.replace(HtmlTags.replace(GlyphSpans.replace(html, ""), "")) { match ->
     val entity = match.groupValues[1]
     when {
         entity.startsWith("#x", ignoreCase = true) -> entity.drop(2).toIntOrNull(16)

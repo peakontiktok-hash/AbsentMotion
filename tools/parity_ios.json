@@ -83,7 +83,7 @@
     },
     "ui/editor/EditorScreen.kt": {
       "swift": ["Editor/EditorScreen.swift"],
-      "hash": "3e7336e1a4f0"
+      "hash": "1a54e7cd67e7"
     },
     "ui/editor/EditorTopBar.kt": {
       "swift": ["Editor/EditorTopBar.swift"],
@@ -103,7 +103,7 @@
     },
     "ui/editor/FontBrowser.kt": {
       "swift": ["Editor/FontBrowser.swift"],
-      "hash": "0bbdbcf0300c"
+      "hash": "14b99df3f5d0"
     },
     "ui/editor/GradientHandles.kt": {
       "swift": ["Editor/Preview.swift"],
@@ -115,7 +115,7 @@
     },
     "ui/editor/LayerTools.kt": {
       "swift": ["Panels/LayerTools.swift", "Panels/LayerPanel.swift"],
-      "hash": "c467ecb6b156"
+      "hash": "029cfe2641aa"
     },
     "ui/editor/LevelMeter.kt": {
       "swift": ["Editor/PlayBar.swift"],
@@ -183,7 +183,7 @@
     },
     "ui/editor/Preview.kt": {
       "swift": ["Editor/Preview.swift"],
-      "hash": "2fc3efba3402"
+      "hash": "76bb5fc7dfb1"
     },
     "ui/editor/PreviewMode.kt": {
       "swift": ["Editor/PlayBar.swift", "Editor/Preview.swift"],
@@ -231,7 +231,7 @@
     },
     "ui/editor/StructureUi.kt": {
       "swift": ["Editor/StructureUi.swift"],
-      "hash": "83efce4c6394"
+      "hash": "107927d70fd8"
     },
     "ui/editor/TextEditor.kt": {
       "swift": ["Editor/TextEditor.swift"],
@@ -277,7 +277,7 @@
     },
     "ui/editor/desk/DeskLibrary.kt": {
       "swift": ["Editor/DeskEditor.swift"],
-      "hash": "bcc99b99a2d2"
+      "hash": "df783bfdc6b8"
     },
     "ui/editor/desk/DeskMedia.kt": {
       "swift": ["Editor/MediaTab.swift", "Editor/AudioTab.swift"],
@@ -366,7 +366,7 @@
     },
     "ui/editor/panels/CameraPanel.kt": {
       "swift": ["Panels/CameraPanel.swift"],
-      "hash": "bdc8664b9b61"
+      "hash": "600e48df2d25"
     },
     "ui/editor/panels/CardSwap.kt": {
       "swift": ["Panels/AudioEffectsPanel.swift"],
@@ -454,7 +454,7 @@
     },
     "ui/editor/panels/PathPins.kt": {
       "swift": ["Panels/PathPins.swift"],
-      "hash": "91573f321e5f"
+      "hash": "25deb47ddcd5"
     },
     "ui/editor/panels/SpeedCurvePanel.kt": {
       "swift": ["Panels/SpeedCurve.swift"],
@@ -558,6 +558,10 @@
     "ui/home/FoldersUi.kt": {
       "swift": ["Home/Folders.swift", "Home/HomeScreen.swift"],
       "hash": "08adc5ba4022"
+    },
+    "ui/home/WebImportScreens.kt": {
+      "swift": ["Tools/WebImportScreens.swift"],
+      "hash": "17777a88fe0b"
     },
     "ui/home/ModelCatalogScreen.kt": {
       "swift": ["Tools/ModelCatalogScreen.swift"],

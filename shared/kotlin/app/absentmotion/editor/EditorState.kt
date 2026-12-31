@@ -84,6 +84,7 @@ class LayerPoints(
     val tap: ((app.absentmotion.model.Pt) -> Unit)? = null,
     val source: (app.absentmotion.model.Pt) -> app.absentmotion.model.Pt = { it },
     val scene: Boolean = false,
+    val alone: Boolean = false,
     val move: (Int, app.absentmotion.model.Pt) -> Unit,
 )
 
@@ -439,6 +440,7 @@ class EditorState(
             spaceView = SpaceView()
         } else {
             spaceView = null
+            cameraLocked = false
             viewBeforeSpace?.let { (zoom, pan) -> canvasZoom = zoom; canvasPan = pan }
             viewBeforeSpace = null
         }
@@ -447,7 +449,14 @@ class EditorState(
     var spaceTool by mutableStateOf(SpaceTool.Move)
     var spaceDrag by mutableStateOf<SpaceDrag?>(null)
 
-    fun turnSpace(change: (SpaceView) -> SpaceView) { spaceView = spaceView?.let(change) }
+    var cameraLocked by mutableStateOf(false)
+
+    fun turnSpace(change: (SpaceView) -> SpaceView) {
+        showSpace(change)
+        if (cameraLocked) moveCameraToView("camera-view")
+    }
+
+    internal fun showSpace(change: (SpaceView) -> SpaceView) { spaceView = spaceView?.let(change) }
 
     var cameraTip by mutableStateOf(false)
 

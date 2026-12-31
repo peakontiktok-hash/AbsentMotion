@@ -169,7 +169,7 @@ internal fun EditorState.openPuppetPins(): Boolean {
     playing = false
     val pinned = layer.effects.indexOfLast { it["id"] == PUPPET_ID && it["hidden"] != "true" }
     val index = if (pinned >= 0) pinned else layer.effects.size
-    if (pinned < 0) edit { s -> s.update(layer.id) { it.addEffect(definition.instance().let { effect -> effect.copy(children = effect.children.map { p -> if (p["name"] == "style") p.with("value", "1") else p }) }) } }
+    if (pinned < 0) edit { s -> s.update(layer.id) { it.addEffect(definition.instance().let { effect -> effect.copy(children = effect.children.map { p -> when (p["name"]) { "style" -> p.with("value", "1"); "density" -> p.with("value", "36"); else -> p } }) }) } }
     if (selectedId != layer.id) selectedId = layer.id
     effectIndex = index
     pinsWanted = pinned < 0 || layer.effects[pinned].allPuppetPins(layer.t).isEmpty()
@@ -231,7 +231,7 @@ internal fun puppetPoints(state: EditorState, layer: Layer, index: Int, instance
             if (rigid) spots.rest(at) { rest -> if (state.selectedId == layer.id) place(rest) } else place(source(at))
         }
     }
-    return LayerPoints(pins.map { it.at }, pins.indexOfFirst { it.name == pin }, pick = { onPin(pins[it].name) }, tap = add, source = source) { i, to ->
+    return LayerPoints(pins.map { it.at }, pins.indexOfFirst { it.name == pin }, pick = { onPin(pins[it].name) }, tap = add, source = source, alone = rigid) { i, to ->
         pins.getOrNull(i)?.takeIf { it.moves(rigid) }?.let { p ->
             val offset = instance.puppetOffset(p, t, state.timeMs)
             state.movePin(index, p, to - offset, "puppet-$index-${p.name}")
@@ -254,7 +254,7 @@ internal fun PuppetSection(state: EditorState, layer: Layer, index: Int, instanc
             }
         }
     }
-    if (pins.isEmpty() || adding) Text(stringResource(R.string.puppet_pins_hint), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = Am.Caption, fontSize = 12.sp, lineHeight = 15.sp)
+    if (pins.isEmpty() || adding || rigid && pins.size < 3) Text(stringResource(if (rigid) R.string.puppet_steps else R.string.puppet_pins_hint), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = Am.Caption, fontSize = 12.sp, lineHeight = 15.sp)
     if (all.size > MAX_PINS) Text(stringResource(R.string.puppet_pins_full, "$MAX_PINS"), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = Am.Caption, fontSize = 12.sp, lineHeight = 15.sp)
     for (p in pins) {
         val chosen = p.name == pin

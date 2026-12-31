@@ -2,9 +2,16 @@ package app.absentmotion.editor
 
 import app.absentmotion.engine.SpaceEye
 import app.absentmotion.engine.SpaceView
+import app.absentmotion.R
+import app.absentmotion.model.CameraFov
+import app.absentmotion.model.CameraOrbit
 import app.absentmotion.model.Layer
+import app.absentmotion.model.PropRef
 import app.absentmotion.model.Scene
+import app.absentmotion.model.formatFloats
+import app.absentmotion.model.keyframeAt
 import app.absentmotion.model.lookAt
+import app.absentmotion.model.orbitPlace
 import app.absentmotion.model.orbits
 import app.absentmotion.ui.editor.livePanel
 import kotlin.math.PI
@@ -115,7 +122,36 @@ val EditorState.standsInSpace: Boolean get() = selected?.let { it.kind != "camer
 
 fun EditorState.seeFromCamera() {
     val camera = scene.viewedCamera(sampleMs) ?: return
-    turnSpace { scene.fromCamera(camera, sampleMs) }
+    showSpace { scene.fromCamera(camera, sampleMs) }
+}
+
+internal fun EditorState.moveCameraToView(key: Any?) {
+    val view = spaceView ?: return
+    val camera = scene.viewedCamera(sampleMs)?.takeIf { !it.locked } ?: return
+    edit(key) { before -> before.withDepthOrder(true).let { s -> s.update(camera.id, sampleMs, drawn = true) { s.seenFrom(it, sampleMs, view) } } }
+}
+
+fun EditorState.cameraToView() {
+    endGesture()
+    moveCameraToView(null)
+}
+
+fun EditorState.lockCameraToView(on: Boolean) {
+    if (on && hasSpaceCamera) seeFromCamera()
+    cameraLocked = on && hasSpaceCamera
+}
+
+fun EditorState.keyCamera() {
+    val camera = scene.viewedCamera(sampleMs)?.takeIf { !it.locked } ?: return
+    edit { s -> s.update(camera.id, sampleMs, drawn = true) { it.withCameraKeys() } }
+    selectedId = camera.id
+    hint(R.string.camera_keyed)
+}
+
+internal fun Layer.withCameraKeys(): Layer {
+    val place = if (orbits) CameraOrbit to formatFloats(orbitPlace) else PropRef.Location to formatFloats(location)
+    val all = listOf(place, PropRef.Rotation to "0.000000", CameraFov to "60.000000") + if (lookAt == null) listOf(PropRef.Tilt to "0.000000,0.000000") else emptyList()
+    return all.fold(this) { layer, (ref, value) -> if ((layer.element(ref)?.keyframeAt(layer.snap) ?: -1) >= 0) layer else layer.withKeyframeToggled(ref, value) }
 }
 
 val EditorState.hasSpaceCamera: Boolean get() = scene.viewedCamera(sampleMs) != null

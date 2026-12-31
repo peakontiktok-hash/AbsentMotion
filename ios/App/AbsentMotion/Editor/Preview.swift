@@ -186,6 +186,7 @@ struct Preview: View {
         }
         .overlay(alignment: .top) { if state.drawing == nil && !typing { PreviewNotes(host: host) } }
         .overlay(alignment: .topTrailing) { if state.drawing == nil && !typing && host.cachedPlaying { CachedBadge() } }
+        .overlay(alignment: .bottomLeading) { if state.drawing == nil && !typing && state.offersSpaceView { SpaceSwitch(state: state) } }
         .overlay(alignment: .bottomTrailing) { if state.cameraTip && !wide { CameraTip(state: state).transition(.opacity) } }
         .animation(.enter, value: host.model.hint)
         .animation(.enter, value: host.loading)
@@ -229,6 +230,22 @@ private struct SpaceBar<Tools: View>: View {
     private var row: some View { HStack(spacing: 0, content: tools).padding(.horizontal, 6) }
 }
 
+private struct SpaceSwitch: View {
+    let state: EditorState
+
+    var body: some View {
+        let on = state.spaceView != nil
+        Press(tr(R.preview_3d_space), action: { state.toggleSpaceView() }) {
+            HStack(spacing: 6) {
+                Icon(ChromeIcons.shared.Model3d, 18, on ? Am.OnAccent : .white)
+                label(tr(R.preview_3d_space), 13, on ? Am.OnAccent : .white).lineLimit(1)
+            }
+            .padding(.horizontal, 12).frame(height: 32).background(on ? Am.Accent : .black.opacity(0.6), in: Capsule())
+        }
+        .accessibilityAddTraits(on ? .isSelected : []).padding(8)
+    }
+}
+
 private struct SpaceHud: View {
     let state: EditorState
 
@@ -244,7 +261,7 @@ private struct SpaceHud: View {
     }
 
     private func view(_ name: Int32, _ to: SpaceView) -> some View {
-        Press(tr(name), action: { state.turnSpace { _ in to } }) {
+        Press(tr(name), action: { state.turnSpace { _ in to }; state.endGesture() }) {
             label(tr(name), 12, state.spaceView == to ? Am.Accent : .white).lineLimit(1).padding(.horizontal, 8).frame(height: 36)
         }
     }
@@ -261,6 +278,9 @@ private struct SpaceTools: View {
             button(PanelIcons.shared.Magnet, R.preview_3d_snap, on: state.settings.spaceSnap) { state.settings.spaceSnap.toggle() }
             button(PanelIcons.shared.Floor, R.preview_3d_floor, enabled: state.standsInSpace) { Task { try? await state.placeOnFloor() } }
             button(PanelIcons.shared.Camera, R.preview_3d_from_camera, enabled: state.hasSpaceCamera) { state.seeFromCamera() }
+            button(PanelIcons.shared.TabPivot, R.camera_to_view, enabled: state.hasSpaceCamera) { state.cameraToView() }
+            button(PanelIcons.shared.Link, R.camera_lock_view, on: state.cameraLocked, enabled: state.hasSpaceCamera) { state.lockCameraToView(on: !state.cameraLocked) }
+            button(PanelIcons.shared.Keyframe, R.camera_key_all, enabled: state.hasSpaceCamera) { state.keyCamera() }
             label(state.spaceDragText ?? "", 12, .white).lineLimit(1).frame(width: 64)
         }
         .padding(.horizontal, 8)

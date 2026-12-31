@@ -12,6 +12,14 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 - Burmese (မြန်မာ) as a language, with the names and descriptions of effects. Contributed by [kaleedbg-cloud](https://github.com/kaleedbg-cloud) (#221, #236).
 - Puppet Pins, a new tool in + > Tools and in a layer's tools. It opens Puppet Pin with a new Puppet Engine, Rigid Mesh: the visible part of the layer becomes a mesh that keeps its shape as far as it can, with Position, Bend, Advanced, Starch and Overlap pins. Every pin value takes keyframes and easing. Smooth stays the default, and projects with Puppet Pin look as before.
 - 3D Catalog, a new tool in + > Tools and a new Objects tile. Search or scroll free 3D models from Icosa Gallery and add one with a tap as a 3D model layer.
+- SFX Library, a new tool in + > Tools. Search MyInstants, hear a sound and add it to the timeline with a tap.
+- Pinterest Import, a new tool. Search Pinterest or paste a pin link and add the image or video in the best quality the site offers.
+- Font Importer, a new tool. It opens the DaFont page of the font browser directly. A font is ready as soon as it is added; Use puts it on the selected text or adds a text layer with it.
+- 3D Camera, a new tool and Objects tile. It adds a camera, turns on depth order and opens the 3D view, which has three new buttons: Move camera to this view, Lock camera to view and Keyframe camera. Camera options have a new Focal Length row in millimetres.
+- Adjustment Layer, a new tool and Objects tile: like Adjustment block, but over the whole project.
+- Preview: a 3D view button in the lower left corner. On phones it shows when the scene has a 3D model, camera, light or tilted layer.
+- 3D model layers show X, Y and Z position and rotation in Move & Transform. The menu entry for it is now remembered separately for 3D models.
+- Puppet Pin, Rigid Mesh: a pin carries the end of a thin shape instead of pulling out a point, the pins are no longer covered by the resize dots, and dragging beside a pin no longer moves the layer.
 - Auto captions in Burmese, with an optional small speech model that is offered only for Burmese (about 75 MB). Contributed by [kaleedbg-cloud](https://github.com/kaleedbg-cloud) (#236).
 - Settings > Playback and preview: Memory profile (Auto, Low memory, Normal) as a new last row, for how much memory effect pictures use. Effect pictures from the community are loaded when they are shown. Contributed by [varenyasm](https://github.com/varenyasm) (#230).
 - Objects: Adjustment block, a layer over the whole frame whose effects change everything beneath it, for example across a cut. It is a new tile after the others (#199). Contributed by [varenyasm](https://github.com/varenyasm) (#226).

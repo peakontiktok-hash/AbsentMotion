@@ -50,6 +50,9 @@ struct EditorTools: View {
         case 11: SmoothSlowmoScreen(engine: state.engine) { close() }
         case 12: FrameGrabScreen(state: state) { close() }
         case 13: ModelCatalogScreen(state: state) { close() }
+        case 14: SoundLibraryScreen(state: state) { close() }
+        case 15: PinImportScreen(state: state) { close() }
+        case 16: FontImportScreen(state: state) { close() }
         default: EmptyView()
         }
     }

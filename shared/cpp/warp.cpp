@@ -230,8 +230,8 @@ void MeshSource(const std::vector<Pin>& pins, const std::vector<float>& angles, 
 namespace {
 
 constexpr int kRigidSteps = 30;
-constexpr double kPinWeight = 1e4, kLoose = 1e-6, kHeldEdge = 8, kStarchEdge = 30;
-constexpr float kTurnReach = 0.06f;
+constexpr double kPinWeight = 1e4, kLoose = 1e-6, kHeldEdge = 8, kPatchEdge = 3, kStarchEdge = 30;
+constexpr float kTurnReach = 0.06f, kPatchReach = 0.12f;
 
 struct Edge {
     int a, b;
@@ -300,6 +300,42 @@ bool Corners(const Sheet& s, float x, float y, int node[3], double part[3]) {
     return true;
 }
 
+double Across(const Sheet& s, const Pin& pin) {
+    int ci = 0, cj = 0;
+    if (!NearestCell(s, pin.restX, pin.restY, &ci, &cj)) return 0;
+    const double x = std::clamp((double)pin.restX, RestX(s, ci), RestX(s, ci + 1)), y = std::clamp((double)pin.restY, RestY(s, cj), RestY(s, cj + 1));
+    const double span = std::max(s.cellW * s.nx, s.cellH * s.ny), step = std::min(s.cellW, s.cellH) / 4;
+    double least = span;
+    for (int k = 0; k < 2; k++) {
+        double far = 0;
+        for (int way : {-1, 1}) {
+            for (double d = step; d <= span; d += step) {
+                const double px = x + (k ? 0 : way * d), py = y + (k ? way * d : 0);
+                if (!s.filled((int)std::floor((px - s.left) / s.cellW), (int)std::floor((py - s.top) / s.cellH))) break;
+                far += step;
+            }
+        }
+        least = std::min(least, far);
+    }
+    return least;
+}
+
+std::vector<double> Patches(const Sheet& s, const std::vector<Pin>& pins) {
+    const double span = std::max(s.cellW * s.nx, s.cellH * s.ny), least = 1.5 * std::max(s.cellW, s.cellH);
+    std::vector<double> out(pins.size(), 0.0);
+    for (size_t i = 0; i < pins.size(); i++) {
+        if (!Holds(pins[i].mode)) continue;
+        double reach = std::min(0.75 * Across(s, pins[i]), kPatchReach * span);
+        for (size_t j = 0; j < pins.size(); j++) {
+            if (i == j || !Holds(pins[j].mode)) continue;
+            const double far = std::hypot(pins[i].restX - pins[j].restX, pins[i].restY - pins[j].restY);
+            if (far > 0.5) reach = std::min(reach, 0.4 * far);
+        }
+        out[i] = std::max(reach, least);
+    }
+    return out;
+}
+
 Net Weave(const Sheet& s, const std::vector<Pin>& pins) {
     Net net;
     const int wide = s.nx + 1, high = s.ny + 1;
@@ -321,12 +357,15 @@ Net Weave(const Sheet& s, const std::vector<Pin>& pins) {
     if (s.nx <= s.ny) for (int j = 0; j < high; j++) for (int i = 0; i < wide; i++) take(i, j);
     else for (int i = 0; i < wide; i++) for (int j = 0; j < high; j++) take(i, j);
     const float reach = std::max({1.5f * s.cellW, 1.5f * s.cellH, kTurnReach * std::max(s.cellW * s.nx, s.cellH * s.ny)});
+    const std::vector<double> patches = Patches(s, pins);
     const auto join = [&](int p, int q, double w) {
         const int a = net.number[p], b = net.number[q];
         const double mx = (net.restX[a] + net.restX[b]) / 2, my = (net.restY[a] + net.restY[b]) / 2;
         double stiff = 1;
-        for (const Pin& pin : pins) {
+        for (size_t i = 0; i < pins.size(); i++) {
+            const Pin& pin = pins[i];
             const double far = std::hypot(mx - pin.restX, my - pin.restY);
+            if (patches[i] > 0) stiff = std::max(stiff, 1 + kPatchEdge * std::clamp(1.5 - far / patches[i], 0.0, 1.0));
             if (pin.mode == kStarch && far <= pin.extent) stiff += kStarchEdge * pin.amount;
             else if (Turns(pin.mode) && far <= reach) stiff += kHeldEdge;
         }

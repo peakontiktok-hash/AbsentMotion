@@ -3360,7 +3360,13 @@ static thread_local const MediaPictures* gPictureMasks = nullptr;
 
 void SetPictureMasks(const MediaPictures* masks) { gPictureMasks = masks; }
 
-static bool FillSheet(const Layer& l, float t, const SkPath& path, const SkImage* mask, float grow, warp::Sheet* sheet) {
+SkV2 PuppetAspect(const Layer& l, float t) {
+    const float x = std::fabs(l.scale.get(0, t, 1)), y = std::fabs(l.scale.get(1, t, 1)), most = std::max(x, y);
+    if (!std::isfinite(x) || !std::isfinite(y) || !(most > 1e-4f)) return {1, 1};
+    return {std::max(x / most, 0.01f), std::max(y / most, 0.01f)};
+}
+
+static bool FillSheet(const Layer& l, const SkV2& aspect, const SkPath& path, const SkImage* mask, float grow, warp::Sheet* sheet) {
     constexpr int kFine = 4;
     const int w = sheet->nx * kFine, h = sheet->ny * kFine;
     const auto surface = SkSurfaces::Raster(SkImageInfo::MakeA8(w, h));
@@ -3369,6 +3375,7 @@ static bool FillSheet(const Layer& l, float t, const SkPath& path, const SkImage
     canvas->clear(SK_ColorTRANSPARENT);
     canvas->scale(kFine / sheet->cellW, kFine / sheet->cellH);
     canvas->translate(-sheet->left, -sheet->top);
+    canvas->scale(aspect.x, aspect.y);
     SkPaint paint;
     paint.setAntiAlias(true);
     paint.setColor(SK_ColorBLACK);
@@ -3410,7 +3417,9 @@ bool PuppetSheet(const Layer& l, float t, int density, float expansion, warp::Sh
         body = path.getBounds();
         if (l.text) body.join(TextInkBounds(l));
     }
-    const float grow = DrawnOutset(l, t) + std::max(expansion, 0.0f) + 4;
+    const SkV2 aspect = PuppetAspect(l, t);
+    body = SkRect::MakeLTRB(body.left() * aspect.x, body.top() * aspect.y, body.right() * aspect.x, body.bottom() * aspect.y);
+    const float grow = DrawnOutset(l, t) + std::max(expansion, 0.0f) + 4 * std::min(aspect.x, aspect.y);
     body.outset(grow, grow);
     if (!body.isFinite() || !std::isfinite(body.width()) || !std::isfinite(body.height()) || !(body.width() > 0) || !(body.height() > 0)) return false;
     const bool shaped = l.kind == "drawing" || (ShapeKind(l) && !l.text && !l.video && l.fillType != "none");
@@ -3443,7 +3452,7 @@ bool PuppetSheet(const Layer& l, float t, int density, float expansion, warp::Sh
     sheet.left = body.centerX() - sheet.nx * cell / 2;
     sheet.top = body.centerY() - sheet.ny * cell / 2;
     sheet.solid.assign((size_t)(sheet.nx * sheet.ny), 0);
-    if (!shaped || !FillSheet(l, t, path, mask.get(), grow, &sheet)) std::fill(sheet.solid.begin(), sheet.solid.end(), (uint8_t)1);
+    if (!shaped || !FillSheet(l, aspect, path, mask.get(), grow, &sheet)) std::fill(sheet.solid.begin(), sheet.solid.end(), (uint8_t)1);
     if (kept.size() >= 8) kept.pop_front();
     kept.push_back({path, body, cut, strokes, l.id, most, sheet});
     *out = std::move(sheet);

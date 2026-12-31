@@ -42,6 +42,8 @@ class SpaceEye(view: SpaceView, private val width: Int, private val height: Int)
     private val eye = doubleArrayOf(width / 2.0 + view.panX, height / 2.0 + view.panY, view.panZ.toDouble())
         .let { middle -> DoubleArray(3) { middle[it] - view.distance.coerceIn(0.15f, 12f) * focal * ahead[it] } }
 
+    val place: FloatArray get() = FloatArray(3) { eye[it].toFloat() }
+    internal val axes: List<DoubleArray> get() = listOf(right, down, ahead)
     val facing: Int = (0..2).maxBy { abs(ahead[it]) }
     val straight: Boolean = abs(ahead[facing]) > 0.98
 

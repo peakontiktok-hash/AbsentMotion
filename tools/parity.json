@@ -411,6 +411,61 @@
       "note": "Models come from Icosa Gallery"
     },
     {
+      "id": "tool.sound_library",
+      "name": "SFX Library: search, hear and add MyInstants sounds",
+      "where": "WebImportScreens.kt, WebImport.kt, SoundLibrary.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "untested",
+      "note": "Sounds come from myinstants.com"
+    },
+    {
+      "id": "tool.pin_import",
+      "name": "Pinterest Import: search or paste a pin and add its image or video",
+      "where": "WebImportScreens.kt, WebImport.kt, PinImport.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "untested",
+      "note": "Uses the data pinterest.com loads for visitors"
+    },
+    {
+      "id": "tool.font_import",
+      "name": "Font Importer: DaFont straight from the tools",
+      "where": "WebImportScreens.kt, FontBrowser.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "untested",
+      "note": "The DaFont page of the font browser"
+    },
+    {
+      "id": "tool.camera_3d",
+      "name": "3D Camera: fly the camera in the 3D view, lock it to the view, keyframe it, focal length",
+      "where": "StructureActions.kt, SpaceGizmo.kt, Preview.kt, CameraPanel.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "untested",
+      "note": "Uses the camera layer"
+    },
+    {
+      "id": "tool.adjustment_layer",
+      "name": "Adjustment Layer over the whole project",
+      "where": "StructureActions.kt, StructureUi.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "untested",
+      "note": "The same layer as the adjustment block, for the whole length"
+    },
+    {
       "id": "tool.model_layer",
       "name": "3D model layer options",
       "where": "panels/ModelPanel.kt",

@@ -99,7 +99,7 @@ static void rigid() {
     {
         const Pose arm = Rigid(bar, elbow);
         for (const Pin& p : elbow) check(Forward(bar, arm, p.restX, p.restY, &x, &y) && std::hypot(x - p.x, y - p.y) < 0.5, "rigid: the picture under a pin goes with the pin");
-        check(worstStretch(bar, arm, 0, 100) < 0.16 && worstStretch(bar, arm, 300, 400) < 0.16, "rigid: both ends of a bent arm keep their length");
+        check(worstStretch(bar, arm, 0, 80) < 0.12 && worstStretch(bar, arm, 320, 400) < 0.12, "rigid: both ends of a bent arm keep their length");
         float ux, uy, lx, ly;
         bool thick = true;
         for (float at : {60.0f, 120.0f, 180.0f, 240.0f, 300.0f}) thick = thick && Forward(bar, arm, at, 0, &ux, &uy) && Forward(bar, arm, at, 60, &lx, &ly) && std::fabs(std::hypot(ux - lx, uy - ly) - 60) < 8;
@@ -187,6 +187,12 @@ static void rigid() {
         for (size_t b = 0; b < 64 * 64; b++) most = std::max(most, (int)std::count_if(bins.cells.begin() + (long)b * 16, bins.cells.begin() + (long)(b + 1) * 16, [](int c) { return c >= 0; }));
         check(!missed && most < 16, "rigid: the lookup table holds every part of the mesh");
         check(!Moved({pinOf(1, 2, 1, 2), pinOf(5, 5, 9, 9, kStiff), pinOf(5, 5, 9, 9, kBend)}) && Moved({pinOf(5, 5, 5, 5, kBend, 3)}), "rigid: only pins that do something count as moved");
+    }
+    {
+        Sheet stick = sheetOf(5, 24, 208.0f / 24);
+        const Pose pulled = Rigid(stick, {pinOf(26, 4, 26, 4), pinOf(26, 105, 26, 105), pinOf(22, 200, 22, 247)});
+        float ax, ay, bx, by, cx, cy;
+        check(Forward(stick, pulled, 1, 204, &ax, &ay) && Forward(stick, pulled, 22, 204, &bx, &by) && Forward(stick, pulled, 42, 204, &cx, &cy) && by - ay < 6 && by - cy < 6, "rigid: a pulled end stays flat and does not turn into a spike");
     }
     {
         check(!Rigid(Sheet(), {}).valid && Rigid(bar, {pinOf(NAN, 0, 0, 0)}).valid, "rigid: empty meshes and broken pins do no harm");

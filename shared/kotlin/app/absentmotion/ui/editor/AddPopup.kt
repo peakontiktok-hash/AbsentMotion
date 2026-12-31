@@ -96,6 +96,8 @@ import androidx.compose.foundation.LocalIndication
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
+import app.absentmotion.editor.addAdjustmentLayer
+import app.absentmotion.editor.addCamera3d
 import app.absentmotion.ui.editor.panels.openPuppetPins
 import app.absentmotion.ui.HoldName
 
@@ -336,6 +338,8 @@ internal fun ProjectToolsGrid(state: EditorState, modifier: Modifier) {
 internal fun EditorState.openTool(id: String, importLink: (() -> Unit)?) {
     when (id) {
         "puppet" -> if (!openPuppetPins()) hint(R.string.puppet_need_layer)
+        "camera3d" -> addCamera3d()
+        "adjustment" -> addAdjustmentLayer()
         "importer" -> importLink?.invoke()
         "send" -> { commitTyping(); endGesture(); toolOpen = 7 }
         else -> toolOpen = app.absentmotion.ui.home.toolInfo(id).open

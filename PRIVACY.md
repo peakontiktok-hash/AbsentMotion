@@ -28,6 +28,9 @@ The app asks for the internet permission for these things only:
   Searching fonts loads the list of Google Fonts families from `fonts.google.com` (kept for 7 days); the search runs on the device and nothing you type is sent.
   The list **Open fonts** and its fonts come from GitHub (`raw.githubusercontent.com`). If you search DaFont in the app, your search words go to `dafont.com`, and a font you add is downloaded from there.
 - **3D Catalog.** When you open the 3D Catalog, the app loads a list of free models from Icosa Gallery (`api.icosa.gallery`) and their pictures from its storage (`s3.us-east-005.backblazeb2.com`). What you type in its search goes to `api.icosa.gallery`, and a model you add is downloaded from that storage. Both see your IP address, as for any web request.
+- **SFX Library.** When you open the SFX Library, the app loads a list of sounds from MyInstants (`www.myinstants.com`). What you type in its search, and the sounds you play or add, are requested from that site. It sees your IP address, as for any web request.
+- **Pinterest Import.** Nothing is loaded until you search or paste a link. Then what you typed goes to Pinterest (`www.pinterest.com`, and `pin.it` for short links), without an account or cookies, and pictures and videos are loaded from its storage (`i.pinimg.com`, `v1.pinimg.com`, `v2.pinimg.com`, `v.pinimg.com`). Pinterest sees your IP address, as for any web request.
+- **Font Importer.** It opens the same DaFont page as the font browser and loads the same data from `www.dafont.com` and `dl.dafont.com`.
 - **Auto captions.** The first time you generate captions, the app tells you the size of the speech model (about 264 MB, or about 874 MB for Higher precision) and
   downloads it from Hugging Face (`huggingface.co`). The optional model for Burmese captions (about 75 MB) comes from GitHub (`github.com`)
   instead. Speech recognition itself runs on the device.

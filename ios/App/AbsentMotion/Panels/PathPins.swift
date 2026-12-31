@@ -23,7 +23,7 @@ struct PuppetSection: View {
         let all = effect.allPuppetPins(t: t), pins = Array(all.prefix(Int(PuppetKt.MAX_PINS))).filter { EffectsHostKt.pinMode(effect: effect, pin: $0, t: t) != nil }, adding = view.adding
         VStack(spacing: 0) {
             addRow(adding)
-            if pins.isEmpty || adding { panelHint(tr(R.puppet_pins_hint)) }
+            if pins.isEmpty || adding || (effect.puppetRigid(t: t) && pins.count < 3) { panelHint(tr(effect.puppetRigid(t: t) ? R.puppet_steps : R.puppet_pins_hint)) }
             if all.count > Int(PuppetKt.MAX_PINS) { panelHint(tr(R.puppet_pins_full, "\(PuppetKt.MAX_PINS)")) }
             ForEach(pins, id: \.number) { p in
                 let chosen = p.name == view.pin

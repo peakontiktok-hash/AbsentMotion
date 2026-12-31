@@ -1,5 +1,11 @@
 package app.absentmotion.ui.editor
 
+import app.absentmotion.editor.lockCameraToView
+import app.absentmotion.editor.keyCamera
+import app.absentmotion.editor.cameraToView
+import kotlinx.coroutines.flow.drop
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.offset
 import app.absentmotion.editor.SpaceDrag
@@ -329,7 +335,7 @@ internal fun previewFacts(model: PreviewModel, refPx: Float, covered: Boolean = 
         state.livePanel == EditorPanel.Crop -> HIDDEN
         gesture != IDLE -> gesture
         state.livePanel == EditorPanel.MoveTransform && state.keyTarget?.ref == PropRef.Location -> -2
-        state.livePanel == EditorPanel.Effects -> 8
+        state.livePanel == EditorPanel.Effects -> if (state.layerPoints?.alone == true) -1 else 8
         state.livePanel != EditorPanel.Tools -> -1
         else -> 8
     }
@@ -371,6 +377,7 @@ internal fun previewFacts(model: PreviewModel, refPx: Float, covered: Boolean = 
     var quadFor by remember { mutableStateOf<Any?>(null) }
     val hasCamera = remember(state.scene) { state.scene.layers.any { it.kind == "camera" } }
     LaunchedEffect(hasCamera) { state.cameraMode = hasCamera }
+    LaunchedEffect(state.cameraLocked) { if (state.cameraLocked) snapshotFlow { state.timeMs }.drop(1).collect { state.seeFromCamera() } }
     val cropping = state.livePanel == EditorPanel.Crop
     val shownChange = state.previewChange
     val realCropping = cropping && state.cropPage == 1
@@ -458,6 +465,10 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
     val wheelView = if (!app.absentmotion.ui.adaptive.DeskLayout.pointer || model.fixedView) Modifier else app.absentmotion.platform.previewWheel { delta, at, zoom, alt, shift ->
         if (state.spaceView != null) {
             state.turnSpace { it.zoom(kotlin.math.exp(-delta.y * 0.1f)) }
+            if (state.cameraLocked) {
+                wheelEnd?.cancel()
+                wheelEnd = scope.launch { delay(WHEEL_IDLE_MS); state.endGesture() }
+            }
         } else if (alt && !zoom && state.selectedId != null && !state.playing) {
             val amount = if (delta.y != 0f) delta.y else delta.x
             if (shift) state.editSelected(key = WHEEL_KEY) { it.withRotation(it.rotation + wheelTurn(amount)) }
@@ -489,7 +500,10 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
                     val d = change.position - from
                     if (state.spaceView != null) state.turnSpace { it.pan(d.x, d.y, panScale) } else state.canvasPan += d / panScale
                     last = change.position
-                } else last = null
+                } else {
+                    last = null
+                    if (state.cameraLocked) state.endGesture()
+                }
                 event.changes.forEach { it.consume() }
             }
         }
@@ -518,6 +532,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
                 SpaceTools(state, scope)
             }
             else CanvasZoomHud(state, Modifier.align(Alignment.TopStart))
+            if (state.offersSpaceView && !editingText) SpaceSwitch(state, Modifier.align(Alignment.BottomStart))
         }
         if (state.drawing == null && !editingText) {
             RenderPreviewNotes(state, Modifier.align(Alignment.TopCenter))
@@ -579,6 +594,7 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
         val cropLock = state.cropAspect?.let { r -> startQuad?.let { q -> cropRatio(r, (q[1] - q[0]).getDistance(), (q[3] - q[0]).getDistance()) } }
         val turning = state.turner
         val points = state.layerPoints.takeIf { startLayer != null && !state.playing && !state.panZoomMode }
+        val pinsOnly = points?.alone == true
         val worldView = world?.takeUnless { state.playing }?.let { v -> Matrix().apply { setValues(v) } }?.takeIf { it.invert(Matrix()) }
         fun onScreen(p: Pt): Offset? = if (points?.scene == true) Offset(p.x, p.y).takeIf { it.x.isFinite() && it.y.isFinite() }?.let { it * scale + offset }
             else world?.takeIf { worldView != null }?.projected(p)?.let { Offset(it.x, it.y) * scale + offset }
@@ -594,7 +610,7 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
             if ((centre - down.position).getDistance() < 24.dp.toPx()) 9 else -1
         } else if (gradientMode) {
             nearestGradientHandle(startLayer, startQuad, down.position)
-        } else if (startLayer != null && startQuad != null && startLayer.kind != "camera" && (state.livePanel == EditorPanel.Tools || (state.livePanel == EditorPanel.Effects && adjusting == null))) {
+        } else if (startLayer != null && startQuad != null && startLayer.kind != "camera" && (state.livePanel == EditorPanel.Tools || (state.livePanel == EditorPanel.Effects && adjusting == null && !pinsOnly))) {
             HandleHit.at(handlesOf(startQuad), down.position, HandleHit.reach(startQuad, density))
         } else {
             -1
@@ -635,7 +651,7 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
         val panOnly = canvasGesture && deskLayout
         val onIt = eye != null && (handle in 0..9 && !(stuck && panOnly) || pointGrab >= 0 || cropGrab >= 0 || multiCorner >= 0 ||
             handle >= 10 && gradientHandleDistance(startLayer!!, startQuad!!, down.position) < 24.dp.toPx() ||
-            !panOnly && !state.playing && state.livePanel != EditorPanel.Crop && listOfNotNull(startQuad.takeUnless { startLayer?.kind == "camera" }, body?.let(::boxed), multiQuad)
+            !panOnly && !pinsOnly && !state.playing && state.livePanel != EditorPanel.Crop && listOfNotNull(startQuad.takeUnless { startLayer?.kind == "camera" }, body?.let(::boxed), multiQuad)
                 .any { onFrame(it, down.position, HandleHit.reach(it, density)) })
         val snapAxes = snapScene?.takeIf { startLayer != null && it.id == startLayer.id && !state.playing && startLayer.kind != "camera" && turning == null }?.let { near ->
             if (eye == null) near.takeIf { plane.isFlat() }?.let { state.scene.previewSnapAxes(startLayer!!, state.sampleMs, it, SnapReach.toPx() / scale) }
@@ -764,6 +780,8 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
                     val d = boxFraction(startQuad, position) - boxFraction(startQuad, down.position)
                     val next = if (cropGrab == CROP_INSIDE) cropFrom.moved(d.x, d.y) else cropFrom.dragged(cropGrab, d.x, d.y, cropLock)
                     if (cropPage == 1) state.realCropBox = next else state.setCrop(next, "crop-drag")
+                } else if (moved && pinsOnly && turning == null && !canvasGesture) {
+                    held = Offset.Zero
                 } else if (moved && eye != null && startLayer != null && (turning == null || startLayer.kind == "camera") && state.livePanel != EditorPanel.Crop) {
                     gesture = HIDDEN
                     spaceTravel += pan + held
@@ -901,7 +919,7 @@ private fun SpaceHud(state: EditorState, modifier: Modifier) {
             R.string.preview_3d_front to SpaceView(0f, 0f), R.string.preview_3d_top to SpaceView(0f, 84f, 1.85f),
             R.string.preview_3d_side to SpaceView(90f, 0f), R.string.crop_reset to SpaceView(),
         ).forEach { (label, view) ->
-            Box(Modifier.height(32.dp).clickable { state.turnSpace { view } }.padding(horizontal = 8.dp), Alignment.Center) {
+            Box(Modifier.height(32.dp).clickable { state.turnSpace { view }; state.endGesture() }.padding(horizontal = 8.dp), Alignment.Center) {
                 Text(stringResource(label), color = if (state.spaceView == view) Am.Accent else Color.White, fontSize = 12.sp, maxLines = 1)
             }
         }
@@ -924,7 +942,26 @@ private fun SpaceTools(state: EditorState, scope: kotlinx.coroutines.CoroutineSc
         SpaceToolButton(PanelIcons.Magnet, stringResource(R.string.preview_3d_snap), state.settings.spaceSnap) { state.settings.spaceSnap = !state.settings.spaceSnap }
         SpaceToolButton(PanelIcons.Floor, stringResource(R.string.preview_3d_floor), false, state.standsInSpace) { scope.launch { state.placeOnFloor() } }
         SpaceToolButton(PanelIcons.Camera, stringResource(R.string.preview_3d_from_camera), false, state.hasSpaceCamera) { state.seeFromCamera() }
+        SpaceToolButton(PanelIcons.TabPivot, stringResource(R.string.camera_to_view), false, state.hasSpaceCamera) { state.cameraToView() }
+        SpaceToolButton(PanelIcons.Link, stringResource(R.string.camera_lock_view), state.cameraLocked, state.hasSpaceCamera) { state.lockCameraToView(!state.cameraLocked) }
+        SpaceToolButton(PanelIcons.Keyframe, stringResource(R.string.camera_key_all), false, state.hasSpaceCamera) { state.keyCamera() }
         Box(Modifier.width(64.dp), Alignment.Center) { Text(state.spaceDragText.orEmpty(), color = Color.White, fontSize = 12.sp, maxLines = 1) }
+    }
+}
+
+internal val EditorState.offersSpaceView: Boolean
+    get() = !playing && livePanel != EditorPanel.Crop && (spaceView != null || deskLayout || scene.layers.any { it.kind == "model" || it.kind == "camera" || it.kind == "light" || it.hasTilt() })
+
+@Composable
+private fun SpaceSwitch(state: EditorState, modifier: Modifier) {
+    val on = state.spaceView != null
+    Row(
+        modifier.padding(8.dp).testTag("space-switch").height(32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Am.Accent else Color(0xCC1C2030))
+            .toggleable(on, role = androidx.compose.ui.semantics.Role.Switch) { state.toggleSpaceView() }.padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(ChromeIcons.Model3d, null, Modifier.size(18.dp), tint = if (on) Am.OnAccent else Color.White)
+        Text(stringResource(R.string.preview_3d_space), Modifier.padding(start = 6.dp), color = if (on) Am.OnAccent else Color.White, fontSize = 13.sp, maxLines = 1)
     }
 }
 
@@ -1165,7 +1202,7 @@ internal fun centreKept(corners: List<Offset>, pivot: Offset, start: FloatArray,
 internal fun grownScale(scale: Float, zoom: Float) = if (scale == 0f && zoom > 1f) 0.01f * zoom else scale * zoom
 
 internal const val MULTI_KEY = "preview-multi"
-private val GestureEditKeys = listOf<Any>("preview-gesture", "preview-handle", "gradient-handle", "text-wrap", "crop-drag", "turn", MULTI_KEY, GIZMO_KEY)
+private val GestureEditKeys = listOf<Any>("preview-gesture", "preview-handle", "gradient-handle", "text-wrap", "crop-drag", "turn", "camera-view", MULTI_KEY, GIZMO_KEY)
 
 internal fun roundRectResized(layer: Layer, scaled: FloatArray, startScale: FloatArray): Layer? {
     if (layer.kind != "shape" || layer.shape != ".roundrect") return null
