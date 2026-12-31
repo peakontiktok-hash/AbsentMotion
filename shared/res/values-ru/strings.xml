@@ -4004,4 +4004,20 @@
     <string name="settings_memory_profile_auto_now">Авто (сейчас: %1$s)</string>
     <string name="settings_memory_profile_now">Сейчас: %1$s</string>
     <string name="settings_memory_profile_warning">На этом устройстве мало памяти. В обычном профиле картинки эффектов занимают больше памяти. Низкая память или Авто безопаснее.</string>
+    <string name="puppet_tool">Булавки марионетки</string>
+    <string name="puppet_tool_about">Закрепите части слоя, а затем двигайте, сгибайте, растягивайте или анимируйте их</string>
+    <string name="puppet_need_layer">Сначала добавьте или выберите слой</string>
+    <string name="puppet_advanced">Расширенный</string>
+    <string name="puppet_starch">Жёсткость</string>
+    <string name="puppet_overlap">Перекрытие</string>
+    <string name="puppet_amount">Величина</string>
+    <string name="puppet_front">Впереди</string>
+    <string name="puppet_extent">Охват</string>
+    <string name="model_catalog">3D-каталог</string>
+    <string name="model_catalog_about">Ищите бесплатные 3D-модели и добавляйте их в проект одним касанием</string>
+    <string name="model_catalog_search">Поиск 3D-моделей</string>
+    <string name="model_catalog_hint">Бесплатные модели из Icosa Gallery. При публикации указывайте автора.</string>
+    <string name="model_catalog_empty">Модели не найдены</string>
+    <string name="model_catalog_failed">Не удалось загрузить из 3D-каталога. Проверьте подключение к интернету и повторите попытку.</string>
+    <string name="model_catalog_credit">Добавлено: %1$s (%2$s). При публикации указывайте автора.</string>
 </resources>

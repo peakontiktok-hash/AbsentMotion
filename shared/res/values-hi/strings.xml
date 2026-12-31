@@ -3908,4 +3908,20 @@
     <string name="settings_memory_profile_auto_now">ऑटो (अभी: %1$s)</string>
     <string name="settings_memory_profile_now">अभी: %1$s</string>
     <string name="settings_memory_profile_warning">इस डिवाइस में कम मेमोरी है। सामान्य प्रोफ़ाइल में इफ़ेक्ट की तस्वीरें ज़्यादा मेमोरी लेती हैं। कम मेमोरी या ऑटो ज़्यादा सुरक्षित है।</string>
+    <string name="puppet_tool">पपेट पिन</string>
+    <string name="puppet_tool_about">लेयर के हिस्सों को पिन करें, फिर उन्हें हिलाएँ, मोड़ें, खींचें या ऐनिमेट करें</string>
+    <string name="puppet_need_layer">पहले कोई लेयर जोड़ें या चुनें</string>
+    <string name="puppet_advanced">उन्नत</string>
+    <string name="puppet_starch">कड़ापन</string>
+    <string name="puppet_overlap">ओवरलैप</string>
+    <string name="puppet_amount">मात्रा</string>
+    <string name="puppet_front">सामने</string>
+    <string name="puppet_extent">दायरा</string>
+    <string name="model_catalog">3D कैटलॉग</string>
+    <string name="model_catalog_about">मुफ़्त 3D मॉडल खोजें और एक टैप में प्रोजेक्ट में जोड़ें</string>
+    <string name="model_catalog_search">3D मॉडल खोजें</string>
+    <string name="model_catalog_hint">Icosa Gallery के मुफ़्त मॉडल। प्रकाशित करते समय बनाने वाले को श्रेय दें।</string>
+    <string name="model_catalog_empty">कोई मॉडल नहीं मिला</string>
+    <string name="model_catalog_failed">3D कैटलॉग से लोड नहीं हो सका। इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="model_catalog_credit">%1$s जोड़ा गया (%2$s)। प्रकाशित करते समय बनाने वाले को श्रेय दें।</string>
 </resources>

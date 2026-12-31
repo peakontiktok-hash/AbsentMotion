@@ -7792,6 +7792,13 @@
    "description": "Melenturkan lapisan seperti boneka: letakkan pin padanya, kemudian seret atau animasikan pin dan gambar mengikutnya dengan lancar.",
    "name": "Pin Boneka",
    "params": {
+    "style": {
+     "label": "Enjin Boneka",
+     "options": [
+      "Lancar",
+      "Jejaring Tegar"
+     ]
+    },
     "density": {
      "label": "Ketumpatan Segitiga"
     },

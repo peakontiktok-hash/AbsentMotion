@@ -3860,4 +3860,20 @@
     <string name="settings_memory_profile_auto_now">Otomatis (sekarang: %1$s)</string>
     <string name="settings_memory_profile_now">Sekarang: %1$s</string>
     <string name="settings_memory_profile_warning">Perangkat ini memiliki memori kecil. Pada profil Normal, gambar efek memakai lebih banyak memori. Memori rendah atau Otomatis lebih aman.</string>
+    <string name="puppet_tool">Pin Boneka</string>
+    <string name="puppet_tool_about">Sematkan bagian layer, lalu gerakkan, tekuk, regangkan, atau animasikan</string>
+    <string name="puppet_need_layer">Tambahkan atau pilih layer dulu</string>
+    <string name="puppet_advanced">Lanjutan</string>
+    <string name="puppet_starch">Kaku</string>
+    <string name="puppet_overlap">Tumpang Tindih</string>
+    <string name="puppet_amount">Jumlah</string>
+    <string name="puppet_front">Di Depan</string>
+    <string name="puppet_extent">Jangkauan</string>
+    <string name="model_catalog">Katalog 3D</string>
+    <string name="model_catalog_about">Cari model 3D gratis dan tambahkan ke proyek dengan sekali ketuk</string>
+    <string name="model_catalog_search">Cari model 3D</string>
+    <string name="model_catalog_hint">Model gratis dari Icosa Gallery. Cantumkan pembuatnya saat memublikasikan.</string>
+    <string name="model_catalog_empty">Model tidak ditemukan</string>
+    <string name="model_catalog_failed">Tidak dapat memuat dari katalog 3D. Periksa koneksi internet lalu coba lagi.</string>
+    <string name="model_catalog_credit">%1$s ditambahkan (%2$s). Cantumkan pembuatnya saat memublikasikan.</string>
 </resources>

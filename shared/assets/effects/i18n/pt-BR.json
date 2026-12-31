@@ -7792,6 +7792,13 @@
    "description": "Dobra a camada como uma marionete: coloque pinos nela e depois arraste ou anime os pinos, e a imagem os acompanha suavemente.",
    "name": "Pino de marionete",
    "params": {
+    "style": {
+     "label": "Motor de marionete",
+     "options": [
+      "Suave",
+      "Malha rígida"
+     ]
+    },
     "density": {
      "label": "Densidade de triângulos"
     },

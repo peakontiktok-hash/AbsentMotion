@@ -3908,4 +3908,20 @@
     <string name="settings_memory_profile_auto_now">خودکار (اکنون: %1$s)</string>
     <string name="settings_memory_profile_now">اکنون: %1$s</string>
     <string name="settings_memory_profile_warning">این دستگاه حافظه کمی دارد. با نمایه عادی، تصویرهای جلوه‌ها حافظه بیشتری می‌گیرند. حافظه کم یا خودکار امن‌تر است.</string>
+    <string name="puppet_tool">پین‌های عروسکی</string>
+    <string name="puppet_tool_about">بخش‌هایی از لایه را پین کنید، سپس جابه‌جا، خم، کشیده یا متحرک کنید</string>
+    <string name="puppet_need_layer">ابتدا یک لایه اضافه یا انتخاب کنید</string>
+    <string name="puppet_advanced">پیشرفته</string>
+    <string name="puppet_starch">سفت‌کردن</string>
+    <string name="puppet_overlap">هم‌پوشانی</string>
+    <string name="puppet_amount">مقدار</string>
+    <string name="puppet_front">در جلو</string>
+    <string name="puppet_extent">گستره</string>
+    <string name="model_catalog">کاتالوگ سه‌بعدی</string>
+    <string name="model_catalog_about">مدل‌های سه‌بعدی رایگان را جست‌وجو کنید و با یک ضربه به پروژه بیفزایید</string>
+    <string name="model_catalog_search">جست‌وجوی مدل سه‌بعدی</string>
+    <string name="model_catalog_hint">مدل‌های رایگان از Icosa Gallery. هنگام انتشار نام سازنده را ذکر کنید.</string>
+    <string name="model_catalog_empty">مدلی پیدا نشد</string>
+    <string name="model_catalog_failed">بارگیری از کاتالوگ سه‌بعدی ممکن نشد. اتصال اینترنت را بررسی کنید و دوباره امتحان کنید.</string>
+    <string name="model_catalog_credit">‏%1$s اضافه شد (%2$s). هنگام انتشار نام سازنده را ذکر کنید.</string>
 </resources>

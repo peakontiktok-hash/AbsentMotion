@@ -7792,6 +7792,13 @@
    "description": "Deforma la capa como una marioneta: coloca puntos sobre ella y arrástralos o anímalos; la imagen los sigue con suavidad.",
    "name": "Punto de marioneta",
    "params": {
+    "style": {
+     "label": "Motor de marioneta",
+     "options": [
+      "Suave",
+      "Malla rígida"
+     ]
+    },
     "density": {
      "label": "Densidad de triángulos"
     },

@@ -3908,4 +3908,20 @@
     <string name="settings_memory_profile_auto_now">தானியங்கு (இப்போது: %1$s)</string>
     <string name="settings_memory_profile_now">இப்போது: %1$s</string>
     <string name="settings_memory_profile_warning">இந்தச் சாதனத்தில் நினைவகம் குறைவு. சாதாரண சுயவிவரத்தில் எஃபெக்ட் படங்கள் அதிக நினைவகத்தைப் பயன்படுத்தும். குறைந்த நினைவகம் அல்லது தானியங்கு பாதுகாப்பானது.</string>
+    <string name="puppet_tool">பப்பெட் பின்கள்</string>
+    <string name="puppet_tool_about">லேயரின் பகுதிகளைப் பின் செய்து, நகர்த்தவும், வளைக்கவும், நீட்டவும் அல்லது அனிமேட் செய்யவும்</string>
+    <string name="puppet_need_layer">முதலில் ஒரு லேயரைச் சேர்க்கவும் அல்லது தேர்ந்தெடுக்கவும்</string>
+    <string name="puppet_advanced">மேம்பட்டது</string>
+    <string name="puppet_starch">விறைப்பு</string>
+    <string name="puppet_overlap">மேற்பொருந்தல்</string>
+    <string name="puppet_amount">அளவு</string>
+    <string name="puppet_front">முன்னால்</string>
+    <string name="puppet_extent">பரப்பு</string>
+    <string name="model_catalog">3D பட்டியல்</string>
+    <string name="model_catalog_about">இலவச 3D மாடல்களைத் தேடி ஒரே தட்டலில் புராஜெக்ட்டில் சேர்க்கவும்</string>
+    <string name="model_catalog_search">3D மாடல்களைத் தேடு</string>
+    <string name="model_catalog_hint">Icosa Gallery வழங்கும் இலவச மாடல்கள். வெளியிடும்போது உருவாக்கியவரைக் குறிப்பிடவும்.</string>
+    <string name="model_catalog_empty">மாடல்கள் எதுவும் கிடைக்கவில்லை</string>
+    <string name="model_catalog_failed">3D பட்டியலிலிருந்து ஏற்ற முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="model_catalog_credit">%1$s சேர்க்கப்பட்டது (%2$s). வெளியிடும்போது உருவாக்கியவரைக் குறிப்பிடவும்.</string>
 </resources>

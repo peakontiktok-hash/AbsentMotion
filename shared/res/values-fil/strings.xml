@@ -3908,4 +3908,20 @@
     <string name="settings_memory_profile_auto_now">Auto (ngayon: %1$s)</string>
     <string name="settings_memory_profile_now">Ngayon: %1$s</string>
     <string name="settings_memory_profile_warning">Kakaunti ang memory ng device na ito. Sa Normal na profile, mas maraming memory ang gamit ng mga larawan ng effect. Mas ligtas ang Mababang memory o Auto.</string>
+    <string name="puppet_tool">Mga Puppet Pin</string>
+    <string name="puppet_tool_about">I-pin ang mga bahagi ng layer, tapos igalaw, ibaluktot, iunat o i-animate</string>
+    <string name="puppet_need_layer">Magdagdag o pumili muna ng layer</string>
+    <string name="puppet_advanced">Advanced</string>
+    <string name="puppet_starch">Patigas</string>
+    <string name="puppet_overlap">Patong</string>
+    <string name="puppet_amount">Dami</string>
+    <string name="puppet_front">Nasa Harap</string>
+    <string name="puppet_extent">Saklaw</string>
+    <string name="model_catalog">3D Catalog</string>
+    <string name="model_catalog_about">Maghanap ng libreng 3D model at idagdag sa proyekto sa isang tap</string>
+    <string name="model_catalog_search">Maghanap ng 3D model</string>
+    <string name="model_catalog_hint">Mga libreng model mula sa Icosa Gallery. Banggitin ang gumawa kapag nag-publish.</string>
+    <string name="model_catalog_empty">Walang nakitang model</string>
+    <string name="model_catalog_failed">Hindi ma-load mula sa 3D catalog. Suriin ang internet at subukan ulit.</string>
+    <string name="model_catalog_credit">Naidagdag ang %1$s (%2$s). Banggitin ang gumawa kapag nag-publish.</string>
 </resources>

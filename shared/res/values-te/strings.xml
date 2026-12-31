@@ -3908,4 +3908,20 @@
     <string name="settings_memory_profile_auto_now">ఆటో (ఇప్పుడు: %1$s)</string>
     <string name="settings_memory_profile_now">ఇప్పుడు: %1$s</string>
     <string name="settings_memory_profile_warning">ఈ పరికరంలో మెమరీ తక్కువ. సాధారణ ప్రొఫైల్‌లో ఎఫెక్ట్ చిత్రాలు ఎక్కువ మెమరీని వాడతాయి. తక్కువ మెమరీ లేదా ఆటో సురక్షితం.</string>
+    <string name="puppet_tool">పప్పెట్ పిన్‌లు</string>
+    <string name="puppet_tool_about">లేయర్ భాగాలను పిన్ చేసి, కదిలించండి, వంచండి, సాగదీయండి లేదా యానిమేట్ చేయండి</string>
+    <string name="puppet_need_layer">ముందుగా ఒక లేయర్‌ను జోడించండి లేదా ఎంచుకోండి</string>
+    <string name="puppet_advanced">అధునాతన</string>
+    <string name="puppet_starch">బిగుతు</string>
+    <string name="puppet_overlap">అతివ్యాప్తి</string>
+    <string name="puppet_amount">మొత్తం</string>
+    <string name="puppet_front">ముందు</string>
+    <string name="puppet_extent">పరిధి</string>
+    <string name="model_catalog">3D కేటలాగ్</string>
+    <string name="model_catalog_about">ఉచిత 3D మోడల్‌లను వెతికి ఒక్క ట్యాప్‌తో ప్రాజెక్ట్‌కు జోడించండి</string>
+    <string name="model_catalog_search">3D మోడల్‌లను వెతకండి</string>
+    <string name="model_catalog_hint">Icosa Gallery నుండి ఉచిత మోడల్‌లు. ప్రచురించేటప్పుడు సృష్టికర్తకు క్రెడిట్ ఇవ్వండి.</string>
+    <string name="model_catalog_empty">మోడల్‌లు ఏవీ కనబడలేదు</string>
+    <string name="model_catalog_failed">3D కేటలాగ్ నుండి లోడ్ కాలేదు. ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="model_catalog_credit">%1$s జోడించబడింది (%2$s). ప్రచురించేటప్పుడు సృష్టికర్తకు క్రెడిట్ ఇవ్వండి.</string>
 </resources>

@@ -3860,4 +3860,20 @@
     <string name="settings_memory_profile_auto_now">Tự động (hiện tại: %1$s)</string>
     <string name="settings_memory_profile_now">Hiện tại: %1$s</string>
     <string name="settings_memory_profile_warning">Thiết bị này có ít bộ nhớ. Ở hồ sơ Bình thường, ảnh hiệu ứng dùng nhiều bộ nhớ hơn. Bộ nhớ thấp hoặc Tự động an toàn hơn.</string>
+    <string name="puppet_tool">Ghim rối</string>
+    <string name="puppet_tool_about">Ghim các phần của lớp rồi di chuyển, uốn, kéo giãn hoặc tạo hoạt ảnh</string>
+    <string name="puppet_need_layer">Hãy thêm hoặc chọn một lớp trước</string>
+    <string name="puppet_advanced">Nâng cao</string>
+    <string name="puppet_starch">Làm cứng</string>
+    <string name="puppet_overlap">Chồng lớp</string>
+    <string name="puppet_amount">Lượng</string>
+    <string name="puppet_front">Phía trước</string>
+    <string name="puppet_extent">Phạm vi</string>
+    <string name="model_catalog">Danh mục 3D</string>
+    <string name="model_catalog_about">Tìm mô hình 3D miễn phí và thêm vào dự án chỉ với một chạm</string>
+    <string name="model_catalog_search">Tìm mô hình 3D</string>
+    <string name="model_catalog_hint">Mô hình miễn phí từ Icosa Gallery. Hãy ghi tên tác giả khi xuất bản.</string>
+    <string name="model_catalog_empty">Không tìm thấy mô hình</string>
+    <string name="model_catalog_failed">Không tải được từ danh mục 3D. Kiểm tra kết nối internet rồi thử lại.</string>
+    <string name="model_catalog_credit">Đã thêm %1$s (%2$s). Hãy ghi tên tác giả khi xuất bản.</string>
 </resources>

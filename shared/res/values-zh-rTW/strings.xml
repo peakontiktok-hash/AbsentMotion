@@ -3860,4 +3860,20 @@
     <string name="settings_memory_profile_auto_now">自動（目前：%1$s）</string>
     <string name="settings_memory_profile_now">目前：%1$s</string>
     <string name="settings_memory_profile_warning">此裝置記憶體不足。使用一般設定檔時，效果圖片會占用更多記憶體。低記憶體或自動較安全。</string>
+    <string name="puppet_tool">操控圖釘</string>
+    <string name="puppet_tool_about">用圖釘固定圖層的某些部分，然後移動、彎曲、拉伸或製作動畫</string>
+    <string name="puppet_need_layer">請先新增或選取一個圖層</string>
+    <string name="puppet_advanced">進階</string>
+    <string name="puppet_starch">固化</string>
+    <string name="puppet_overlap">重疊</string>
+    <string name="puppet_amount">數量</string>
+    <string name="puppet_front">置前</string>
+    <string name="puppet_extent">範圍</string>
+    <string name="model_catalog">3D 目錄</string>
+    <string name="model_catalog_about">搜尋免費 3D 模型，輕觸一下即可加入專案</string>
+    <string name="model_catalog_search">搜尋 3D 模型</string>
+    <string name="model_catalog_hint">來自 Icosa Gallery 的免費模型。發布作品時請註明作者。</string>
+    <string name="model_catalog_empty">找不到模型</string>
+    <string name="model_catalog_failed">無法從 3D 目錄載入。請檢查網路連線後再試一次。</string>
+    <string name="model_catalog_credit">已加入 %1$s（%2$s）。發布作品時請註明作者。</string>
 </resources>

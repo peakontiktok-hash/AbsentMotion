@@ -3860,4 +3860,20 @@
     <string name="settings_memory_profile_auto_now">อัตโนมัติ (ตอนนี้: %1$s)</string>
     <string name="settings_memory_profile_now">ตอนนี้: %1$s</string>
     <string name="settings_memory_profile_warning">อุปกรณ์นี้มีหน่วยความจำน้อย ในโปรไฟล์ปกติ รูปภาพของเอฟเฟกต์จะใช้หน่วยความจำมากกว่า หน่วยความจำต่ำหรืออัตโนมัติปลอดภัยกว่า</string>
+    <string name="puppet_tool">หมุดหุ่นเชิด</string>
+    <string name="puppet_tool_about">ปักหมุดส่วนต่าง ๆ ของเลเยอร์ แล้วเลื่อน งอ ยืด หรือทำแอนิเมชัน</string>
+    <string name="puppet_need_layer">เพิ่มหรือเลือกเลเยอร์ก่อน</string>
+    <string name="puppet_advanced">ขั้นสูง</string>
+    <string name="puppet_starch">ทำให้แข็ง</string>
+    <string name="puppet_overlap">ซ้อนทับ</string>
+    <string name="puppet_amount">ปริมาณ</string>
+    <string name="puppet_front">ด้านหน้า</string>
+    <string name="puppet_extent">ขอบเขต</string>
+    <string name="model_catalog">แค็ตตาล็อก 3D</string>
+    <string name="model_catalog_about">ค้นหาโมเดล 3D ฟรีแล้วเพิ่มลงโปรเจกต์ด้วยการแตะครั้งเดียว</string>
+    <string name="model_catalog_search">ค้นหาโมเดล 3D</string>
+    <string name="model_catalog_hint">โมเดลฟรีจาก Icosa Gallery โปรดให้เครดิตผู้สร้างเมื่อเผยแพร่</string>
+    <string name="model_catalog_empty">ไม่พบโมเดล</string>
+    <string name="model_catalog_failed">โหลดจากแค็ตตาล็อก 3D ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง</string>
+    <string name="model_catalog_credit">เพิ่ม %1$s (%2$s) แล้ว โปรดให้เครดิตผู้สร้างเมื่อเผยแพร่</string>
 </resources>

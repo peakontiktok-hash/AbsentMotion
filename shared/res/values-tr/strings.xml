@@ -3908,4 +3908,20 @@
     <string name="settings_memory_profile_auto_now">Otomatik (şu an: %1$s)</string>
     <string name="settings_memory_profile_now">Şu an: %1$s</string>
     <string name="settings_memory_profile_warning">Bu cihazın belleği az. Normal profilde efekt resimleri daha fazla bellek kullanır. Düşük bellek veya Otomatik daha güvenlidir.</string>
+    <string name="puppet_tool">Kukla İğneleri</string>
+    <string name="puppet_tool_about">Katmanın bölümlerini iğneleyin, sonra taşıyın, bükün, uzatın veya canlandırın</string>
+    <string name="puppet_need_layer">Önce bir katman ekleyin veya seçin</string>
+    <string name="puppet_advanced">Gelişmiş</string>
+    <string name="puppet_starch">Sertleştirme</string>
+    <string name="puppet_overlap">Üst Üste Binme</string>
+    <string name="puppet_amount">Miktar</string>
+    <string name="puppet_front">Önde</string>
+    <string name="puppet_extent">Kapsam</string>
+    <string name="model_catalog">3D Katalog</string>
+    <string name="model_catalog_about">Ücretsiz 3D modeller arayın ve tek dokunuşla projenize ekleyin</string>
+    <string name="model_catalog_search">3D model ara</string>
+    <string name="model_catalog_hint">Icosa Gallery\'den ücretsiz modeller. Yayınlarken yapımcısını belirtin.</string>
+    <string name="model_catalog_empty">Model bulunamadı</string>
+    <string name="model_catalog_failed">3D katalogdan yüklenemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.</string>
+    <string name="model_catalog_credit">%1$s eklendi (%2$s). Yayınlarken yapımcısını belirtin.</string>
 </resources>

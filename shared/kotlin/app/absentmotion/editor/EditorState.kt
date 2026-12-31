@@ -327,6 +327,7 @@ class EditorState(
 
 
     var toolOpen by mutableStateOf(0)
+    var pinsWanted by mutableStateOf(false)
     var userTool by mutableStateOf<String?>(null)
     var userPanel by mutableStateOf<String?>(null)
     var splitLayer by mutableStateOf<Long?>(null)

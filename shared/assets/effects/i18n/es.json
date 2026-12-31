@@ -7792,6 +7792,13 @@
    "description": "Dobla la capa como una marioneta: coloca pines en ella y luego arrastra o anima los pines, y la imagen los sigue con suavidad.",
    "name": "Pin de marioneta",
    "params": {
+    "style": {
+     "label": "Motor de marioneta",
+     "options": [
+      "Suave",
+      "Malla rígida"
+     ]
+    },
     "density": {
      "label": "Densidad de triángulos"
     },

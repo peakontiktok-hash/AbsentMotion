@@ -29,6 +29,8 @@ import app.absentmotion.model.isShapeTemplate
 import app.absentmotion.ui.editor.panels.SpeedPanel
 import app.absentmotion.model.formatColor
 import app.absentmotion.ui.editor.panels.EasingPanel
+import app.absentmotion.ui.editor.panels.openPuppetPins
+import app.absentmotion.ui.editor.panels.pinnable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -418,6 +420,7 @@ internal fun moreTools(state: EditorState, still: app.absentmotion.model.Layer?,
         if (state.scene.depthOrder && kind in setOf("shape", "text", "drawing", "embedScene")) Tile(ThreeDLayer, active = still?.node?.get("threeD") == "true") {
             state.editSelected { it.copy(node = it.node.with("threeD", if (it.node["threeD"] == "true") null else "true")) }
         } else null,
+        if (still?.pinnable == true) Tile(PuppetTool) { state.openPuppetPins() } else null,
         if (still?.canCrop == true) Tile(Crop) { state.openCrop() } else null,
         if (app.absentmotion.platform.PlatformFeatures.ai && still?.mediaFill != null) Tile(AiTools) { openEffectBrowser(state, "ai") } else null,
         if (app.absentmotion.platform.PlatformFeatures.ai && video) Tile(CaptionTools) { state.playing = false; acts.captions() } else null,
@@ -462,6 +465,7 @@ private val CutoutEdge = Tool(R.string.cutout_edge, PanelIcons.TabBorder, 18.1f)
 private val ReverseTool = Tool(R.string.speed_reverse, PanelIcons.Reverse, 19.4f)
 private val ScreenshotTool = Tool(R.string.layer_tool_screenshot, PanelIcons.Screenshot, 19.4f)
 private val TexturesTool = Tool(R.string.model_textures, PanelIcons.Textures, 19.4f)
+private val PuppetTool = Tool(R.string.puppet_tool, PanelIcons.Pin, 19.4f)
 private val PoseTool = Tool(R.string.model_pose, PanelIcons.Bone, 19.4f)
 
 @Composable

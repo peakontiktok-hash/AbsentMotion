@@ -3860,4 +3860,20 @@
     <string name="settings_memory_profile_auto_now">Automatik (sekarang: %1$s)</string>
     <string name="settings_memory_profile_now">Sekarang: %1$s</string>
     <string name="settings_memory_profile_warning">Peranti ini mempunyai memori yang sedikit. Dengan profil Biasa, gambar kesan menggunakan lebih banyak memori. Memori rendah atau Automatik lebih selamat.</string>
+    <string name="puppet_tool">Pin Boneka</string>
+    <string name="puppet_tool_about">Pinkan bahagian lapisan, kemudian gerakkan, bengkokkan, regangkan atau animasikan</string>
+    <string name="puppet_need_layer">Tambah atau pilih lapisan dahulu</string>
+    <string name="puppet_advanced">Lanjutan</string>
+    <string name="puppet_starch">Kaku</string>
+    <string name="puppet_overlap">Pertindihan</string>
+    <string name="puppet_amount">Jumlah</string>
+    <string name="puppet_front">Di Hadapan</string>
+    <string name="puppet_extent">Jangkauan</string>
+    <string name="model_catalog">Katalog 3D</string>
+    <string name="model_catalog_about">Cari model 3D percuma dan tambah ke projek dengan satu ketikan</string>
+    <string name="model_catalog_search">Cari model 3D</string>
+    <string name="model_catalog_hint">Model percuma daripada Icosa Gallery. Beri kredit kepada penciptanya apabila menerbitkan.</string>
+    <string name="model_catalog_empty">Tiada model ditemui</string>
+    <string name="model_catalog_failed">Tidak dapat memuatkan daripada katalog 3D. Semak sambungan internet dan cuba lagi.</string>
+    <string name="model_catalog_credit">%1$s ditambah (%2$s). Beri kredit kepada penciptanya apabila menerbitkan.</string>
 </resources>

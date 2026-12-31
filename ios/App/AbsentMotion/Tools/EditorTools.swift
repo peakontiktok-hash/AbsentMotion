@@ -49,6 +49,7 @@ struct EditorTools: View {
         case 10: SplitLayersScreen(state: state) { close() }
         case 11: SmoothSlowmoScreen(engine: state.engine) { close() }
         case 12: FrameGrabScreen(state: state) { close() }
+        case 13: ModelCatalogScreen(state: state) { close() }
         default: EmptyView()
         }
     }

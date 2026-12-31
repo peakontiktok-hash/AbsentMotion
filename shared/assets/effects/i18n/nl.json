@@ -7792,6 +7792,13 @@
    "description": "Vervormt de laag als een marionet: zet er pinnen op, sleep of animeer de pinnen en het beeld volgt ze vloeiend.",
    "name": "Marionetpin",
    "params": {
+    "style": {
+     "label": "Marionet-engine",
+     "options": [
+      "Vloeiend",
+      "Stijf raster"
+     ]
+    },
     "density": {
      "label": "Driehoekdichtheid"
     },

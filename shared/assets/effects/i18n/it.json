@@ -7792,6 +7792,13 @@
    "description": "Deforma il livello come una marionetta: aggiungi dei perni, poi trascinali o animali e l’immagine li seguirà fluidamente.",
    "name": "Perni marionetta",
    "params": {
+    "style": {
+     "label": "Motore marionetta",
+     "options": [
+      "Morbido",
+      "Mesh rigida"
+     ]
+    },
     "density": {
      "label": "Densità triangoli"
     },

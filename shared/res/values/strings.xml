@@ -3944,4 +3944,20 @@
     <string name="settings_memory_profile_auto_now">Auto (now: %1$s)</string>
     <string name="settings_memory_profile_now">Now: %1$s</string>
     <string name="settings_memory_profile_warning">This device has little memory. With the Normal profile, effect pictures use more memory. Low memory or Auto is safer.</string>
+    <string name="puppet_tool">Puppet Pins</string>
+    <string name="puppet_tool_about">Pin parts of a layer, then move, bend, stretch or animate them</string>
+    <string name="puppet_need_layer">Add or select a layer to pin first</string>
+    <string name="puppet_advanced">Advanced</string>
+    <string name="puppet_starch">Starch</string>
+    <string name="puppet_overlap">Overlap</string>
+    <string name="puppet_amount">Amount</string>
+    <string name="puppet_front">In Front</string>
+    <string name="puppet_extent">Extent</string>
+    <string name="model_catalog">3D Catalog</string>
+    <string name="model_catalog_about">Search free 3D models and add one to your project with a tap</string>
+    <string name="model_catalog_search">Search 3D models</string>
+    <string name="model_catalog_hint">Free models from Icosa Gallery. Credit the creator when you publish.</string>
+    <string name="model_catalog_empty">No models found</string>
+    <string name="model_catalog_failed">Couldn\'t load this from the 3D catalog. Check your internet connection and try again.</string>
+    <string name="model_catalog_credit">Added %1$s (%2$s). Credit the creator when you publish.</string>
 </resources>

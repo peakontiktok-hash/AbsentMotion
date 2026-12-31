@@ -15,6 +15,7 @@ import app.absentmotion.model.pinnedPath
 import app.absentmotion.model.puppetFalloff
 import app.absentmotion.model.puppetPins
 import app.absentmotion.model.puppetOffset
+import app.absentmotion.model.puppetField
 import app.absentmotion.model.renderPuppetPins
 import app.absentmotion.model.puppetMeshSource
 import app.absentmotion.model.unwarp
@@ -241,6 +242,21 @@ class PathAndPuppetTest {
             assertEquals(4, effect.puppetPins(0f).size)
             for (x in -100..300 step 20) for (y in -100..300 step 20) near(before.source(Pt(x.toFloat(), y.toFloat())), after.source(Pt(x.toFloat(), y.toFloat())), 1e-3f)
         }
+    }
+
+    @Test fun theRigidEngineKeepsItsOwnPinTypesAndTheSmoothOneReadsThemAsBefore() {
+        fun with(style: String, mode: Int) = puppet.instance().withEffectProperty("style", "float", style, 0f, 0f..0f).withPuppetPin(Pt(30f, 10f), Pt(10f, 10f)).withEffectProperty("pinMode1", "float", "$mode", 0f, 0f..0f)
+        assertEquals("0", puppet.instance().effectProperty("style")!!["value"])
+        assertEquals(listOf(0, 1, 2, 3, 4, 5), (0..5).map { with("1", it).renderPuppetPins(0f, 0).single().mode })
+        assertEquals(listOf(0, 1, 2, 1, 2), (0..4).map { with("0", it).renderPuppetPins(0f, 0).single().mode })
+        assertTrue(with("0", 5).renderPuppetPins(0f, 0).isEmpty())
+        assertEquals(Pt(10f, 10f), with("1", 3).renderPuppetPins(0f, 0).single().at)
+        assertEquals("pinRotation", with("1", 3).puppetField(1, "position", 0f)!!.property)
+        assertEquals("pinFront", with("1", 5).puppetField(1, "position", 0f)!!.property)
+        assertNull(with("1", 0).puppetField(1, "position", 0f))
+        assertNull(with("1", 1).puppetField(1, "position", 0f))
+        val starch = with("1", 4).withEffectProperty("pinAmount1", "float", "2", 0f, 0f..0f).withEffectProperty("pinExtent1", "float", "40", 0f, 0f..0f)
+        assertTrue(starch.withoutPuppetPin(1).children.none { it["name"].orEmpty().startsWith("pin") })
     }
 
     @Test fun oddPinDataIsReadTheWayTheEngineReadsIt() {

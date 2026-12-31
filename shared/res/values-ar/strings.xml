@@ -4100,4 +4100,20 @@
     <string name="settings_memory_profile_auto_now">تلقائي (الآن: %1$s)</string>
     <string name="settings_memory_profile_now">الآن: %1$s</string>
     <string name="settings_memory_profile_warning">ذاكرة هذا الجهاز قليلة. مع الملف العادي، تستهلك صور التأثيرات ذاكرة أكبر. الذاكرة المنخفضة أو التلقائي أكثر أمانًا.</string>
+    <string name="puppet_tool">دبابيس الدمية</string>
+    <string name="puppet_tool_about">ثبّت أجزاء من الطبقة ثم حرّكها أو اثنها أو مدّها أو حرّكها بالرسوم</string>
+    <string name="puppet_need_layer">أضف طبقة أو حدد واحدة أولاً</string>
+    <string name="puppet_advanced">متقدم</string>
+    <string name="puppet_starch">تصليب</string>
+    <string name="puppet_overlap">تداخل</string>
+    <string name="puppet_amount">المقدار</string>
+    <string name="puppet_front">في الأمام</string>
+    <string name="puppet_extent">المدى</string>
+    <string name="model_catalog">كتالوج ثلاثي الأبعاد</string>
+    <string name="model_catalog_about">ابحث عن نماذج ثلاثية الأبعاد مجانية وأضفها إلى مشروعك بلمسة واحدة</string>
+    <string name="model_catalog_search">ابحث عن نماذج ثلاثية الأبعاد</string>
+    <string name="model_catalog_hint">نماذج مجانية من Icosa Gallery. اذكر صاحب العمل عند النشر.</string>
+    <string name="model_catalog_empty">لم يتم العثور على نماذج</string>
+    <string name="model_catalog_failed">تعذّر التحميل من الكتالوج ثلاثي الأبعاد. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
+    <string name="model_catalog_credit">تمت إضافة %1$s (%2$s). اذكر صاحب العمل عند النشر.</string>
 </resources>

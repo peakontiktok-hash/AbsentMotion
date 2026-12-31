@@ -27,6 +27,7 @@ The app asks for the internet permission for these things only:
   Google receives the request for that font and your IP address, as for any web request.
   Searching fonts loads the list of Google Fonts families from `fonts.google.com` (kept for 7 days); the search runs on the device and nothing you type is sent.
   The list **Open fonts** and its fonts come from GitHub (`raw.githubusercontent.com`). If you search DaFont in the app, your search words go to `dafont.com`, and a font you add is downloaded from there.
+- **3D Catalog.** When you open the 3D Catalog, the app loads a list of free models from Icosa Gallery (`api.icosa.gallery`) and their pictures from its storage (`s3.us-east-005.backblazeb2.com`). What you type in its search goes to `api.icosa.gallery`, and a model you add is downloaded from that storage. Both see your IP address, as for any web request.
 - **Auto captions.** The first time you generate captions, the app tells you the size of the speech model (about 264 MB, or about 874 MB for Higher precision) and
   downloads it from Hugging Face (`huggingface.co`). The optional model for Burmese captions (about 75 MB) comes from GitHub (`github.com`)
   instead. Speech recognition itself runs on the device.

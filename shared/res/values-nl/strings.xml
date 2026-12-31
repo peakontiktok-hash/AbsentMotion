@@ -3908,4 +3908,20 @@
     <string name="settings_memory_profile_auto_now">Automatisch (nu: %1$s)</string>
     <string name="settings_memory_profile_now">Nu: %1$s</string>
     <string name="settings_memory_profile_warning">Dit apparaat heeft weinig geheugen. Met het profiel Normaal gebruiken de effectafbeeldingen meer geheugen. Weinig geheugen of Automatisch is veiliger.</string>
+    <string name="puppet_tool">Marionetpinnen</string>
+    <string name="puppet_tool_about">Zet delen van een laag vast en verplaats, buig, rek of animeer ze</string>
+    <string name="puppet_need_layer">Voeg eerst een laag toe of selecteer er een</string>
+    <string name="puppet_advanced">Geavanceerd</string>
+    <string name="puppet_starch">Verstijven</string>
+    <string name="puppet_overlap">Overlap</string>
+    <string name="puppet_amount">Hoeveelheid</string>
+    <string name="puppet_front">Vooraan</string>
+    <string name="puppet_extent">Bereik</string>
+    <string name="model_catalog">3D-catalogus</string>
+    <string name="model_catalog_about">Zoek gratis 3D-modellen en voeg ze met één tik toe aan je project</string>
+    <string name="model_catalog_search">3D-modellen zoeken</string>
+    <string name="model_catalog_hint">Gratis modellen van Icosa Gallery. Vermeld de maker als je publiceert.</string>
+    <string name="model_catalog_empty">Geen modellen gevonden</string>
+    <string name="model_catalog_failed">Kan niet laden uit de 3D-catalogus. Controleer je internetverbinding en probeer het opnieuw.</string>
+    <string name="model_catalog_credit">%1$s toegevoegd (%2$s). Vermeld de maker als je publiceert.</string>
 </resources>

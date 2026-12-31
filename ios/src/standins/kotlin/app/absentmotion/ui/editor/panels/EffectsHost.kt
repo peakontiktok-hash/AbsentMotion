@@ -20,6 +20,11 @@ import app.absentmotion.ios.Logic
 import app.absentmotion.ios.picture
 import app.absentmotion.ios.screenScope
 import app.absentmotion.model.MAX_PINS
+import app.absentmotion.model.PuppetMode
+import app.absentmotion.model.PuppetPin
+import app.absentmotion.model.moves
+import app.absentmotion.model.puppetRigid
+import app.absentmotion.model.renderPuppetPins
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.effects
 import app.absentmotion.model.withoutEffect
@@ -51,13 +56,15 @@ class EffectsHost(val state: EditorState) {
         LaunchedEffect(instance == null) { if (instance == null && index >= 0) state.effectIndex = -1 }
         val view = remember(layer?.id, index, definition?.id) { EffectsView(if (layer != null && instance != null && definition != null) definition.firstEditable(instance, layer.t) else null) }
         LaunchedEffect(definition) { view.active = definition?.params?.firstOrNull { it.id == view.active?.id } }
+        LaunchedEffect(view, state.pinsWanted) { if (state.pinsWanted) { view.adding = true; state.pinsWanted = false } }
         val mode = effectMode(instance, definition)
+        val spots = rememberPuppetSpots(state, layer?.id ?: 0L, index, layer != null && mode.puppet)
         val active = view.active
         val point = active?.takeIf { it.kind == "point" && mode.usable && !mode.pathText }
         val adjust = remember(layer?.id, index, point?.id, point?.label) { pointAdjustOf(state, index, definition, active, mode) }
         val target = if (layer == null) null else effectKeyTarget(layer, index, instance, definition, mode, active, view.pin, view.pinField)
         val points = if (layer == null || instance == null) null else when {
-            mode.puppet -> puppetPoints(state, layer, index, instance, view.pin, view.adding, ::choosePin, ::full)
+            mode.puppet -> puppetPoints(state, layer, index, instance, view.pin, view.adding, spots, ::choosePin, ::full)
             mode.rigged -> bonesPoints(state, layer, index, instance, view.pin?.toIntOrNull(), view.adding, ::chooseJoint, ::full)
             mode.pathText && definition != null -> textPathPoints(state, layer, index, instance, definition, active) { view.active = it; view.pin = null }
             else -> null
@@ -131,5 +138,11 @@ class EffectsHost(val state: EditorState) {
 
     fun stabilizer(failed: String, cancelled: String) = StabilizerRun(state, scope, context, failed, cancelled)
 }
+
+fun pinModes(effect: XmlNode, t: Float): List<Int> = if (effect.puppetRigid(t)) PuppetMode.rigid else PuppetMode.smooth
+
+fun pinMode(effect: XmlNode, pin: PuppetPin, t: Float): Int? = effect.renderPuppetPins(t, 0).firstOrNull { it.number == pin.number }?.mode
+
+fun pinMoves(effect: XmlNode, pin: PuppetPin, t: Float): Boolean = !effect.puppetRigid(t) || pin.moves(true)
 
 fun numberParam(id: String, label: String, kind: String, default: String, min: Float, max: Float, step: Float, percent: Boolean) = EffectParam(id, label, kind, default, min, max, step, percent = percent)

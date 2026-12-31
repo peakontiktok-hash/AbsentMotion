@@ -4004,4 +4004,20 @@
     <string name="settings_memory_profile_auto_now">Авто (зараз: %1$s)</string>
     <string name="settings_memory_profile_now">Зараз: %1$s</string>
     <string name="settings_memory_profile_warning">На цьому пристрої мало пам\'яті. У звичайному профілі зображення ефектів займають більше пам\'яті. Мало пам\'яті або Авто безпечніше.</string>
+    <string name="puppet_tool">Шпильки маріонетки</string>
+    <string name="puppet_tool_about">Закріпіть частини шару, а потім рухайте, згинайте, розтягуйте або анімуйте їх</string>
+    <string name="puppet_need_layer">Спершу додайте або виберіть шар</string>
+    <string name="puppet_advanced">Розширений</string>
+    <string name="puppet_starch">Жорсткість</string>
+    <string name="puppet_overlap">Перекриття</string>
+    <string name="puppet_amount">Величина</string>
+    <string name="puppet_front">Попереду</string>
+    <string name="puppet_extent">Охоплення</string>
+    <string name="model_catalog">3D-каталог</string>
+    <string name="model_catalog_about">Шукайте безкоштовні 3D-моделі й додавайте їх до проєкту одним дотиком</string>
+    <string name="model_catalog_search">Пошук 3D-моделей</string>
+    <string name="model_catalog_hint">Безкоштовні моделі з Icosa Gallery. Під час публікації вказуйте автора.</string>
+    <string name="model_catalog_empty">Моделей не знайдено</string>
+    <string name="model_catalog_failed">Не вдалося завантажити з 3D-каталогу. Перевірте з\'єднання з інтернетом і спробуйте ще раз.</string>
+    <string name="model_catalog_credit">Додано: %1$s (%2$s). Під час публікації вказуйте автора.</string>
 </resources>

@@ -27,7 +27,7 @@
     },
     "ui/editor/AddPopup.kt": {
       "swift": ["Editor/AddPopup.swift"],
-      "hash": "ad2b7292b6fb"
+      "hash": "8c9ec14aec5a"
     },
     "ui/editor/AudioEffectsPanel.kt": {
       "swift": ["Panels/AudioEffectsPanel.swift"],
@@ -83,7 +83,7 @@
     },
     "ui/editor/EditorScreen.kt": {
       "swift": ["Editor/EditorScreen.swift"],
-      "hash": "11a99f1a5dab"
+      "hash": "3e7336e1a4f0"
     },
     "ui/editor/EditorTopBar.kt": {
       "swift": ["Editor/EditorTopBar.swift"],
@@ -231,7 +231,7 @@
     },
     "ui/editor/StructureUi.kt": {
       "swift": ["Editor/StructureUi.swift"],
-      "hash": "403bd9162af1"
+      "hash": "83efce4c6394"
     },
     "ui/editor/TextEditor.kt": {
       "swift": ["Editor/TextEditor.swift"],
@@ -277,7 +277,7 @@
     },
     "ui/editor/desk/DeskLibrary.kt": {
       "swift": ["Editor/DeskEditor.swift"],
-      "hash": "e9c854f7927f"
+      "hash": "6b54a4f127f7"
     },
     "ui/editor/desk/DeskMedia.kt": {
       "swift": ["Editor/MediaTab.swift", "Editor/AudioTab.swift"],
@@ -402,7 +402,7 @@
     },
     "ui/editor/panels/EffectsPanel.kt": {
       "swift": ["Panels/EffectsPanel.swift"],
-      "hash": "0ecda8c3c31f"
+      "hash": "f527aee82d4a"
     },
     "ui/editor/panels/FrameGrid.kt": {
       "swift": ["Panels/FramePanel.swift"],
@@ -454,7 +454,7 @@
     },
     "ui/editor/panels/PathPins.kt": {
       "swift": ["Panels/PathPins.swift"],
-      "hash": "d5f1ae4d8a79"
+      "hash": "91573f321e5f"
     },
     "ui/editor/panels/SpeedCurvePanel.kt": {
       "swift": ["Panels/SpeedCurve.swift"],
@@ -558,6 +558,10 @@
     "ui/home/FoldersUi.kt": {
       "swift": ["Home/Folders.swift", "Home/HomeScreen.swift"],
       "hash": "08adc5ba4022"
+    },
+    "ui/home/ModelCatalogScreen.kt": {
+      "swift": ["Tools/ModelCatalogScreen.swift"],
+      "hash": "0836ca074739"
     },
     "ui/home/FrameGrabScreen.kt": {
       "swift": ["Tools/FrameGrabScreen.swift"],

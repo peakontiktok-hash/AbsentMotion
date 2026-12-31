@@ -3860,4 +3860,20 @@
     <string name="settings_memory_profile_auto_now">自動（現在: %1$s）</string>
     <string name="settings_memory_profile_now">現在: %1$s</string>
     <string name="settings_memory_profile_warning">この端末のメモリは少なめです。通常プロファイルでは、エフェクトの画像がより多くのメモリを使います。低メモリか自動のほうが安全です。</string>
+    <string name="puppet_tool">パペットピン</string>
+    <string name="puppet_tool_about">レイヤーの一部をピンで留めて、動かす・曲げる・伸ばす・アニメーションさせる</string>
+    <string name="puppet_need_layer">先にレイヤーを追加または選択してください</string>
+    <string name="puppet_advanced">詳細</string>
+    <string name="puppet_starch">スターチ</string>
+    <string name="puppet_overlap">重なり</string>
+    <string name="puppet_amount">量</string>
+    <string name="puppet_front">前面</string>
+    <string name="puppet_extent">範囲</string>
+    <string name="model_catalog">3Dカタログ</string>
+    <string name="model_catalog_about">無料の3Dモデルを検索して、タップするだけでプロジェクトに追加</string>
+    <string name="model_catalog_search">3Dモデルを検索</string>
+    <string name="model_catalog_hint">Icosa Galleryの無料モデルです。公開するときは作者名を表示してください。</string>
+    <string name="model_catalog_empty">モデルが見つかりません</string>
+    <string name="model_catalog_failed">3Dカタログから読み込めませんでした。インターネット接続を確認して、もう一度お試しください。</string>
+    <string name="model_catalog_credit">%1$s（%2$s）を追加しました。公開するときは作者名を表示してください。</string>
 </resources>

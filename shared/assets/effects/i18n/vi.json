@@ -7792,6 +7792,13 @@
    "description": "Uốn lớp như một con rối: đặt ghim lên lớp, rồi kéo hoặc tạo hoạt ảnh cho ghim và hình ảnh sẽ đi theo một cách mượt mà.",
    "name": "Ghim rối",
    "params": {
+    "style": {
+     "label": "Bộ máy rối",
+     "options": [
+      "Mềm mại",
+      "Lưới cứng"
+     ]
+    },
     "density": {
      "label": "Mật độ tam giác"
     },

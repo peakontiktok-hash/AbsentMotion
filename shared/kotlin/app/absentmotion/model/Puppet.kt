@@ -8,6 +8,17 @@ data class PuppetPin(val number: Int, val at: Pt, val rest: Pt, val mode: Int = 
     val restName: String get() = "rest$number"
 }
 
+object PuppetMode {
+    const val POSITION = 0
+    const val ADVANCED = 1
+    const val STIFF = 2
+    const val BEND = 3
+    const val STARCH = 4
+    const val OVERLAP = 5
+    val rigid = listOf(POSITION, BEND, ADVANCED, STARCH, OVERLAP)
+    val smooth = listOf(POSITION, ADVANCED, STIFF)
+}
+
 const val MAX_PINS = 32
 private const val MERGE_DISTANCE = 0.5
 private val SEPARATORS = Regex("[,\\s]+")
@@ -28,11 +39,28 @@ fun XmlNode.allPuppetPins(t: Float): List<PuppetPin> = children.mapNotNull { p -
     val rest = effectProperty("rest$number") ?: return@mapNotNull null
     val at = point(p.valueAt(t)) ?: return@mapNotNull null
     PuppetPin(number, at, point(rest.valueAt(t)) ?: return@mapNotNull null,
-        kotlin.math.round(puppetNumber("pinMode$number", t, 0f, 0f, 2f)).toInt(), puppetNumber("pinRotation$number", t, 0f, -3600f, 3600f),
+        kotlin.math.round(puppetNumber("pinMode$number", t, 0f, 0f, 5f)).toInt(), puppetNumber("pinRotation$number", t, 0f, -3600f, 3600f),
         puppetNumber("pinScale$number", t, 1f, 0.05f, 10f))
 }
 
 fun XmlNode.puppetPins(t: Float): List<PuppetPin> = allPuppetPins(t).take(MAX_PINS)
+
+fun XmlNode.puppetRigid(t: Float): Boolean = puppetNumber("style", t, 0f, 0f, 1f) >= 0.5f
+
+class PuppetField(val name: String, val property: String, val default: String, val min: Float, val max: Float, val step: Float, val kind: String = "float", val percent: Boolean = false)
+
+fun puppetFields(mode: Int): List<PuppetField> = when (mode) {
+    PuppetMode.ADVANCED, PuppetMode.BEND -> listOf(PuppetField("rotation", "pinRotation", "0", -3600f, 3600f, 0.1f, "angle"), PuppetField("scale", "pinScale", "1", 0.05f, 10f, 0.01f, percent = true))
+    PuppetMode.STARCH -> listOf(PuppetField("amount", "pinAmount", "0.1", -10f, 10f, 0.01f, percent = true), PuppetField("extent", "pinExtent", "100", 0f, 10000f, 1f))
+    PuppetMode.OVERLAP -> listOf(PuppetField("front", "pinFront", "0.5", -1f, 1f, 0.01f, percent = true), PuppetField("extent", "pinExtent", "100", 0f, 10000f, 1f))
+    else -> emptyList()
+}
+
+fun XmlNode.puppetField(number: Int, name: String, t: Float): PuppetField? {
+    val pin = renderPuppetPins(t, 0).firstOrNull { it.number == number } ?: return null
+    val fields = puppetFields(pin.mode)
+    return fields.firstOrNull { it.name == name } ?: fields.firstOrNull()?.takeIf { !pin.moves(puppetRigid(t)) }
+}
 
 fun XmlNode.withPuppetPin(at: Pt, rest: Pt): XmlNode {
     val used = children.mapNotNull { pinNumber(it["name"]) }.toSet()
@@ -47,7 +75,7 @@ fun XmlNode.withPuppetPinAt(at: Pt, t: Float): XmlNode? =
     if (allPuppetPins(t).size >= MAX_PINS) null else withPuppetPin(at, PuppetBend(puppetPins(t), puppetFalloff(t)).source(at))
 
 fun XmlNode.withoutPuppetPin(number: Int): XmlNode =
-    copy(children = children.filterNot { it.name == "property" && it["name"] in setOf("pin$number", "rest$number", "swayPin$number", "pinMode$number", "pinRotation$number", "pinScale$number") })
+    copy(children = children.filterNot { it.name == "property" && it["name"] in setOf("pin$number", "rest$number", "swayPin$number", "pinMode$number", "pinRotation$number", "pinScale$number", "pinAmount$number", "pinFront$number", "pinExtent$number") })
 
 fun XmlNode.puppetNumber(name: String, t: Float, fallback: Float, low: Float, high: Float): Float {
     val value = effectProperty(name)?.valueAt(t)
@@ -55,7 +83,7 @@ fun XmlNode.puppetNumber(name: String, t: Float, fallback: Float, low: Float, hi
 }
 
 fun XmlNode.puppetOffset(pin: PuppetPin, t: Float, timeMs: Int): Pt {
-    if (pin.mode == 2 || puppetNumber("sway", t, 0f, 0f, 1f) < 0.5f) return Pt(0f, 0f)
+    if (!pin.moves(puppetRigid(t)) || puppetNumber("sway", t, 0f, 0f, 1f) < 0.5f) return Pt(0f, 0f)
     if (puppetNumber("swayPins", t, 0f, 0f, 1f) >= 0.5f && puppetNumber("swayPin${pin.number}", t, 0f, 0f, 1f) < 0.5f) return Pt(0f, 0f)
     val amount = puppetNumber("swayAmount", t, 15f, 0f, 500f)
     val speed = puppetNumber("swaySpeed", t, 1f, 0f, 10f)
@@ -67,8 +95,16 @@ fun XmlNode.puppetOffset(pin: PuppetPin, t: Float, timeMs: Int): Pt {
     return Pt(d * kotlin.math.cos(angle).toFloat(), d * kotlin.math.sin(angle).toFloat())
 }
 
-fun XmlNode.renderPuppetPins(t: Float, timeMs: Int): List<PuppetPin> = puppetPins(t).map { p ->
-    p.copy(at = if (p.mode == 2) p.rest else p.at + puppetOffset(p, t, timeMs))
+fun PuppetPin.moves(rigid: Boolean): Boolean = mode == PuppetMode.POSITION || mode == PuppetMode.ADVANCED || (!rigid && mode == PuppetMode.BEND)
+
+fun XmlNode.renderPuppetPins(t: Float, timeMs: Int): List<PuppetPin> = puppetRigid(t).let { rigid ->
+    puppetPins(t).filter { rigid || it.mode != PuppetMode.OVERLAP }.map { p ->
+        p.copy(at = if (!p.moves(rigid)) p.rest else p.at + puppetOffset(p, t, timeMs), mode = if (rigid) p.mode else when (p.mode) {
+            PuppetMode.BEND -> PuppetMode.ADVANCED
+            PuppetMode.STARCH -> PuppetMode.STIFF
+            else -> p.mode
+        })
+    }
 }
 
 fun puppetMeshSource(pins: List<PuppetPin>, falloff: Float, at: Pt): Pt {

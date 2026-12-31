@@ -7792,6 +7792,13 @@
    "description": "Melengkungkan lapisan seperti boneka: pasang pin, lalu seret atau animasikan pin dan gambar mengikutinya dengan halus.",
    "name": "Pin Boneka",
    "params": {
+    "style": {
+     "label": "Mesin Boneka",
+     "options": [
+      "Halus",
+      "Jaring Kaku"
+     ]
+    },
     "density": {
      "label": "Kepadatan Segitiga"
     },

@@ -7792,6 +7792,13 @@
    "description": "Wygina warstwę jak marionetkę: umieść na niej pinezki, a potem przeciągaj lub animuj pinezki, a obraz podąży za nimi płynnie.",
    "name": "Pinezki marionetki",
    "params": {
+    "style": {
+     "label": "Silnik marionetki",
+     "options": [
+      "Płynny",
+      "Sztywna siatka"
+     ]
+    },
     "density": {
      "label": "Gęstość trójkątów"
     },

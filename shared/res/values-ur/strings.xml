@@ -3908,4 +3908,20 @@
     <string name="settings_memory_profile_auto_now">خودکار (ابھی: %1$s)</string>
     <string name="settings_memory_profile_now">ابھی: %1$s</string>
     <string name="settings_memory_profile_warning">اس ڈیوائس میں میموری کم ہے۔ نارمل پروفائل میں ایفیکٹ کی تصویریں زیادہ میموری لیتی ہیں۔ کم میموری یا خودکار زیادہ محفوظ ہے۔</string>
+    <string name="puppet_tool">پپٹ پن</string>
+    <string name="puppet_tool_about">لیئر کے حصوں کو پن کریں، پھر انہیں ہلائیں، موڑیں، کھینچیں یا اینیمیٹ کریں</string>
+    <string name="puppet_need_layer">پہلے کوئی لیئر شامل کریں یا منتخب کریں</string>
+    <string name="puppet_advanced">اعلیٰ</string>
+    <string name="puppet_starch">سختی</string>
+    <string name="puppet_overlap">اوورلیپ</string>
+    <string name="puppet_amount">مقدار</string>
+    <string name="puppet_front">سامنے</string>
+    <string name="puppet_extent">دائرہ</string>
+    <string name="model_catalog">‏3D کیٹلاگ</string>
+    <string name="model_catalog_about">مفت 3D ماڈلز تلاش کریں اور ایک ٹیپ میں پروجیکٹ میں شامل کریں</string>
+    <string name="model_catalog_search">‏3D ماڈلز تلاش کریں</string>
+    <string name="model_catalog_hint">‏Icosa Gallery کے مفت ماڈلز۔ شائع کرتے وقت بنانے والے کا نام دیں۔</string>
+    <string name="model_catalog_empty">کوئی ماڈل نہیں ملا</string>
+    <string name="model_catalog_failed">‏3D کیٹلاگ سے لوڈ نہیں ہو سکا۔ انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="model_catalog_credit">‏%1$s شامل ہو گیا (%2$s)۔ شائع کرتے وقت بنانے والے کا نام دیں۔</string>
 </resources>

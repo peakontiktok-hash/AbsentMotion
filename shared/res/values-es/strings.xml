@@ -3956,4 +3956,20 @@
     <string name="settings_memory_profile_auto_now">Automático (ahora: %1$s)</string>
     <string name="settings_memory_profile_now">Ahora: %1$s</string>
     <string name="settings_memory_profile_warning">Este dispositivo tiene poca memoria. Con el perfil Normal, las imágenes de los efectos usan más memoria. Poca memoria o Automático es más seguro.</string>
+    <string name="puppet_tool">Pines de marioneta</string>
+    <string name="puppet_tool_about">Fija partes de una capa y luego muévelas, dóblalas, estíralas o anímalas</string>
+    <string name="puppet_need_layer">Primero añade o selecciona una capa</string>
+    <string name="puppet_advanced">Avanzado</string>
+    <string name="puppet_starch">Almidón</string>
+    <string name="puppet_overlap">Superposición</string>
+    <string name="puppet_amount">Cantidad</string>
+    <string name="puppet_front">Delante</string>
+    <string name="puppet_extent">Extensión</string>
+    <string name="model_catalog">Catálogo 3D</string>
+    <string name="model_catalog_about">Busca modelos 3D gratis y añádelos a tu proyecto con un toque</string>
+    <string name="model_catalog_search">Buscar modelos 3D</string>
+    <string name="model_catalog_hint">Modelos gratis de Icosa Gallery. Da crédito a su creador al publicar.</string>
+    <string name="model_catalog_empty">No se encontraron modelos</string>
+    <string name="model_catalog_failed">No se pudo cargar del catálogo 3D. Revisa tu conexión a internet e inténtalo de nuevo.</string>
+    <string name="model_catalog_credit">%1$s añadido (%2$s). Da crédito a su creador al publicar.</string>
 </resources>

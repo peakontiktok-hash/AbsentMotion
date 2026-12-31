@@ -160,6 +160,8 @@ internal val DefaultToolOrder = listOfNotNull("compress", "trim", "extract", "gi
 
 internal val DefaultProjectToolOrder = DefaultToolOrder.toMutableList().apply {
     add(indexOf("slowmo") + 1, "framegrab")
+    add("puppet")
+    add("models")
 }.toList()
 
 internal val DefaultHiddenTools = setOf("gif", "merge", "enhance", "convert", "importer")
@@ -193,6 +195,8 @@ internal fun toolInfo(id: String): ToolInfo = when (id) {
     "slowmo" -> ToolInfo(HomeIcons.Slowmo, R.string.smooth_slowmo, R.string.smooth_slowmo_about, 11)
     "importer" -> ToolInfo(HomeIcons.ProjectImporter, R.string.tools_importer, R.string.tools_importer_about, 0)
     "framegrab" -> ToolInfo(HomeIcons.FrameGrab, R.string.tools_frame_grab, R.string.tools_frame_grab_about, 12)
+    "puppet" -> ToolInfo(PanelIcons.Pin, R.string.puppet_tool, R.string.puppet_tool_about, 0)
+    "models" -> ToolInfo(app.absentmotion.ui.editor.ChromeIcons.Model3d, R.string.model_catalog, R.string.model_catalog_about, 13)
     else -> ToolInfo(HomeIcons.Devices, R.string.tools_send, R.string.tools_send_about, 7)
 }
 

@@ -3956,4 +3956,20 @@
     <string name="settings_memory_profile_auto_now">Automat (acum: %1$s)</string>
     <string name="settings_memory_profile_now">Acum: %1$s</string>
     <string name="settings_memory_profile_warning">Acest dispozitiv are puțină memorie. Cu profilul Normal, imaginile efectelor folosesc mai multă memorie. Memorie redusă sau Automat este mai sigur.</string>
+    <string name="puppet_tool">Pini marionetă</string>
+    <string name="puppet_tool_about">Fixează părți ale unui strat, apoi mută-le, îndoaie-le, întinde-le sau animă-le</string>
+    <string name="puppet_need_layer">Adaugă sau selectează mai întâi un strat</string>
+    <string name="puppet_advanced">Avansat</string>
+    <string name="puppet_starch">Rigidizare</string>
+    <string name="puppet_overlap">Suprapunere</string>
+    <string name="puppet_amount">Cantitate</string>
+    <string name="puppet_front">În față</string>
+    <string name="puppet_extent">Întindere</string>
+    <string name="model_catalog">Catalog 3D</string>
+    <string name="model_catalog_about">Caută modele 3D gratuite și adaugă-le în proiect cu o atingere</string>
+    <string name="model_catalog_search">Caută modele 3D</string>
+    <string name="model_catalog_hint">Modele gratuite din Icosa Gallery. Menționează autorul când publici.</string>
+    <string name="model_catalog_empty">Niciun model găsit</string>
+    <string name="model_catalog_failed">Nu s-a putut încărca din catalogul 3D. Verifică conexiunea la internet și încearcă din nou.</string>
+    <string name="model_catalog_credit">%1$s adăugat (%2$s). Menționează autorul când publici.</string>
 </resources>

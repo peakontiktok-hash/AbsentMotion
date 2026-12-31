@@ -7792,6 +7792,13 @@
    "description": "Binabaluktot ang layer na parang puppet: maglagay ng mga pin dito, tapos i-drag o i-animate ang mga pin at susundan sila ng larawan nang maayos.",
    "name": "Puppet Pin",
    "params": {
+    "style": {
+     "label": "Puppet Engine",
+     "options": [
+      "Malambot",
+      "Matigas na Mesh"
+     ]
+    },
     "density": {
      "label": "Density ng triangle"
     },

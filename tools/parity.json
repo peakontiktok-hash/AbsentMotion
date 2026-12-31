@@ -389,6 +389,28 @@
       "note": ""
     },
     {
+      "id": "tool.puppet_pins",
+      "name": "Puppet Pins tool with the Rigid Mesh engine",
+      "where": "LayerTools.kt, ToolsTab.kt, panels/PathPins.kt, warp.cpp",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "untested",
+      "note": "Opens or adds the Puppet Pin effect"
+    },
+    {
+      "id": "tool.model_catalog",
+      "name": "3D Catalog: search and add free models",
+      "where": "ModelCatalogScreen.kt, ModelCatalog.kt, StructureUi.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "untested",
+      "note": "Models come from Icosa Gallery"
+    },
+    {
       "id": "tool.model_layer",
       "name": "3D model layer options",
       "where": "panels/ModelPanel.kt",

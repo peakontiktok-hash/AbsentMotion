@@ -114,6 +114,7 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
     var pin by remember(layer.id, index) { mutableStateOf<String?>(null) }
     var adding by remember(layer.id, index) { mutableStateOf(false) }
     var pinField by remember(layer.id, index) { mutableStateOf("position") }
+    LaunchedEffect(layer.id, index, state.pinsWanted) { if (state.pinsWanted) { adding = true; state.pinsWanted = false } }
     val mode = effectMode(instance, definition)
     val usable = mode.usable
     val puppet = mode.puppet
@@ -124,9 +125,10 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
     val point = active?.takeIf { it.kind == "point" && usable && !pathText }
     val adjust = remember(layer.id, index, point?.id, point?.label) { pointAdjustOf(state, index, definition, active, mode) }
     val full = rememberPinsFull()
+    val spots = rememberPuppetSpots(state, layer.id, index, puppet)
     fun chooseJoint(to: Int?) { pin = to?.toString(); pinField = "position"; if (to != null) active = null }
     val points = when {
-        puppet && instance != null -> puppetPoints(state, layer, index, instance, pin, adding, { pin = it; pinField = "position"; if (it != null) active = null }, full)
+        puppet && instance != null -> puppetPoints(state, layer, index, instance, pin, adding, spots, { pin = it; pinField = "position"; if (it != null) active = null }, full)
         rigged && instance != null -> bonesPoints(state, layer, index, instance, joint, adding, ::chooseJoint, full)
         pathText && instance != null && definition != null -> textPathPoints(state, layer, index, instance, definition, active) { active = it; pin = null }
         else -> null
@@ -258,9 +260,9 @@ internal fun effectKeyTarget(layer: Layer, index: Int, instance: XmlNode?, defin
     if (instance == null) return null
     val pinTarget = if (mode.puppet) pin?.let { name ->
         val number = name.removePrefix("pin")
-        val prop = when (pinField) { "rotation" -> "pinRotation$number"; "scale" -> "pinScale$number"; else -> name }
-        val fallback = when (pinField) { "rotation" -> "0"; "scale" -> "1"; else -> "0,0" }
-        KeyTarget(PropRef.effect(index, prop), instance.effectProperty(prop)?.valueAt(layer.t) ?: fallback, if (pinField == "position") "vec2" else "float")
+        val field = number.toIntOrNull()?.let { instance.puppetField(it, pinField, layer.t) }
+        val prop = field?.let { it.property + number } ?: name
+        KeyTarget(PropRef.effect(index, prop), instance.effectProperty(prop)?.valueAt(layer.t) ?: field?.default ?: "0,0", if (field == null) "vec2" else "float")
     } else if (mode.rigged) bonesKeyTarget(index, instance, layer, pin?.toIntOrNull(), pinField) else null
     return pinTarget ?: active?.takeIf { mode.usable && it.kind != "text" && definition?.shown(it, instance, layer.t) == true }?.let { KeyTarget(PropRef.effect(index, it.id), it.missingDefault, it.type) }
 }

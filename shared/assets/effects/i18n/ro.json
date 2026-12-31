@@ -7792,6 +7792,13 @@
    "description": "Îndoaie stratul ca pe o marionetă: pune pini pe el, apoi trage sau animează pinii și imaginea îi urmează lin.",
    "name": "Pin de marionetă",
    "params": {
+    "style": {
+     "label": "Motor marionetă",
+     "options": [
+      "Lin",
+      "Plasă rigidă"
+     ]
+    },
     "density": {
      "label": "Densitate triunghiuri"
     },

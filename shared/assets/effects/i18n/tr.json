@@ -7792,6 +7792,13 @@
    "description": "Katmanı bir kukla gibi büker: üzerine pinler koyun, sonra pinleri sürükleyin veya canlandırın, görüntü onları yumuşakça izler.",
    "name": "Kukla Pini",
    "params": {
+    "style": {
+     "label": "Kukla Motoru",
+     "options": [
+      "Yumuşak",
+      "Sert Ağ"
+     ]
+    },
     "density": {
      "label": "Üçgen yoğunluğu"
     },

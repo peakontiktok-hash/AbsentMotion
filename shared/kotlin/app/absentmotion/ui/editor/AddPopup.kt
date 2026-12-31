@@ -96,6 +96,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
+import app.absentmotion.ui.editor.panels.openPuppetPins
 import app.absentmotion.ui.HoldName
 
 internal val AddPopupHeight = 244.dp
@@ -303,6 +304,7 @@ internal fun Modifier.scrollShade(back: Boolean, forward: Boolean, vertical: Boo
 
 @Composable
 internal fun ProjectToolsGrid(state: EditorState, modifier: Modifier) {
+    val context = LocalContext.current
     val importLink = app.absentmotion.ui.home.LocalImportLink.current
     val tools = app.absentmotion.ui.home.projectTools(state.settings, importLink != null)
     val userTools = app.absentmotion.ui.home.rememberUserTools().filter { "editor" in it.manifest.where && it.usable }
@@ -312,7 +314,7 @@ internal fun ProjectToolsGrid(state: EditorState, modifier: Modifier) {
             val tool = app.absentmotion.ui.home.toolInfo(id)
             val press = remember { MutableInteractionSource() }
             Column(
-                Modifier.testTag("project-grid-tool-$id").fillMaxWidth().height(96.dp).tutorialGuard().pressScale(press, TilePress).clickable(press, LocalIndication.current) { state.openTool(id, importLink) },
+                Modifier.testTag("project-grid-tool-$id").fillMaxWidth().height(96.dp).tutorialGuard().pressScale(press, TilePress).clickable(press, LocalIndication.current) { state.pressTool(context, id, importLink) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 Icon(tool.icon, null, Modifier.size(28.dp), tint = Am.OnDark)
@@ -332,12 +334,18 @@ internal fun ProjectToolsGrid(state: EditorState, modifier: Modifier) {
     }
 }
 
-internal fun EditorState.openTool(id: String, importLink: (() -> Unit)?) {
+internal fun EditorState.openTool(id: String, importLink: (() -> Unit)?): Boolean {
     when (id) {
+        "puppet" -> return openPuppetPins()
         "importer" -> importLink?.invoke()
         "send" -> { commitTyping(); endGesture(); toolOpen = 7 }
         else -> toolOpen = app.absentmotion.ui.home.toolInfo(id).open
     }
+    return true
+}
+
+internal fun EditorState.pressTool(context: android.content.Context, id: String, importLink: (() -> Unit)?) {
+    if (!openTool(id, importLink)) app.absentmotion.platform.Toast.makeText(context, context.getString(R.string.puppet_need_layer), app.absentmotion.platform.Toast.LENGTH_LONG).show()
 }
 
 @Composable

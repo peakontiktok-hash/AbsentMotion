@@ -217,7 +217,10 @@ private fun ObjectTiles(state: EditorState, reading: Boolean, pick: () -> Unit, 
             ObjectTile(stringResource(R.string.structure_3d_model), ChromeIcons.Model3d, tile, enabled = !reading, onClick = importModel)
             ObjectTile(stringResource(R.string.text_to_speech), ChromeIcons.Captions, tile, onClick = speak)
         }
-        ObjectTile(stringResource(R.string.adjustment_block), PanelIcons.Effects, tile) { state.addAdjustmentBlock() }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ObjectTile(stringResource(R.string.adjustment_block), PanelIcons.Effects, tile) { state.addAdjustmentBlock() }
+            ObjectTile(stringResource(R.string.model_catalog), ChromeIcons.Model3d, tile) { state.toolOpen = 13 }
+        }
     }
 }
 

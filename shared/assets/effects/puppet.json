@@ -7,6 +7,17 @@
  "description": "Bends the layer like a puppet: put pins on it, then drag or animate the pins and the picture follows them smoothly.",
  "params": [
   {
+   "id": "style",
+   "label": "Puppet Engine",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Smooth",
+    "Rigid Mesh"
+   ],
+   "legacyDefault": 0
+  },
+  {
    "id": "falloff",
    "label": "Falloff",
    "type": "float",

@@ -10,6 +10,8 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 
 ### Added
 - Burmese (မြန်မာ) as a language, with the names and descriptions of effects. Contributed by [kaleedbg-cloud](https://github.com/kaleedbg-cloud) (#221, #236).
+- Puppet Pins, a new tool in + > Tools and in a layer's tools. It opens Puppet Pin with a new Puppet Engine, Rigid Mesh: the visible part of the layer becomes a mesh that keeps its shape as far as it can, with Position, Bend, Advanced, Starch and Overlap pins. Every pin value takes keyframes and easing. Smooth stays the default, and projects with Puppet Pin look as before.
+- 3D Catalog, a new tool in + > Tools and a new Objects tile. Search or scroll free 3D models from Icosa Gallery and add one with a tap as a 3D model layer.
 - Auto captions in Burmese, with an optional small speech model that is offered only for Burmese (about 75 MB). Contributed by [kaleedbg-cloud](https://github.com/kaleedbg-cloud) (#236).
 - Settings > Playback and preview: Memory profile (Auto, Low memory, Normal) as a new last row, for how much memory effect pictures use. Effect pictures from the community are loaded when they are shown. Contributed by [varenyasm](https://github.com/varenyasm) (#230).
 - Objects: Adjustment block, a layer over the whole frame whose effects change everything beneath it, for example across a cut. It is a new tile after the others (#199). Contributed by [varenyasm](https://github.com/varenyasm) (#226).

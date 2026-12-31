@@ -7792,6 +7792,13 @@
    "description": "Verformt die Ebene wie eine Marionette: Setze Pins und ziehe oder animiere sie; das Bild folgt ihnen fließend.",
    "name": "Marionetten-Pin",
    "params": {
+    "style": {
+     "label": "Marionetten-Engine",
+     "options": [
+      "Weich",
+      "Starres Gitter"
+     ]
+    },
     "density": {
      "label": "Dreiecksdichte"
     },

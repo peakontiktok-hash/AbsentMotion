@@ -7792,6 +7792,13 @@
    "description": "Déforme le calque comme une marionnette : placez des épingles, puis déplacez-les ou animez-les pour que l’image les suive en douceur.",
    "name": "Épingles de marionnette",
    "params": {
+    "style": {
+     "label": "Moteur de marionnette",
+     "options": [
+      "Souple",
+      "Maillage rigide"
+     ]
+    },
     "density": {
      "label": "Densité des triangles"
     },
