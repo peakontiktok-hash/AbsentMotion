@@ -170,7 +170,7 @@ internal fun EditorState.openPuppetPins(): Boolean {
     val pinned = layer.effects.indexOfLast { it["id"] == PUPPET_ID && it["hidden"] != "true" }
     val index = if (pinned >= 0) pinned else layer.effects.size
     if (pinned < 0) edit { s -> s.update(layer.id) { it.addEffect(definition.instance().let { effect -> effect.copy(children = effect.children.map { p -> if (p["name"] == "style") p.with("value", "1") else p }) }) } }
-    if (selectedId != layer.id) select(layer.id)
+    if (selectedId != layer.id) selectedId = layer.id
     effectIndex = index
     pinsWanted = pinned < 0 || layer.effects[pinned].allPuppetPins(layer.t).isEmpty()
     panel = app.absentmotion.editor.EditorPanel.Effects

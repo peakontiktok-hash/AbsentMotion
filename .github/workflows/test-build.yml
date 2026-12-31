@@ -9,12 +9,11 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: test-build-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   windows:
+    concurrency:
+      group: test-windows-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: windows-latest
     timeout-minutes: 360
     defaults:
@@ -87,6 +86,9 @@ jobs:
             pc/build/test-results/test
 
   checks:
+    concurrency:
+      group: test-checks-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 90
     container: debian:trixie
@@ -124,6 +126,9 @@ jobs:
             android/build/test-results
 
   android:
+    concurrency:
+      group: test-android-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 240
     container: debian:trixie
@@ -175,6 +180,9 @@ jobs:
           path: android/build/outputs/apk/foss/debug/*.apk
 
   ios:
+    concurrency:
+      group: test-ios-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: macos-26
     timeout-minutes: 240
     steps:
