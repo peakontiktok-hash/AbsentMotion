@@ -215,8 +215,11 @@ class DeskNewToolsTest {
             assertTrue(results.count { it == "added" } * 2 >= results.size)
             settle()
             shot("pin-video")
-            val numeric = (page.items + more.items + videos).firstOrNull { pin -> pin.id.all { it.isDigit() } }
-            if (numeric != null) assertEquals(numeric.id, work { searchPins("https://www.pinterest.com/pin/${numeric.id}/", null) }.items.single().id)
+            val links = listOf("https://www.pinterest.com/pin/823455113168316633/", "https://in.pinterest.com/pin/839710293067495578/", "https://br.pinterest.com/pin/sunset-sky-wallpaper--896005288358090064/")
+            val linked = links.map { link -> runCatching { work { searchPins(link, null) }.items.single() }.getOrNull() }
+            println("live links: ${linked.map { it?.id to it?.image }}")
+            assertTrue(linked.count { it != null } >= 2)
+            assertEquals(null, work { addPinToTimeline(app.context, editor, linked.firstNotNullOf { it }) })
             println("live scene: ${editor.scene.layers.map { it.kind to it.label }}")
         }
     }

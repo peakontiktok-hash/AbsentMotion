@@ -121,7 +121,7 @@ private fun linkedPin(text: String): String {
 
 private fun pinById(id: String): PinItem {
     val options = JSONObject().put("field_set_key", "unauth_react_main_pin").put("id", id)
-    val text = pinJson("/resource/PinResource/get/?source_url=${encoded("/pin/$id/")}&data=${encoded(JSONObject().put("options", options).put("context", JSONObject()).toString())}", "www/pin/[id].js")
+    val text = pinJson("/resource/PinResource/get/?source_url=${encoded("/pin/$id/")}&data=${encoded(JSONObject().put("options", options).put("context", JSONObject()).toString())}", "www/[username].js")
     return JSONObject(text).optJSONObject("resource_response")?.optJSONObject("data")?.let(::parsePin) ?: throw IOException()
 }
 
