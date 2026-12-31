@@ -14,7 +14,6 @@ import app.absentmotion.editor.toggleKeyframe
 import app.absentmotion.media.CatalogModel
 import app.absentmotion.media.CatalogPage
 import app.absentmotion.media.searchCatalog
-import app.absentmotion.engine.SpaceView
 import app.absentmotion.model.Pt
 import app.absentmotion.model.Scene
 import app.absentmotion.model.allPuppetPins
@@ -192,7 +191,7 @@ class DeskRigidPuppetTest {
             runOnIdle { editor.panel = EditorPanel.MoveTransform }
             repeat(4) { mainClock.advanceTimeBy(500); Thread.sleep(100); waitForIdle() }
             shot("model-transform")
-            runOnIdle { editor.spaceView = SpaceView(35f, 20f) }
+            runOnIdle { editor.toggleSpaceView() }
             repeat(8) { mainClock.advanceTimeBy(500); Thread.sleep(200); waitForIdle() }
             assertTrue(editor.gizmoShown)
             shot("model-axes")
