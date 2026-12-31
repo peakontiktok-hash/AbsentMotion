@@ -144,11 +144,17 @@ class DeskNewToolsTest {
         assertEquals(2, camera().element(PropRef.Tilt)!!.keyframes.size)
         assertEquals(1, camera().element(CameraFov)!!.keyframes.size)
         shot("camera-locked")
+        val same = runBlocking { editor.engine.layerQuad(7, editor.timeMs, editor.spaceView) to editor.engine.layerQuad(7, editor.timeMs, null) }
+        println("live camera: through the view ${same.first?.toList()}, through the camera ${same.second?.toList()}")
+        same.first!!.forEachIndexed { i, v -> assertEquals(v, same.second!![i], 1f) }
         val end = editor.spaceView!!.yaw
         ui.runOnIdle { editor.frame = 0 }
         settle(2)
         assertTrue(kotlin.math.abs(editor.spaceView!!.yaw - end) > 20f)
-        ui.runOnIdle { editor.frame = 22; editor.lockCameraToView(false); editor.toggleSpaceView() }
+        ui.runOnIdle { editor.frame = 45; editor.lockCameraToView(false); editor.toggleSpaceView() }
+        settle()
+        shot("camera-end")
+        ui.runOnIdle { editor.frame = 22 }
         settle()
         shot("camera-view")
     }
@@ -187,7 +193,7 @@ class DeskNewToolsTest {
         desk("pins-live", stick) {
             ui.runOnIdle { editor.toolOpen = 15 }
             settle(4)
-            ui.onNode(hasSetTextAction()).performTextInput("anime edit")
+            ui.onAllNodes(hasSetTextAction()).onLast().performTextInput("anime edit")
             settle(50)
             shot("pins-live")
             ui.runOnIdle { editor.toolOpen = 0 }

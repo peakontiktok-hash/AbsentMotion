@@ -192,7 +192,7 @@ jobs:
     concurrency:
       group: test-ios-${{ github.ref }}
       cancel-in-progress: false
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
