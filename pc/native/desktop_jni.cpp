@@ -235,6 +235,7 @@ struct Desktop {
     }
     am::LayerEffects effects(double time) {
         runtime.audioTime(time);
+        runtime.pictureMasks(maskLookup());
         am::LayerEffects fx;
         fx.active = [this](const am::Layer& l) { return runtime.active(l); };
         fx.lifted = [this](const am::Layer& l) { return runtime.lifted(l); };
@@ -1110,8 +1111,9 @@ JNIEXPORT void JNICALL JNI(stopPreview)(JNIEnv*, jobject) { am::StopPreview(); }
 JNIEXPORT jfloatArray JNICALL JNI(propertyNumbers)(JNIEnv* e, jobject, jlong h, jlong id, jint effect, jstring name, jdouble t) {
     const am::SceneScope scope(ptr(h)->scene);
     const auto* layer = ptr(h)->scene.layer(id);
+    const std::string key = str(e, name);
     float values[3];
-    if (!layer || !am::PropertyNumbers(*layer, effect, str(e, name), t, values)) return nullptr;
+    if (!layer || !(key.starts_with("@puppet.") ? am::PuppetNumbers(*layer, effect, key, t, ptr(h)->maskLookup(), values) : am::PropertyNumbers(*layer, effect, key, t, values))) return nullptr;
     return floats(e, values, 3);
 }
 JNIEXPORT jfloatArray JNICALL JNI(layerMatrix)(JNIEnv* e, jobject, jlong h, jlong id, jdouble t) {

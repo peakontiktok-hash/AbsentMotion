@@ -476,6 +476,8 @@ float PuppetNumber(const LayerEffect& e, const std::string& name, float t, float
     return std::isfinite(v) ? std::clamp(v, low, high) : fallback;
 }
 
+bool PuppetRigid(const LayerEffect& e, float t) { return PuppetNumber(e, "style", t, 0, 0, 1) >= 0.5f; }
+
 std::vector<warp::Pin> PuppetPins(const LayerEffect& e, float t, double timeMs) {
     const bool sway = PuppetNumber(e, "sway", t, 0, 0, 1) >= 0.5f;
     const float amount = PuppetNumber(e, "swayAmount", t, 15, 0, 500);
@@ -484,6 +486,7 @@ std::vector<warp::Pin> PuppetPins(const LayerEffect& e, float t, double timeMs) 
     const float seed = PuppetNumber(e, "swaySeed", t, 0, 0, 1000);
     const bool random = PuppetNumber(e, "swayDirection", t, 0, 0, 1) >= 0.5f;
     const bool selected = PuppetNumber(e, "swayPins", t, 0, 0, 1) >= 0.5f;
+    const bool rigid = PuppetRigid(e, t);
     std::vector<warp::Pin> pins;
     for (const Property& p : e.props) {
         if (p.name.size() < 4 || p.name.size() > 12 || p.name.compare(0, 3, "pin") != 0 || p.name[3] == '0' ||
@@ -493,7 +496,13 @@ std::vector<warp::Pin> PuppetPins(const LayerEffect& e, float t, double timeMs) 
         warp::Pin pin{p.anim.get(0, t, NAN), p.anim.get(1, t, NAN), r->anim.get(0, t, NAN), r->anim.get(1, t, NAN)};
         if (!std::isfinite(pin.x) || !std::isfinite(pin.y) || !std::isfinite(pin.restX) || !std::isfinite(pin.restY)) continue;
         const std::string number = p.name.substr(3);
-        pin.mode = (int)std::lround(PuppetNumber(e, "pinMode" + number, t, 0, 0, 2));
+        pin.mode = (int)std::lround(PuppetNumber(e, "pinMode" + number, t, 0, 0, 5));
+        if (!rigid && pin.mode == warp::kOverlap) continue;
+        if (!rigid && pin.mode == warp::kBend) pin.mode = warp::kAdvanced;
+        if (!rigid && pin.mode == warp::kStarch) pin.mode = warp::kStiff;
+        if (pin.mode == warp::kStarch) pin.amount = PuppetNumber(e, "pinAmount" + number, t, 0.1f, -10, 10);
+        if (pin.mode == warp::kOverlap) pin.amount = PuppetNumber(e, "pinFront" + number, t, 0.5f, -1, 1) * 100;
+        if (pin.mode == warp::kStarch || pin.mode == warp::kOverlap) pin.extent = PuppetNumber(e, "pinExtent" + number, t, 100, 0, 10000);
         pin.rotation = PuppetNumber(e, "pinRotation" + number, t, 0, -3600, 3600);
         pin.scale = PuppetNumber(e, "pinScale" + number, t, 1, 0.05f, 10);
         if (pin.mode == 2) { pin.x = pin.restX; pin.y = pin.restY; }
@@ -517,6 +526,7 @@ bool Bent(const Layer& layer, float t, double timeMs) {
         if (e.id == "absent.bend") return std::fabs(Value(e, nullptr, "amount", 0, t, 0)) > 1e-4f;
         if (e.id != kPuppet) return false;
         const std::vector<warp::Pin> pins = PuppetPins(e, t, timeMs);
+        if (PuppetRigid(e, t)) return warp::Moved(pins);
         return !pins.empty() && (!warp::AtRest(pins) || std::any_of(pins.begin(), pins.end(), [](const warp::Pin& p) {
             return p.mode == 1 && (std::fabs(p.rotation) > 1e-4f || std::fabs(p.scale - 1) > 1e-4f);
         }));
@@ -660,6 +670,111 @@ sk_sp<SkImageFilter> PuppetMesh(const std::vector<warp::Pin>& pins, float fallof
     return SkImageFilters::RuntimeShader(b, std::min(reach, distance + pad), "image", SkImageFilters::Crop(inside, std::move(input)), true);
 }
 
+const char* const kPuppetSheetShader = R"(
+uniform shader image;
+uniform shader nodes;
+uniform shader table;
+uniform float3x3 toLocal;
+uniform float3x3 fromLocal;
+uniform float4 bounds;
+uniform float4 sheet;
+uniform float bins;
+float2 node(float2 at) {
+    float3 p = floor(float3(nodes.eval(float2(at.x * 2.0 + 0.5, at.y + 0.5)).rgb) * 255.0 + 0.5);
+    float3 q = floor(float3(nodes.eval(float2(at.x * 2.0 + 1.5, at.y + 0.5)).rgb) * 255.0 + 0.5);
+    return float2(p.x * 256.0 + p.y, p.z * 256.0 + q.x) / 65535.0;
+}
+float side(float2 a, float2 b, float2 p) { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }
+half4 main(float2 xy) {
+    float3 h = toLocal * float3(xy, 1.0);
+    if (abs(h.z) < 0.000001) return half4(0);
+    float2 v = (h.xy / h.z - bounds.xy) / bounds.zw;
+    if (v.x < 0.0 || v.y < 0.0 || v.x > 1.0 || v.y > 1.0) return half4(0);
+    float2 bin = min(floor(v * bins), float2(bins - 1.0));
+    half4 color = half4(0);
+    for (int k = 0; k < 16; k++) {
+        float3 t = floor(float3(table.eval(float2(bin.x * 16.0 + float(k) + 0.5, bin.y + 0.5)).rgb) * 255.0 + 0.5);
+        if (t.z < 0.5) break;
+        float2 a = node(t.xy), b = node(t.xy + float2(1, 0)), c = node(t.xy + float2(0, 1)), d = node(t.xy + float2(1, 1));
+        float diagonal = side(b, c, v);
+        float2 rest = float2(-1);
+        float upper = side(a, b, v), left = side(a, c, v), lower = side(c, d, v), right = side(b, d, v);
+        bool turned = side(a, b, c) < 0.0;
+        if ((diagonal >= 0.0) != turned && (upper >= 0.0) != turned && (left >= 0.0) == turned) {
+            float whole = side(a, b, c);
+            if (abs(whole) > 0.0) rest = float2(-left, upper) / whole;
+        }
+        if (rest.x < 0.0) {
+            turned = side(b, d, c) < 0.0;
+            if ((diagonal >= 0.0) == turned && (right >= 0.0) != turned && (lower >= 0.0) == turned) {
+                float whole = side(b, d, c);
+                if (abs(whole) > 0.0) rest = float2(1.0) - float2(right, -lower) / whole;
+            }
+        }
+        if (rest.x >= -0.001 && rest.x < 1.5) {
+            float3 o = fromLocal * float3(sheet.xy + (t.xy + clamp(rest, 0.0, 1.0)) * sheet.zw, 1.0);
+            if (abs(o.z) >= 0.000001) color += (1.0 - color.a) * image.eval(o.xy / o.z);
+            if (color.a > 0.996) break;
+        }
+    }
+    return color;
+}
+)";
+
+sk_sp<SkImage> MeshPicture(int width, int height, const std::vector<uint8_t>& data) {
+    const SkImageInfo info = SkImageInfo::Make(width, height, kRGBA_8888_SkColorType, kOpaque_SkAlphaType);
+    return OnGpu(SkImages::RasterFromData(info, SkData::MakeWithCopy(data.data(), data.size()), (size_t)width * 4));
+}
+
+sk_sp<SkImageFilter> PuppetSheetFilter(const std::vector<warp::Pin>& pins, const warp::Sheet& sheet, const SkRect& area, const SkRect& inside, float reach,
+                                       const SkMatrix& placed, sk_sp<SkImageFilter> input) {
+    static const sk_sp<SkRuntimeEffect> effect = SkRuntimeEffect::MakeForShader(SkString(kPuppetSheetShader)).effect;
+    constexpr int kBins = 64, kSlots = 16;
+    const SkMatrix fromLocal = SkMatrix::Translate(-area.left(), -area.top()) * placed;
+    SkMatrix toLocal;
+    if (!effect || !fromLocal.invert(&toLocal)) return input;
+    const warp::Pose pose = warp::Rigid(sheet, pins);
+    const warp::Bins bins = warp::Sorted(sheet, pose, kBins, kSlots);
+    if (!bins.size) return input;
+    const int wide = sheet.nx + 1, high = sheet.ny + 1;
+    std::vector<uint8_t> nodes((size_t)(wide * high * 8), 255), table((size_t)(kBins * kSlots * kBins * 4), 0);
+    float distance = 0;
+    for (int j = 0; j < high; j++) for (int i = 0; i < wide; i++) {
+        const size_t k = (size_t)(j * wide + i);
+        const int u = (int)std::lround(std::clamp((pose.x[k] - bins.left) / bins.width, 0.0f, 1.0f) * 65535);
+        const int v = (int)std::lround(std::clamp((pose.y[k] - bins.top) / bins.height, 0.0f, 1.0f) * 65535);
+        uint8_t* to = &nodes[k * 8];
+        to[0] = (uint8_t)(u >> 8);
+        to[1] = (uint8_t)(u & 255);
+        to[2] = (uint8_t)(v >> 8);
+        to[4] = (uint8_t)(v & 255);
+        if (!sheet.filled(i, j) && !sheet.filled(i - 1, j) && !sheet.filled(i, j - 1) && !sheet.filled(i - 1, j - 1)) continue;
+        const SkPoint now = fromLocal.mapPoint({pose.x[k], pose.y[k]}), then = fromLocal.mapPoint({sheet.left + sheet.cellW * i, sheet.top + sheet.cellH * j});
+        if (!now.isFinite() || !then.isFinite()) return input;
+        distance = std::max(distance, (now - then).length());
+    }
+    for (size_t k = 0; k < bins.cells.size(); k++) {
+        table[4 * k + 3] = 255;
+        if (bins.cells[k] < 0) continue;
+        table[4 * k] = (uint8_t)(bins.cells[k] % sheet.nx);
+        table[4 * k + 1] = (uint8_t)(bins.cells[k] / sheet.nx);
+        table[4 * k + 2] = 255;
+    }
+    const sk_sp<SkImage> nodePicture = MeshPicture(wide * 2, high, nodes), tablePicture = MeshPicture(kBins * kSlots, kBins, table);
+    if (!nodePicture || !tablePicture) return input;
+    const auto columns = [](const SkMatrix& m) { return std::vector<float>{m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]}; };
+    SkRuntimeShaderBuilder b(effect);
+    const auto to = columns(toLocal), from = columns(fromLocal);
+    b.uniform("toLocal").set(to.data(), 9);
+    b.uniform("fromLocal").set(from.data(), 9);
+    b.uniform("bounds") = SkV4{bins.left, bins.top, bins.width, bins.height};
+    b.uniform("sheet") = SkV4{sheet.left, sheet.top, sheet.cellW, sheet.cellH};
+    b.uniform("bins") = (float)kBins;
+    b.child("nodes") = nodePicture->makeShader(SkSamplingOptions(SkFilterMode::kNearest));
+    b.child("table") = tablePicture->makeShader(SkSamplingOptions(SkFilterMode::kNearest));
+    return SkImageFilters::RuntimeShader(b, std::min(reach, distance + 4), "image", SkImageFilters::Crop(inside, std::move(input)), true);
+}
+
 sk_sp<SkImageFilter> ExtentFilter(float width, float height, float degrees, sk_sp<SkImageFilter> input) {
     static const sk_sp<SkRuntimeEffect> reach = SkRuntimeEffect::MakeForShader(SkString(R"(
 uniform shader image;
@@ -694,11 +809,18 @@ half4 main(float2 p) {
     return SkImageFilters::Crop(SkRect::MakeWH(32, 4), SkImageFilters::RuntimeShader(b, std::max(width, height) * 2, "image", std::move(input)));
 }
 
-sk_sp<SkImageFilter> PuppetFilter(const LayerEffect& e, const std::map<std::string, Anim>* defaults, float t, double timeMs, const SkRect& area,
+sk_sp<SkImageFilter> PuppetFilter(const Layer& layer, const LayerEffect& e, const std::map<std::string, Anim>* defaults, float t, double timeMs, const SkRect& area,
                                   SkMatrix placed, const SkRect& seen, const SkRect& inside, float reach, sk_sp<SkImageFilter> input) {
     static const sk_sp<SkRuntimeEffect> effect = SkRuntimeEffect::MakeForShader(SkString(kPuppetShader)).effect;
     const std::vector<warp::Pin> pins = PuppetPins(e, t, timeMs);
     if (!effect || pins.empty()) return input;
+    if (PuppetRigid(e, t)) {
+        const Layer* owner = e.owner ? EffectOwner(e.owner) : &layer;
+        warp::Sheet sheet;
+        if (!warp::Moved(pins) || !owner || (e.owner && !EffectOwnerMatrix(e.owner, timeMs, &placed))) return input;
+        if (!PuppetSheet(*owner, t, (int)std::lround(PuppetNumber(e, "density", t, 24, 8, 48)), PuppetNumber(e, "expansion", t, 0, 0, 500), &sheet)) return input;
+        return PuppetSheetFilter(pins, sheet, area, inside, reach, placed, std::move(input));
+    }
     const bool special = std::any_of(pins.begin(), pins.end(), [](const warp::Pin& p) { return p.mode != 0; });
     const bool changed = !warp::AtRest(pins) || std::any_of(pins.begin(), pins.end(), [](const warp::Pin& p) {
         return p.mode == 1 && (std::fabs(p.rotation) > 1e-4f || std::fabs(p.scale - 1) > 1e-4f);
@@ -2255,7 +2377,15 @@ void Diffuse(std::vector<uint8_t>* rgba, int w, int h, const Palette& palette, i
 
 }
 
-EffectRuntime::~EffectRuntime() { SetAudioRead(nullptr); }
+EffectRuntime::~EffectRuntime() {
+    SetAudioRead(nullptr);
+    SetPictureMasks(nullptr);
+}
+
+void EffectRuntime::pictureMasks(MediaPictures masks) {
+    fPictureMasks = std::move(masks);
+    SetPictureMasks(&fPictureMasks);
+}
 
 void EffectRuntime::audioTime(double ms) {
     fAudioTime = ms;
@@ -3161,7 +3291,7 @@ sk_sp<SkImageFilter> EffectRuntime::chain(const Scene& scene, const Layer& layer
         const auto* defaults = d ? &d->defaults : nullptr;
         if (e.id == kPuppet) {
             flushColor();
-            f = PuppetFilter(e, defaults, t, timeMs, area, placed, bounds, f ? f->computeFastBounds(drawn) : drawn, reach, f);
+            f = PuppetFilter(layer, e, defaults, t, timeMs, area, placed, bounds, f ? f->computeFastBounds(drawn) : drawn, reach, f);
             if (!f) continue;
         } else if (BuiltIn(e.id)) {
             flushColor();
@@ -4504,6 +4634,30 @@ bool EffectRuntime::draw(SkCanvas* canvas, const Scene& scene, const Layer& laye
     canvas->restore();
     if (still) canvas->restore();
     return true;
+}
+
+bool PuppetNumbers(const Layer& layer, int effect, const std::string& name, double timeMs, const MediaPictures& masks, float values[3]) {
+    if (effect < 0 || effect >= (int)layer.effects.size() || layer.effects[(size_t)effect].id != kPuppet) return false;
+    const LayerEffect& e = layer.effects[(size_t)effect];
+    const float t = layer.localTime(timeMs);
+    if (!PuppetRigid(e, t)) return false;
+    const std::vector<warp::Pin> pins = PuppetPins(e, t, timeMs);
+    warp::Sheet sheet;
+    SetPictureMasks(&masks);
+    const bool made = PuppetSheet(layer, t, (int)std::lround(PuppetNumber(e, "density", t, 24, 8, 48)), PuppetNumber(e, "expansion", t, 0, 0, 500), &sheet);
+    SetPictureMasks(nullptr);
+    if (!made) return false;
+    const warp::Pose pose = warp::Rigid(sheet, pins);
+    float x = 0, y = 0;
+    const size_t at = name.find(':');
+    if (at == std::string::npos || std::sscanf(name.c_str() + at + 1, "%f,%f", &x, &y) != 2 || !std::isfinite(x) || !std::isfinite(y)) return false;
+    values[0] = x;
+    values[1] = y;
+    values[2] = 0;
+    if (name.compare(0, at, "@puppet.spot") == 0) return warp::Forward(sheet, pose, x, y, &values[0], &values[1]);
+    if (name.compare(0, at, "@puppet.rest") != 0) return false;
+    if (!warp::Moved(pins)) return true;
+    return warp::Backward(sheet, pose, x, y, &values[0], &values[1]);
 }
 
 }

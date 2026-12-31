@@ -422,6 +422,7 @@ private:
     EffectRuntime fEffects;
     LayerEffects layerEffects(double timeMs) {
         fEffects.audioTime(timeMs);
+        fEffects.pictureMasks(this->masks());
         LayerEffects fx;
         fx.active = [this](const Layer& layer) { return fEffects.active(layer); };
         fx.lifted = [this](const Layer& layer) { return fEffects.lifted(layer); };
@@ -1987,7 +1988,9 @@ bool EngineImpl::layerQuad(int64_t layerId, double timeMs, float xy[8]) {
 bool EngineImpl::propertyNumbers(int64_t layerId, int effect, const std::string& name, double timeMs, float values[3]) {
     const SceneScope scope(fScene);
     const Layer* layer = fScene.layer(layerId);
-    return layer && PropertyNumbers(*layer, effect, name, timeMs, values);
+    if (!layer) return false;
+    if (name.starts_with("@puppet.")) return PuppetNumbers(*layer, effect, name, timeMs, this->masks(), values);
+    return PropertyNumbers(*layer, effect, name, timeMs, values);
 }
 
 bool EngineImpl::layerMatrix(int64_t layerId, double timeMs, float m[18]) {

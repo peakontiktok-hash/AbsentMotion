@@ -32,6 +32,7 @@ public:
     std::string load(const std::string& xml);
     void setAudio(int64_t source, std::vector<uint8_t> data);
     void audioTime(double ms);
+    void pictureMasks(MediaPictures masks);
     ~EffectRuntime();
     bool active(const Layer& layer) const;
     bool lifted(const Layer& layer) const;
@@ -113,6 +114,7 @@ private:
     std::unordered_map<std::string, std::vector<uint8_t>> fAudio;
     double fAudioTime = 0;
     std::function<float(const LayerEffect&, float, int)> fAudioRead;
+    MediaPictures fPictureMasks;
     std::unordered_map<std::string, Definition> fDefinitions;
     mutable std::mutex fHeldLock;
     mutable std::map<std::tuple<int64_t, int, int>, Held> fHeld;

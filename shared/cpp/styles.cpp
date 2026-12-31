@@ -3094,6 +3094,12 @@ bool EffectOwnerMatrix(int64_t owner, double timeMs, SkMatrix* matrix) {
     return false;
 }
 
+const Layer* EffectOwner(int64_t owner) {
+    if (!gEffectList) return nullptr;
+    const auto found = std::find_if(gEffectList->begin(), gEffectList->end(), [&](const Layer& l) { return l.id == owner; });
+    return found == gEffectList->end() ? nullptr : &*found;
+}
+
 int ProjectFps() { return Fps(); }
 
 SkSize ProjectSize() { return gScene ? SkSize::Make(gScene->width, gScene->height) : SkSize::MakeEmpty(); }
@@ -3348,6 +3354,100 @@ static SkRect FrameBounds(const Layer& layer, double timeMs, const SkMatrix& mat
     SkRect bounds = SkRect::MakeEmpty();
     ContentRect(layer, timeMs, matrix, &bounds, false, cropped);
     return bounds;
+}
+
+static thread_local const MediaPictures* gPictureMasks = nullptr;
+
+void SetPictureMasks(const MediaPictures* masks) { gPictureMasks = masks; }
+
+static bool FillSheet(const Layer& l, float t, const SkPath& path, const SkImage* mask, float grow, warp::Sheet* sheet) {
+    constexpr int kFine = 4;
+    const int w = sheet->nx * kFine, h = sheet->ny * kFine;
+    const auto surface = SkSurfaces::Raster(SkImageInfo::MakeA8(w, h));
+    if (!surface) return false;
+    SkCanvas* canvas = surface->getCanvas();
+    canvas->clear(SK_ColorTRANSPARENT);
+    canvas->scale(kFine / sheet->cellW, kFine / sheet->cellH);
+    canvas->translate(-sheet->left, -sheet->top);
+    SkPaint paint;
+    paint.setAntiAlias(true);
+    paint.setColor(SK_ColorBLACK);
+    if (l.kind == "drawing") DrawDrawing(canvas, l, 1, 0);
+    else if (mask) {
+        const SkRect src = MediaSourceRect(l, mask->width(), mask->height());
+        const SkRect dst = MediaRect(l, path.getBounds(), src.width(), src.height());
+        if (src.isEmpty() || dst.isEmpty()) return false;
+        canvas->clipPath(path, true);
+        canvas->drawImageRect(mask, src, dst, SkSamplingOptions(SkFilterMode::kLinear), &paint, SkCanvas::kFast_SrcRectConstraint);
+    } else canvas->drawPath(path, paint);
+    SkPixmap pixels;
+    if (!surface->peekPixels(&pixels)) return false;
+    const float reach = grow / sheet->cellW + 0.01f;
+    bool any = false;
+    for (int y = 0; y < h; y++) {
+        const uint8_t* row = pixels.addr8(0, y);
+        for (int x = 0; x < w; x++) {
+            if (row[x] < 13) continue;
+            any = true;
+            const int x0 = std::max((int)std::floor((float)x / kFine - reach), 0), x1 = std::min((int)std::floor((float)(x + 1) / kFine + reach), sheet->nx - 1);
+            const int y0 = std::max((int)std::floor((float)y / kFine - reach), 0), y1 = std::min((int)std::floor((float)(y + 1) / kFine + reach), sheet->ny - 1);
+            for (int j = y0; j <= y1; j++) std::fill_n(sheet->solid.begin() + (ptrdiff_t)(j * sheet->nx + x0), x1 - x0 + 1, (uint8_t)1);
+        }
+    }
+    return any;
+}
+
+bool PuppetSheet(const Layer& l, float t, int density, float expansion, warp::Sheet* out) {
+    if (l.kind == "nullobj" || l.kind == "camera" || l.kind == "light" || l.kind == "audio") return false;
+    SkPath path;
+    SkRect body;
+    if (l.kind == "drawing") body = DrawingBounds(l).getBounds();
+    else if (l.kind == "embedScene") {
+        body = WholeContent(l);
+        if (body.isEmpty()) body = SkRect::MakeXYWH(-l.innerWidth / 2.0f, -l.innerHeight / 2.0f, l.innerWidth, l.innerHeight);
+    } else {
+        path = ShapePath(l, t);
+        body = path.getBounds();
+        if (l.text) body.join(TextInkBounds(l));
+    }
+    const float grow = DrawnOutset(l, t) + std::max(expansion, 0.0f) + 4;
+    body.outset(grow, grow);
+    if (!body.isFinite() || !std::isfinite(body.width()) || !std::isfinite(body.height()) || !(body.width() > 0) || !(body.height() > 0)) return false;
+    const bool shaped = l.kind == "drawing" || (ShapeKind(l) && !l.text && !l.video && l.fillType != "none");
+    const sk_sp<SkImage> mask = shaped && l.kind != "drawing" && l.fillType == "media" && gPictureMasks && *gPictureMasks ? (*gPictureMasks)(l.mediaUri, l.id) : nullptr;
+    struct Kept {
+        SkPath path;
+        SkRect body = SkRect::MakeEmpty();
+        uint32_t mask = 0;
+        size_t strokes = 0;
+        int64_t layer = 0;
+        int density = 0;
+        warp::Sheet sheet;
+    };
+    static thread_local std::deque<Kept> kept;
+    size_t strokes = 0;
+    if (l.kind == "drawing") for (const FreehandStroke& s : l.strokes) strokes = strokes * 1000003 + s.points.size() + 1;
+    const uint32_t cut = mask ? mask->uniqueID() : 0;
+    const int most = std::clamp(density, 8, 48);
+    for (const Kept& k : kept) {
+        if (k.layer == l.id && k.density == most && k.mask == cut && k.strokes == strokes && k.body == body && k.path == path) {
+            *out = k.sheet;
+            return true;
+        }
+    }
+    warp::Sheet sheet;
+    const float cell = std::max(body.width(), body.height()) / most;
+    sheet.nx = std::clamp((int)std::ceil(body.width() / cell - 1e-3f), 1, 48);
+    sheet.ny = std::clamp((int)std::ceil(body.height() / cell - 1e-3f), 1, 48);
+    sheet.cellW = sheet.cellH = cell;
+    sheet.left = body.centerX() - sheet.nx * cell / 2;
+    sheet.top = body.centerY() - sheet.ny * cell / 2;
+    sheet.solid.assign((size_t)(sheet.nx * sheet.ny), 0);
+    if (!shaped || !FillSheet(l, t, path, mask.get(), grow, &sheet)) std::fill(sheet.solid.begin(), sheet.solid.end(), (uint8_t)1);
+    if (kept.size() >= 8) kept.pop_front();
+    kept.push_back({path, body, cut, strokes, l.id, most, sheet});
+    *out = std::move(sheet);
+    return true;
 }
 
 SkRect SelectionBounds(const Layer& layer, double timeMs, const SkMatrix& matrix) { return FrameBounds(layer, timeMs, matrix, true); }

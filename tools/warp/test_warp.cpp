@@ -1,5 +1,6 @@
 #include "warp.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <utility>
@@ -55,6 +56,143 @@ static void source(const std::vector<Pin>& pins, float x, float y, float* sx, fl
     Source(Solve(pins, falloff), x, y, &dx, &dy);
     *sx = (float)dx;
     *sy = (float)dy;
+}
+
+static Sheet sheetOf(int nx, int ny, float cell) {
+    Sheet s;
+    s.nx = nx;
+    s.ny = ny;
+    s.cellW = s.cellH = cell;
+    s.solid.assign((size_t)(nx * ny), 1);
+    return s;
+}
+
+static Pin pinOf(float restX, float restY, float x, float y, int mode = kPosition, float rotation = 0, float scale = 1, float amount = 0, float extent = 0) {
+    return {x, y, restX, restY, mode, rotation, scale, amount, extent};
+}
+
+static double worstStretch(const Sheet& s, const Pose& p, float fromX, float toX) {
+    double worst = 0;
+    const int wide = s.nx + 1;
+    for (int j = 0; j <= s.ny; j++) for (int i = 0; i < s.nx; i++) {
+        const float at = s.left + s.cellW * (i + 0.5f);
+        const int k = j * wide + i;
+        if (at >= fromX && at <= toX) worst = std::max(worst, std::fabs(std::hypot(p.x[k + 1] - p.x[k], p.y[k + 1] - p.y[k]) / s.cellW - 1.0));
+    }
+    return worst;
+}
+
+static void rigid() {
+    const Sheet bar = sheetOf(40, 6, 10);
+    float x, y;
+    {
+        const Pose still = Rigid(bar, {pinOf(20, 30, 20, 30), pinOf(200, 30, 200, 30), pinOf(380, 30, 380, 30)});
+        double worst = 0;
+        for (int j = 0; j <= 6; j++) for (int i = 0; i <= 40; i++) worst = std::max(worst, (double)std::hypot(still.x[j * 41 + i] - i * 10, still.y[j * 41 + i] - j * 10));
+        check(still.valid && worst < 1e-2, "rigid: pins at rest leave the picture alone");
+        const Pose moved = Rigid(bar, {pinOf(20, 30, 70, 60)});
+        worst = 0;
+        for (int j = 0; j <= 6; j++) for (int i = 0; i <= 40; i++) worst = std::max(worst, (double)std::hypot(moved.x[j * 41 + i] - i * 10 - 50, moved.y[j * 41 + i] - j * 10 - 30));
+        check(moved.valid && worst < 1e-2, "rigid: one pin carries the whole picture without bending it");
+    }
+    const std::vector<Pin> elbow = {pinOf(20, 30, 20, 30), pinOf(200, 30, 200, 30), pinOf(380, 30, 200, 210)};
+    {
+        const Pose arm = Rigid(bar, elbow);
+        for (const Pin& p : elbow) check(Forward(bar, arm, p.restX, p.restY, &x, &y) && std::hypot(x - p.x, y - p.y) < 0.5, "rigid: the picture under a pin goes with the pin");
+        check(worstStretch(bar, arm, 0, 100) < 0.16 && worstStretch(bar, arm, 300, 400) < 0.16, "rigid: both ends of a bent arm keep their length");
+        float ux, uy, lx, ly;
+        bool thick = true;
+        for (float at : {60.0f, 120.0f, 180.0f, 240.0f, 300.0f}) thick = thick && Forward(bar, arm, at, 0, &ux, &uy) && Forward(bar, arm, at, 60, &lx, &ly) && std::fabs(std::hypot(ux - lx, uy - ly) - 60) < 8;
+        check(thick, "rigid: a bent arm keeps its thickness");
+        check(Forward(bar, arm, 330, 40, &x, &y), "rigid: a point can be followed");
+        float rx, ry;
+        check(Backward(bar, arm, x, y, &rx, &ry) && near(rx, 330, 0.05f) && near(ry, 40, 0.05f), "rigid: and found back");
+        check(!Backward(bar, arm, 390, 30, &rx, &ry), "rigid: nothing is left where the arm was");
+    }
+    {
+        double jump = 0;
+        std::vector<Pin> pins = elbow;
+        Pose before = Rigid(bar, pins);
+        for (int k = 1; k <= 60; k++) {
+            const float angle = 1.5707964f + k * 0.02f;
+            pins[2].x = 200 + 180 * std::cos(angle);
+            pins[2].y = 30 + 180 * std::sin(angle);
+            const Pose now = Rigid(bar, pins);
+            for (size_t i = 0; i < now.x.size(); i++) jump = std::max(jump, (double)std::hypot(now.x[i] - before.x[i], now.y[i] - before.y[i]));
+            before = now;
+        }
+        check(jump < 8, "rigid: a pin that moves smoothly moves the picture smoothly");
+        const Pose again = Rigid(bar, pins);
+        check(again.x == before.x && again.y == before.y, "rigid: the same pins always give the same picture");
+    }
+    {
+        Sheet cut = bar;
+        for (int j = 0; j < 6; j++) cut.solid[(size_t)(j * 40 + 25)] = 0;
+        const Pose split = Rigid(cut, {pinOf(20, 30, 20, 90), pinOf(150, 30, 150, 90)});
+        check(Forward(cut, split, 350, 30, &x, &y) && std::hypot(x - 350, y - 30) < 0.01, "rigid: a part that hangs on nothing stays where it was");
+        check(Forward(cut, split, 100, 30, &x, &y) && std::hypot(x - 100, y - 90) < 0.2, "rigid: and the other part moves");
+    }
+    {
+        const Pose bent = Rigid(bar, {pinOf(20, 30, 20, 30), pinOf(60, 30, 60, 30), pinOf(360, 30, 0, 0, kBend, 60)});
+        float ax = 0, ay = 0, bx = 0, by = 0;
+        check(Forward(bar, bent, 350, 30, &ax, &ay) && Forward(bar, bent, 370, 30, &bx, &by), "rigid: a Bend pin solves");
+        const double angle = std::atan2(by - ay, bx - ax) * 57.29577951;
+        check(std::fabs(angle - 60) < 8, "rigid: a Bend pin turns its part and finds its own place");
+        const Pose big = Rigid(bar, {pinOf(20, 30, 20, 30), pinOf(360, 30, 360, 30, kAdvanced, 0, 1.5f)});
+        Forward(bar, big, 350, 30, &ax, &ay);
+        Forward(bar, big, 370, 30, &bx, &by);
+        check(std::hypot(bx - ax, by - ay) > 26, "rigid: an Advanced pin grows its part");
+        const Pose free = Rigid(bar, {pinOf(200, 30, 0, 0, kBend, 90)});
+        Forward(bar, free, 100, 30, &ax, &ay);
+        Forward(bar, free, 300, 30, &bx, &by);
+        check(std::fabs(std::atan2(by - ay, bx - ax) * 57.29577951 - 90) < 10, "rigid: a lone Bend pin turns the whole picture");
+    }
+    {
+        const std::vector<Pin> plain = {pinOf(20, 30, 20, 30), pinOf(60, 30, 60, 30), pinOf(340, 30, 200, 210), pinOf(380, 30, 200, 250)};
+        std::vector<Pin> starched = plain;
+        starched.push_back(pinOf(200, 30, 0, 0, kStarch, 0, 1, 1, 60));
+        const auto curl = [&](const std::vector<Pin>& pins) {
+            const Pose p = Rigid(bar, pins);
+            float ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0, dx = 0, dy = 0;
+            Forward(bar, p, 150, 30, &ax, &ay);
+            Forward(bar, p, 170, 30, &bx, &by);
+            Forward(bar, p, 230, 30, &cx, &cy);
+            Forward(bar, p, 250, 30, &dx, &dy);
+            return std::fabs(std::atan2(dy - cy, dx - cx) - std::atan2(by - ay, bx - ax));
+        };
+        check(curl(starched) < 0.6 * curl(plain), "rigid: a Starch pin keeps its part from bending");
+    }
+    {
+        const std::vector<Pin> folded = {pinOf(20, 30, 20, 30), pinOf(200, 30, 200, 30), pinOf(380, 30, 40, 40)};
+        float rx, ry;
+        std::vector<Pin> lifted = folded, lowered = folded;
+        lifted.push_back(pinOf(340, 30, 0, 0, kOverlap, 0, 1, 50, 90));
+        lowered.push_back(pinOf(340, 30, 0, 0, kOverlap, 0, 1, -50, 90));
+        const Pose over = Rigid(bar, lifted), under = Rigid(bar, lowered);
+        check(Forward(bar, over, 340, 30, &x, &y) && Backward(bar, over, x, y, &rx, &ry) && rx > 250, "rigid: an Overlap pin brings its part to the front");
+        check(Backward(bar, under, x, y, &rx, &ry) && rx < 200, "rigid: or sends it behind");
+    }
+    {
+        const Pose arm = Rigid(bar, elbow);
+        const Bins bins = Sorted(bar, arm, 64, 16);
+        int missed = 0, most = 0;
+        for (int k = 0; k < 4000; k++) {
+            const float px = bins.left + bins.width * ((k * 37) % 4000 + 0.5f) / 4000, py = bins.top + bins.height * ((k * 1009) % 4000 + 0.5f) / 4000;
+            float rx, ry;
+            if (!Backward(bar, arm, px, py, &rx, &ry)) continue;
+            const int cell = std::min(5, (int)(ry / 10)) * 40 + std::min(39, (int)(rx / 10));
+            const int* slot = &bins.cells[(size_t)(((int)((py - bins.top) / bins.height * 64) * 64 + (int)((px - bins.left) / bins.width * 64)) * 16)];
+            if (std::find(slot, slot + 16, cell) == slot + 16 && std::fabs(rx / 10 - std::round(rx / 10)) > 1e-3 && std::fabs(ry / 10 - std::round(ry / 10)) > 1e-3) missed++;
+        }
+        for (size_t b = 0; b < 64 * 64; b++) most = std::max(most, (int)std::count_if(bins.cells.begin() + (long)b * 16, bins.cells.begin() + (long)(b + 1) * 16, [](int c) { return c >= 0; }));
+        check(!missed && most < 16, "rigid: the lookup table holds every part of the mesh");
+        check(!Moved({pinOf(1, 2, 1, 2), pinOf(5, 5, 9, 9, kStiff), pinOf(5, 5, 9, 9, kBend)}) && Moved({pinOf(5, 5, 5, 5, kBend, 3)}), "rigid: only pins that do something count as moved");
+    }
+    {
+        check(!Rigid(Sheet(), {}).valid && Rigid(bar, {pinOf(NAN, 0, 0, 0)}).valid, "rigid: empty meshes and broken pins do no harm");
+        const Pose crowd = Rigid(bar, {pinOf(50, 30, 50, 30), pinOf(50, 30, 90, 30), pinOf(-900, 4000, 0, 0)});
+        check(crowd.valid, "rigid: contradicting and far away pins stay finite");
+    }
 }
 
 int main() {
@@ -178,6 +316,7 @@ int main() {
             check(std::isfinite(x) && std::isfinite(y), "far from tiny or huge pins the warp stays finite at the highest falloff");
         }
     }
+    rigid();
     if (failures) {
         printf("%d warp check(s) failed\n", failures);
         return 1;

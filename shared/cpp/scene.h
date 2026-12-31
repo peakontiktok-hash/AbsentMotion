@@ -14,6 +14,7 @@
 #include "depth.h"
 #include "easing.h"
 #include "frames.h"
+#include "warp.h"
 #include "xml.h"
 #include "include/core/SkM44.h"
 #include "include/core/SkBlendMode.h"
@@ -652,5 +653,9 @@ bool SpreadsFromMiddle(const Layer& layer, float t);
 bool WorldView();
 bool InsideGroup();
 bool EffectOwnerMatrix(int64_t owner, double timeMs, SkMatrix* matrix);
+const Layer* EffectOwner(int64_t owner);
+void SetPictureMasks(const MediaPictures* masks);
+bool PuppetSheet(const Layer& layer, float t, int density, float expansion, warp::Sheet* out);
+bool PuppetNumbers(const Layer& layer, int effect, const std::string& name, double timeMs, const MediaPictures& masks, float values[3]);
 
 }
