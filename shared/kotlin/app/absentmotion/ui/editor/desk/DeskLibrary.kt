@@ -186,10 +186,9 @@ internal fun DeskTile(state: EditorState, label: String, picture: @Composable ()
 
 @Composable
 internal fun DeskProjectTools(state: EditorState, importLink: (() -> Unit)?) {
-    val context = LocalContext.current
     app.absentmotion.ui.home.projectTools(state.settings, importLink != null).forEach { id ->
         val tool = app.absentmotion.ui.home.toolInfo(id)
-        androidx.compose.runtime.key(id) { Box(Modifier.testTag("project-tool-$id")) { DeskToolRow(tool.icon, stringResource(tool.title), stringResource(tool.about)) { state.pressTool(context, id, importLink) } } }
+        androidx.compose.runtime.key(id) { Box(Modifier.testTag("project-tool-$id")) { DeskToolRow(tool.icon, stringResource(tool.title), stringResource(tool.about)) { state.openTool(id, importLink) } } }
     }
 }
 

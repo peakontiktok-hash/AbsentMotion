@@ -16,6 +16,7 @@ import app.absentmotion.model.puppetFalloff
 import app.absentmotion.model.puppetPins
 import app.absentmotion.model.puppetOffset
 import app.absentmotion.model.puppetField
+import app.absentmotion.model.puppetRigid
 import app.absentmotion.model.renderPuppetPins
 import app.absentmotion.model.puppetMeshSource
 import app.absentmotion.model.unwarp
@@ -246,7 +247,7 @@ class PathAndPuppetTest {
 
     @Test fun theRigidEngineKeepsItsOwnPinTypesAndTheSmoothOneReadsThemAsBefore() {
         fun with(style: String, mode: Int) = puppet.instance().withEffectProperty("style", "float", style, 0f, 0f..0f).withPuppetPin(Pt(30f, 10f), Pt(10f, 10f)).withEffectProperty("pinMode1", "float", "$mode", 0f, 0f..0f)
-        assertEquals("0", puppet.instance().effectProperty("style")!!["value"])
+        assertTrue(!puppet.instance().puppetRigid(0f) && with("1", 0).puppetRigid(0f))
         assertEquals(listOf(0, 1, 2, 3, 4, 5), (0..5).map { with("1", it).renderPuppetPins(0f, 0).single().mode })
         assertEquals(listOf(0, 1, 2, 1, 2), (0..4).map { with("0", it).renderPuppetPins(0f, 0).single().mode })
         assertTrue(with("0", 5).renderPuppetPins(0f, 0).isEmpty())

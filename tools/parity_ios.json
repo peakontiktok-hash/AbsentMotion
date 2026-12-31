@@ -27,7 +27,7 @@
     },
     "ui/editor/AddPopup.kt": {
       "swift": ["Editor/AddPopup.swift"],
-      "hash": "8c9ec14aec5a"
+      "hash": "ad2b7292b6fb"
     },
     "ui/editor/AudioEffectsPanel.kt": {
       "swift": ["Panels/AudioEffectsPanel.swift"],
@@ -277,7 +277,7 @@
     },
     "ui/editor/desk/DeskLibrary.kt": {
       "swift": ["Editor/DeskEditor.swift"],
-      "hash": "6b54a4f127f7"
+      "hash": "bcc99b99a2d2"
     },
     "ui/editor/desk/DeskMedia.kt": {
       "swift": ["Editor/MediaTab.swift", "Editor/AudioTab.swift"],

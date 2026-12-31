@@ -228,7 +228,7 @@ private struct ProjectToolsGrid: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 0)], spacing: 0) {
                 ForEach(tools, id: \.self) { id in
                     let info = ToolsTabKt.toolInfo(id: id)
-                    ToolCell(icon: info.icon, text: tr(info.title)) { ModelCatalogHostKt.openProjectTool(state: state, id: id) }
+                    ToolCell(icon: info.icon, text: tr(info.title)) { state.openTool(id: id, importLink: nil) }
                 }
                 ForEach(users, id: \.key) { tool in
                     ToolCell(icon: UserToolsKt.toolLogo(tool: tool) ?? HomeIcons.shared.ToolsTab, text: tool.manifest.name) { state.openUserTool(key: tool.key, panel: tool.manifest.panel) }

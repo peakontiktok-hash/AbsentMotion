@@ -75,6 +75,12 @@ jobs:
           cd pc
           ./gradlew.bat --no-daemon test --tests '*DeskRigidPuppetTest*' --tests '*DeskPuppetGroupTest*' --tests '*ToolDragTest*' --tests '*DeskEffectControlsTest*' --tests '*DeskBonesTest*' --tests '*ToolsAddMoreTest*' --tests '*ToolsDeskUiTest*' --tests '*DeskRecordTest*'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Show the failed tests and small pictures
+        if: ${{ !cancelled() }}
+        run: |
+          python -m pip install -q pillow
+          python -c "import pathlib; from PIL import Image; d = pathlib.Path('pc/build/ui-shots/puppet'); [(lambda i: (i.thumbnail((1000, 1000)), i.save(f.with_suffix('.jpg'), quality=60)))(Image.open(f).convert('RGB')) for f in d.glob('*.png')]"
+          python .github/show_tests.py pc/build/test-results/test pc/build/ui-shots/puppet
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ !cancelled() }}
         with:
@@ -117,6 +123,9 @@ jobs:
         run: |
           echo 'org.gradle.java.home=/usr/lib/jvm/java-21-openjdk-amd64' >> gradle.properties
           sh tools/check.sh --quick
+      - name: Show the failed tests
+        if: failure()
+        run: python3 .github/show_tests.py android/build/test-results
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: failure()
         with:
