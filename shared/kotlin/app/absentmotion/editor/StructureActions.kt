@@ -134,13 +134,15 @@ fun EditorState.addCamera() {
 
 fun EditorState.addCamera3d() {
     if (inGroup) return hint(R.string.camera_3d_group)
-    val camera = Layer(cameraNode())
+    val camera = Layer(cameraNode()).seesDepth()
     edit { it.withDepthOrder(true).add(camera) }
     selectedId = camera.id
     panel = EditorPanel.Camera
     addOpen = false
     if (spaceView == null) toggleSpaceView()
 }
+
+internal fun Layer.seesDepth(): Layer = copy(node = node.with("space", "solid"))
 
 private fun EditorState.cameraNode(): XmlNode {
     val zoom = scene.cameraZoom

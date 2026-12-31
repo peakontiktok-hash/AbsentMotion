@@ -33,6 +33,8 @@ float FocalLength(int width, int height, float fov) {
     return std::max(width, height) / (2 * tanf(half));
 }
 
+bool Aimed(const std::vector<Layer>& layers, const Layer& camera) { return camera.camera.solid || LookTarget(layers, camera); }
+
 struct View {
     SkPoint eye, middle;
     float eyeZ = 0, rotation = 0, focal = 1;
@@ -55,7 +57,7 @@ View LayerView(const std::vector<Layer>& layers, const Layer& camera, int width,
     v.eye = p.location;
     v.eyeZ = p.z;
     v.rotation = p.rotation;
-    if (depthOrder || LookTarget(layers, camera)) v.tilt = p.tilt.transpose();
+    if (depthOrder || Aimed(layers, camera)) v.tilt = p.tilt.transpose();
     v.focal = FocalLength(width, height, camera.camera.fov.get(0, camera.localTime(timeMs), kDefaultFov));
     v.orthographic = camera.camera.orthographic;
     return v;
@@ -339,7 +341,7 @@ SkV3 Illuminate(const LightSet& lights, SkV3 normal, SkV3 position) {
 
 bool ThrowsShadow(const Sight& s, const Layer& l, double timeMs) {
     if (Idle(l, timeMs) || l.kind == "audio" || l.ignoresCamera) return false;
-    return s.orbit || (s.camera && LookTarget(*s.layers, *s.camera)) || Spatial(l, EffectivePlacement(*s.layers, l, timeMs), timeMs);
+    return s.orbit || (s.camera && Aimed(*s.layers, *s.camera)) || Spatial(l, EffectivePlacement(*s.layers, l, timeMs), timeMs);
 }
 
 bool TakesShadow(const Layer& l, double timeMs) {
@@ -506,7 +508,7 @@ CameraBody BodyOf(const Scene& scene, const Layer& camera, double timeMs) {
     const float len = std::max(scene.width, scene.height) * 0.22f;
     const float aspect = scene.height > 0 ? (float)scene.width / scene.height : 1.0f;
     const float hw = std::clamp(scene.width * 0.5f * len / std::max(focal, 1.0f), len * 0.18f, len * 1.35f), hh = hw / std::max(aspect, 0.1f);
-    const SkM44 turn = SkM44::Rotate({0, 0, 1}, p.rotation * 3.14159265f / 180) * (scene.depthOrder || LookTarget(scene.layers, camera) ? p.tilt : SkM44());
+    const SkM44 turn = SkM44::Rotate({0, 0, 1}, p.rotation * 3.14159265f / 180) * (scene.depthOrder || Aimed(scene.layers, camera) ? p.tilt : SkM44());
     const auto at = [&](float x, float y, float z) {
         const SkV4 d = turn.map(x, y, z, 0);
         return SkV3{p.location.fX + d.x, p.location.fY + d.y, p.z + d.z};
@@ -521,7 +523,7 @@ bool CameraFrame(const std::vector<Layer>& layers, const Layer& camera, int widt
     const bool flat = camera.camera.orthographic;
     const float focal = FocalLength(width, height, camera.camera.fov.get(0, camera.localTime(timeMs), kDefaultFov));
     const float reach = (flat ? std::max(-p.z, kNearest) : 1) / focal;
-    const SkM44 turn = SkM44::Rotate({0, 0, 1}, p.rotation * 3.14159265f / 180) * (depthOrder || LookTarget(layers, camera) ? p.tilt : SkM44());
+    const SkM44 turn = SkM44::Rotate({0, 0, 1}, p.rotation * 3.14159265f / 180) * (depthOrder || Aimed(layers, camera) ? p.tilt : SkM44());
     const float w = width * 0.5f * reach, h = height * 0.5f * reach;
     const SkPoint offsets[4] = {{-w, -h}, {w, -h}, {w, h}, {-w, h}};
     bool seen = true;
@@ -553,7 +555,7 @@ bool SeenPlacement(const Layer& l, double timeMs, Placement* out, bool flat) {
             p.turn = v.tilt * SkM44::Rotate({0, 0, 1}, (p.rotation - v.rotation) * 3.14159265f / 180) * p.tilt;
         } else {
             const Seen seen = Look(v, p);
-            if (v.tilt != SkM44() && (s.orbit || (s.camera && LookTarget(*s.layers, *s.camera)) || Spatial(l, p, timeMs))) p.turn = v.tilt;
+            if (v.tilt != SkM44() && (s.orbit || (s.camera && Aimed(*s.layers, *s.camera)) || Spatial(l, p, timeMs))) p.turn = v.tilt;
             p.location = seen.location;
             p.scale = seen.scale;
             p.rotation = seen.rotation;
@@ -747,7 +749,7 @@ bool SeeLayers(const std::vector<Layer>& layers, int width, int height, bool top
     const View before = camera ? LayerView(layers, *camera, width, height, beforeMs, depthOrder) : now;
     const bool smears = camera && MotionBlurTune(*camera, camera->localTime(timeMs)) > 0;
     const View flat = DefaultView(width, height);
-    const bool aimed = camera && LookTarget(layers, *camera);
+    const bool aimed = camera && Aimed(layers, *camera);
     const bool orderDepth = depthOrder || orbit;
 
     std::vector<Layer> copies;
@@ -879,7 +881,7 @@ Layer Sighted(const std::vector<Layer>& layers, const Layer& l, int width, int h
     copy.placed = true;
     copy.sight = {&layers, &l, camera, width, height, depthOrder || orbit};
     copy.sight.orbit = orbit;
-    copy.projected = orbit || Solid(l, p) || (camera && now.tilt != SkM44() && (LookTarget(layers, *camera) || Spatial(l, p, timeMs)));
+    copy.projected = orbit || Solid(l, p) || (camera && now.tilt != SkM44() && (Aimed(layers, *camera) || Spatial(l, p, timeMs)));
     copy.nearby = copy.projected && Depths(now, l, p, timeMs).first < kNearest;
     copy.passed = copy.nearby && !Look(now, p).visible;
     return copy;

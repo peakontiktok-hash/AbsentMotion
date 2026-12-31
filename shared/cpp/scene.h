@@ -95,6 +95,7 @@ struct TextLayout;
 
 struct Camera {
     bool orthographic = false;
+    bool solid = false;
     bool focusBlur = false, fog = false;
     Anim fov;
     Anim focusStrength, focusDepth, focusDistance;

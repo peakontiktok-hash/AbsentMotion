@@ -15,7 +15,7 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 - SFX Library, a new tool in + > Tools. Search MyInstants, hear a sound and add it to the timeline with a tap.
 - Pinterest Import, a new tool. Search Pinterest or paste a pin link and add the image or video in the best quality the site offers.
 - Font Importer, a new tool. It opens the DaFont page of the font browser directly. A font is ready as soon as it is added; Use puts it on the selected text or adds a text layer with it.
-- 3D Camera, a new tool and Objects tile. It adds a camera, turns on depth order and opens the 3D view, which has three new buttons: Move camera to this view, Lock camera to view and Keyframe camera. Camera options have a new Focal Length row in millimetres.
+- 3D Camera, a new tool and Objects tile. It adds a camera, turns on depth order and opens the 3D view, which has three new buttons: Move camera to this view, Lock camera to view and Keyframe camera. Flat layers stay flat planes for this camera when it turns; cameras already in projects look as before. Camera options have a new Focal Length row in millimetres.
 - Adjustment Layer, a new tool and Objects tile: like Adjustment block, but over the whole project.
 - Preview: a 3D view button in the lower left corner. On phones it shows when the scene has a 3D model, camera, light or tilted layer.
 - 3D model layers show X, Y and Z position and rotation in Move & Transform. The menu entry for it is now remembered separately for 3D models.

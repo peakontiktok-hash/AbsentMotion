@@ -3,6 +3,8 @@ import pathlib
 import sys
 import xml.etree.ElementTree as ET
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 for folder in sys.argv[1:]:
     for f in sorted(pathlib.Path(folder).rglob("*.xml")):
         for out in ET.parse(f).iter("system-out"):

@@ -202,7 +202,7 @@ class DeskNewToolsTest {
             assertTrue(page.items.size > 5 && page.next != null)
             val more = work { searchPins("anime edit", page.next) }
             assertTrue(more.items.any { pin -> page.items.none { it.id == pin.id } })
-            val picture = (page.items + more.items).first { !it.video }
+            val picture = work { searchPins("landscape wallpaper", null) }.items.first { !it.video }
             assertEquals(null, work { addPinToTimeline(app.context, editor, picture) })
             settle()
             println("live picture: ${editor.scene.node.children.filter { it.name == "media" || it.name == "mediainfo" }.map { it.attrs }}")

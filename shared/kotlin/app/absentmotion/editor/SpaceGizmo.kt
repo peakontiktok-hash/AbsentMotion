@@ -128,7 +128,7 @@ fun EditorState.seeFromCamera() {
 internal fun EditorState.moveCameraToView(key: Any?) {
     val view = spaceView ?: return
     val camera = scene.viewedCamera(sampleMs)?.takeIf { !it.locked } ?: return
-    edit(key) { before -> before.withDepthOrder(true).let { s -> s.update(camera.id, sampleMs, drawn = true) { s.seenFrom(it, sampleMs, view) } } }
+    edit(key) { before -> before.withDepthOrder(true).let { s -> s.update(camera.id, sampleMs, drawn = true) { s.seenFrom(it, sampleMs, view).seesDepth() } } }
 }
 
 fun EditorState.cameraToView() {

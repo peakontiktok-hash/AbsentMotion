@@ -512,6 +512,7 @@ bool ParseLayer(const XmlNode& n, int fps, Layer* out);
 
 void ParseCamera(const XmlNode& n, Camera* c) {
     c->orthographic = StrAttr(n, "type") == "orthographic";
+    c->solid = StrAttr(n, "space") == "solid";
     c->fov = ParseAnim(n.child("fov"));
     c->lookAt = strtoll(StrAttr(n, "lookAt").c_str(), nullptr, 10);
     for (const auto& k : n.children) {
