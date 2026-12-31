@@ -219,7 +219,10 @@ class DeskNewToolsTest {
             val linked = links.map { link -> runCatching { work { searchPins(link, null) }.items.single() }.getOrNull() }
             println("live links: ${linked.map { it?.id to it?.image }}")
             assertTrue(linked.count { it != null } >= 2)
-            assertEquals(null, work { addPinToTimeline(app.context, editor, linked.firstNotNullOf { it }) })
+            for (pin in linked.filterNotNull()) assertEquals(null, work { addPinToTimeline(app.context, editor, pin) })
+            val sizes = editor.scene.node.children.filter { it.name == "media" || it.name == "mediainfo" }.filter { it["type"].orEmpty().startsWith("image/") }.map { it["width"]!!.toInt() to it["height"]!!.toInt() }
+            println("live link sizes: $sizes")
+            assertTrue(sizes.all { it.first >= 700 })
             println("live scene: ${editor.scene.layers.map { it.kind to it.label }}")
         }
     }

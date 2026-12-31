@@ -50,6 +50,12 @@ class WebImportTest {
         assertNull(parsePins("""{"resource_response":{"bookmark":"-end-","data":{"results":[]}}}""").next)
     }
 
+    @Test fun aPictureTheAppCannotReadHasLargeOtherVersions() {
+        assertEquals(listOf("https://i.pinimg.com/originals/a/b.heic", "https://i.pinimg.com/originals/a/b.jpg", "https://i.pinimg.com/1200x/a/b.jpg", "https://i.pinimg.com/736x/a/b.jpg", "https://i.pinimg.com/564x/a/b.jpg"),
+            pinPictureFiles("https://i.pinimg.com/originals/a/b.heic"))
+        assertEquals("https://i.pinimg.com/originals/a/b.png", pinPictureFiles("https://i.pinimg.com/originals/a/b.png")[0])
+    }
+
     @Test fun downloadsAreNamedAndRecognised() {
         assertEquals("a b c", webFileName(" a/b:c ", "x"))
         assertEquals("x", webFileName("...", "x"))

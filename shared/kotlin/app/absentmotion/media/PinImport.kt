@@ -53,6 +53,13 @@ fun pinVideoFiles(stream: String): List<String> {
     return listOf("$site$kind/720p/$name.mp4", "$site$kind/expMp4/${name}_720w.mp4")
 }
 
+private val PinOriginal = Regex("""^(https://i\.pinimg\.com/)originals/(.+)\.[a-z0-9]+$""")
+
+fun pinPictureFiles(original: String): List<String> {
+    val (site, name) = PinOriginal.find(original)?.destructured ?: return listOf(original)
+    return listOf(original, "${site}originals/$name.jpg", "${site}1200x/$name.jpg", "${site}736x/$name.jpg", "${site}564x/$name.jpg").distinct()
+}
+
 private fun videosOf(list: JSONObject?): List<String> {
     val all = list?.keys()?.asSequence()?.mapNotNull { list.optJSONObject(it) }?.toList().orEmpty()
     val files = all.filter { it.text("url").substringBefore('?').endsWith(".mp4") }.sortedByDescending { it.optLong("width") * it.optLong("height") }.mapNotNull { pinFile(it.text("url")) }
@@ -173,7 +180,7 @@ suspend fun downloadPin(pin: PinItem, folder: File): File = runInterruptible(Dis
         videos.firstOrNull { url -> runCatching { saveVideo(url, target) }.onFailure { if (it is InterruptedException) throw it }.getOrDefault(false) } ?: throw IOException()
         return@runInterruptible target
     }
-    for (url in listOfNotNull(full?.image, pin.image, pin.picture).distinct()) {
+    for (url in listOfNotNull(full?.image, pin.image).distinct().flatMap(::pinPictureFiles) + listOfNotNull(pin.picture)) {
         val bytes = runCatching { pinBytes(url, MaxPinImage) }.onFailure { if (it is InterruptedException) throw it }.getOrNull() ?: continue
         val kind = pictureKind(bytes) ?: continue
         return@runInterruptible File(folder, "$name.$kind").apply { writeBytes(bytes) }
