@@ -278,7 +278,7 @@ void clean(float *alpha, int w, int h) {
     }
 }
 
-int refine(uint8_t *rgba, size_t stride, int width, int height, const float *alpha, int w, int h, const std::atomic<bool> &cancel) {
+int refine(uint8_t *rgba, size_t stride, int width, int height, const float *alpha, int w, int h, const std::atomic<bool> &cancel, const uint8_t *full) {
     const size_t low = static_cast<size_t>(w) * h;
     Buffer<float> fore(low * 3), back(low * 3), al(static_cast<size_t>(Band + 2 * Fine) * width);
     Taps cols(width, w, 0, width);
@@ -297,7 +297,12 @@ int refine(uint8_t *rgba, size_t stride, int width, int height, const float *alp
             const float *a0 = alpha + static_cast<size_t>(rows.i0[r]) * w, *a1 = alpha + static_cast<size_t>(rows.i1[r]) * w;
             float fy = rows.f[r];
             float *out = al.data + static_cast<size_t>(r) * width;
+            const uint8_t *exact = full ? full + static_cast<size_t>(ya + r) * width : nullptr;
             for (int x = 0; x < width; x++) {
+                if (exact) {
+                    out[x] = static_cast<float>(exact[x]) / 255.f;
+                    continue;
+                }
                 float v = mix(a0[cols.i0[x]], a0[cols.i1[x]], a1[cols.i0[x]], a1[cols.i1[x]], cols.f[x], fy);
                 out[x] = v > .999f ? 1.f : v < .001f ? 0.f : v;
             }
@@ -372,6 +377,186 @@ int refine(uint8_t *rgba, size_t stride, int width, int height, const float *alp
             }
         }
     }
+    return 0;
+}
+
+namespace {
+
+struct Crop {
+    int x, y, width, height;
+};
+
+bool subject(const float *alpha, int w, int h, int width, int height, Crop &crop) {
+    int x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            if (alpha[static_cast<size_t>(y) * w + x] > .5f) {
+                x0 = std::min(x0, x);
+                x1 = std::max(x1, x);
+                y0 = std::min(y0, y);
+                y1 = std::max(y1, y);
+            }
+    if (x1 - x0 < 3 || y1 - y0 < 3) return false;
+    const double sx = static_cast<double>(width) / w, sy = static_cast<double>(height) / h;
+    const double margin = std::max((x1 - x0 + 1) * sx, (y1 - y0 + 1) * sy) * .12 + 8;
+    const int left = std::max(0, static_cast<int>(x0 * sx - margin)), top = std::max(0, static_cast<int>(y0 * sy - margin));
+    const int right = std::min(width, static_cast<int>(std::ceil((x1 + 1) * sx + margin))), bottom = std::min(height, static_cast<int>(std::ceil((y1 + 1) * sy + margin)));
+    crop = {left, top, right - left, bottom - top};
+    return crop.width >= 16 && crop.height >= 16;
+}
+
+void spread(const float *src, float *dst, int w, int h, int r, bool most, float *line) {
+    const auto pick = [most](float a, float b) { return most ? std::max(a, b) : std::min(a, b); };
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            float v = src[static_cast<size_t>(y) * w + x];
+            for (int k = std::max(0, x - r); k <= std::min(w - 1, x + r); k++) v = pick(v, src[static_cast<size_t>(y) * w + k]);
+            dst[static_cast<size_t>(y) * w + x] = v;
+        }
+    for (int x = 0; x < w; x++) {
+        for (int y = 0; y < h; y++) line[y] = dst[static_cast<size_t>(y) * w + x];
+        for (int y = 0; y < h; y++) {
+            float v = line[y];
+            for (int k = std::max(0, y - r); k <= std::min(h - 1, y + r); k++) v = pick(v, line[k]);
+            dst[static_cast<size_t>(y) * w + x] = v;
+        }
+    }
+}
+
+bool guide(const float *image, const float *alpha, int w, int h, int r, float *out) {
+    constexpr int Terms = 13;
+    const size_t n = static_cast<size_t>(w) * h;
+    Buffer<float> packed(n * Terms), mean(n * Terms), line(n * 4), smooth(n * 4);
+    if (!packed.data || !mean.data || !line.data || !smooth.data) return false;
+    for (size_t i = 0; i < n; i++) {
+        const float *c = image + i * 3;
+        float *p = packed.data + i * Terms;
+        p[0] = c[0], p[1] = c[1], p[2] = c[2], p[3] = alpha[i];
+        p[4] = c[0] * alpha[i], p[5] = c[1] * alpha[i], p[6] = c[2] * alpha[i];
+        p[7] = c[0] * c[0], p[8] = c[0] * c[1], p[9] = c[0] * c[2], p[10] = c[1] * c[1], p[11] = c[1] * c[2], p[12] = c[2] * c[2];
+    }
+    if (!box(packed.data, mean.data, h, w, Terms, r)) return false;
+    for (size_t i = 0; i < n; i++) {
+        const float *m = mean.data + i * Terms;
+        constexpr double Steady = 1e-4;
+        const double a = m[7] - static_cast<double>(m[0]) * m[0] + Steady, b = m[8] - static_cast<double>(m[0]) * m[1], c = m[9] - static_cast<double>(m[0]) * m[2];
+        const double d = m[10] - static_cast<double>(m[1]) * m[1] + Steady, e = m[11] - static_cast<double>(m[1]) * m[2], f = m[12] - static_cast<double>(m[2]) * m[2] + Steady;
+        const double vx = m[4] - static_cast<double>(m[0]) * m[3], vy = m[5] - static_cast<double>(m[1]) * m[3], vz = m[6] - static_cast<double>(m[2]) * m[3];
+        const double A = d * f - e * e, B = c * e - b * f, C = b * e - c * d, det = a * A + b * B + c * C;
+        float *l = line.data + i * 4;
+        if (std::abs(det) < 1e-14) {
+            l[0] = l[1] = l[2] = 0;
+            l[3] = m[3];
+            continue;
+        }
+        const double kx = (A * vx + B * vy + C * vz) / det, ky = (B * vx + (a * f - c * c) * vy + (b * c - a * e) * vz) / det, kz = (C * vx + (b * c - a * e) * vy + (a * d - b * b) * vz) / det;
+        l[0] = static_cast<float>(kx), l[1] = static_cast<float>(ky), l[2] = static_cast<float>(kz);
+        l[3] = static_cast<float>(m[3] - kx * m[0] - ky * m[1] - kz * m[2]);
+    }
+    if (!box(line.data, smooth.data, h, w, 4, r)) return false;
+    for (size_t i = 0; i < n; i++) {
+        const float *l = smooth.data + i * 4, *c = image + i * 3;
+        out[i] = std::clamp(l[0] * c[0] + l[1] * c[1] + l[2] * c[2] + l[3], 0.f, 1.f);
+    }
+    return true;
+}
+
+int strands(const uint8_t *rgba, size_t stride, int width, int height, uint8_t *full, const std::atomic<bool> &cancel) {
+    constexpr int Tile = 224;
+    const int r = std::clamp(static_cast<int>(std::lround(3.0 * std::min(width, height) / 540.0)), 2, 24), margin = 2 * r + 2, side = Tile + 2 * margin;
+    const size_t room = static_cast<size_t>(side) * side;
+    Buffer<uint8_t> above(static_cast<size_t>(width) * margin), rows(static_cast<size_t>(width) * (Tile + 2 * margin));
+    Buffer<float> image(room * 3), alpha(room), low(room), high(room), exact(room), line(side);
+    if (!above.data || !rows.data || !image.data || !alpha.data || !low.data || !high.data || !exact.data || !line.data) return -2;
+    for (int y0 = 0; y0 < height; y0 += Tile) {
+        const int y1 = std::min(height, y0 + Tile), ya = std::max(0, y0 - margin), yb = std::min(height, y1 + margin);
+        for (int y = ya; y < yb; y++) {
+            const uint8_t *from = y < y0 ? above.data + static_cast<size_t>(y - (y0 - margin)) * width : full + static_cast<size_t>(y) * width;
+            std::copy(from, from + width, rows.data + static_cast<size_t>(y - ya) * width);
+        }
+        for (int k = 0; k < margin; k++) {
+            const int y = y1 - margin + k;
+            if (y >= ya) std::copy(rows.data + static_cast<size_t>(y - ya) * width, rows.data + static_cast<size_t>(y - ya + 1) * width, above.data + static_cast<size_t>(k) * width);
+        }
+        for (int x0 = 0; x0 < width; x0 += Tile) {
+            if (cancel) return 1;
+            const int x1 = std::min(width, x0 + Tile), xa = std::max(0, x0 - margin), xb = std::min(width, x1 + margin), w = xb - xa, h = yb - ya;
+            bool mixed = false;
+            for (int y = 0; y < h && !mixed; y++)
+                for (int x = 0; x < w && !mixed; x++) mixed = std::abs(rows[static_cast<size_t>(y) * width + xa + x] - rows[static_cast<size_t>(0) + xa]) > 24;
+            if (!mixed) continue;
+            for (int y = 0; y < h; y++) {
+                const uint8_t *px = rgba + static_cast<size_t>(ya + y) * stride + static_cast<size_t>(xa) * 4;
+                for (int x = 0; x < w; x++) {
+                    const size_t i = static_cast<size_t>(y) * w + x;
+                    alpha[i] = static_cast<float>(rows[static_cast<size_t>(y) * width + xa + x]) / 255.f;
+                    for (int c = 0; c < 3; c++) image[i * 3 + c] = static_cast<float>(px[x * 4 + c]) / 255.f;
+                }
+            }
+            spread(alpha.data, low.data, w, h, r, false, line.data);
+            spread(alpha.data, high.data, w, h, r, true, line.data);
+            if (!guide(image.data, alpha.data, w, h, r, exact.data)) return -2;
+            for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++) {
+                    const size_t i = static_cast<size_t>(y - ya) * w + (x - xa);
+                    const float t = std::clamp((high[i] - low[i] - .3f) * 3, 0.f, 1.f);
+                    const float sharp = std::clamp((exact[i] - .06f) / .88f, 0.f, 1.f);
+                    full[static_cast<size_t>(y) * width + x] = byte(alpha[i] * (1 - t) + sharp * t);
+                }
+        }
+    }
+    return 0;
+}
+
+}
+
+void mirror(float *plane, int size) {
+    for (int y = 0; y < size; y++) std::reverse(plane + static_cast<size_t>(y) * size, plane + static_cast<size_t>(y + 1) * size);
+}
+
+int closeUp(const uint8_t *rgba, size_t stride, int width, int height, int size, float *alpha, int w, int h, uint8_t *full, const Pass &pass, const std::atomic<bool> &cancel) {
+    Crop crop{0, 0, width, height};
+    const bool found = subject(alpha, w, h, width, height, crop);
+    const Letterbox fit = letterbox(crop.width, crop.height, size);
+    const size_t near = static_cast<size_t>(fit.width) * fit.height;
+    Buffer<float> close(found ? near : 1), turned(found ? near : 1);
+    if (!close.data || !turned.data) return -2;
+    float weight = 0;
+    if (found) {
+        const uint8_t *part = rgba + static_cast<size_t>(crop.y) * stride + static_cast<size_t>(crop.x) * 4;
+        int code = pass(part, stride, crop.width, crop.height, false, close.data);
+        if (code == 0) code = pass(part, stride, crop.width, crop.height, true, turned.data);
+        if (code != 0) return code;
+        for (size_t i = 0; i < near; i++) close[i] = (close[i] + turned[i]) / 2;
+        clean(close.data, fit.width, fit.height);
+        const float gain = static_cast<float>(std::max(width, height)) / static_cast<float>(std::max(crop.width, crop.height));
+        weight = std::clamp((gain - 1) / 1.2f, .34f, 1.f);
+    }
+    if (cancel) return 1;
+    Taps rows(height, h, 0, height), cols(width, w, 0, width), nearRows(crop.height, fit.height, 0, crop.height), nearCols(crop.width, fit.width, 0, crop.width);
+    if (!rows.ok() || !cols.ok() || !nearRows.ok() || !nearCols.ok()) return -2;
+    for (int y = 0; y < height; y++) {
+        const float *a0 = alpha + static_cast<size_t>(rows.i0[y]) * w, *a1 = alpha + static_cast<size_t>(rows.i1[y]) * w;
+        uint8_t *out = full + static_cast<size_t>(y) * width;
+        const int cy = y - crop.y;
+        const bool inside = found && cy >= 0 && cy < crop.height;
+        for (int x = 0; x < width; x++) {
+            float v = mix(a0[cols.i0[x]], a0[cols.i1[x]], a1[cols.i0[x]], a1[cols.i1[x]], cols.f[x], rows.f[y]);
+            const int cx = x - crop.x;
+            if (inside && cx >= 0 && cx < crop.width) {
+                const float *b0 = close.data + static_cast<size_t>(nearRows.i0[cy]) * fit.width, *b1 = close.data + static_cast<size_t>(nearRows.i1[cy]) * fit.width;
+                v += (mix(b0[nearCols.i0[cx]], b0[nearCols.i1[cx]], b1[nearCols.i0[cx]], b1[nearCols.i1[cx]], nearCols.f[cx], nearRows.f[cy]) - v) * weight;
+            }
+            out[x] = byte(v > .985f ? 1.f : v < .012f ? 0.f : v);
+        }
+    }
+    const int code = strands(rgba, stride, width, height, full, cancel);
+    if (code != 0) return code;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            const int fx = std::min(width - 1, static_cast<int>((x + .5) * width / w)), fy = std::min(height - 1, static_cast<int>((y + .5) * height / h));
+            alpha[static_cast<size_t>(y) * w + x] = static_cast<float>(full[static_cast<size_t>(fy) * width + fx]) / 255.f;
+        }
     return 0;
 }
 

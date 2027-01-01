@@ -30,6 +30,32 @@ data class SpaceView(
             panZ = panZ - (across * sin(turn) - up * cos(turn) * sin(lift)).toFloat(),
         )
     }
+
+    private fun ahead(): DoubleArray {
+        val turn = Math.toRadians(yaw.toDouble())
+        val lift = Math.toRadians(pitch.toDouble())
+        return doubleArrayOf(-sin(turn) * cos(lift), sin(lift), cos(turn) * cos(lift))
+    }
+
+    fun looked(dx: Float, dy: Float, width: Int, height: Int): SpaceView {
+        val reach = distance * max(width, height) / (2 * tan(Math.toRadians(30.0)))
+        val next = copy(yaw = (yaw - dx * 0.2f) % 360f, pitch = (pitch + dy * 0.2f).coerceIn(-85f, 85f))
+        val from = ahead()
+        val to = next.ahead()
+        return next.copy(
+            panX = panX + (reach * (to[0] - from[0])).toFloat(), panY = panY + (reach * (to[1] - from[1])).toFloat(),
+            panZ = panZ + (reach * (to[2] - from[2])).toFloat(),
+        )
+    }
+
+    fun walked(right: Float, up: Float, forward: Float): SpaceView {
+        val turn = Math.toRadians(yaw.toDouble())
+        val way = ahead()
+        return copy(
+            panX = panX + (right * cos(turn) + forward * way[0]).toFloat(), panY = panY + (forward * way[1]).toFloat() - up,
+            panZ = panZ + (right * sin(turn) + forward * way[2]).toFloat(),
+        )
+    }
 }
 
 class SpaceEye(view: SpaceView, private val width: Int, private val height: Int) {

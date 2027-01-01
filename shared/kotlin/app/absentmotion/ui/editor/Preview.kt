@@ -530,8 +530,10 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
             if (state.spaceView != null) Column(Modifier.align(Alignment.TopStart)) {
                 SpaceHud(state, Modifier)
                 SpaceTools(state, scope)
+                SpaceWalkLoop(state)
             }
             else CanvasZoomHud(state, Modifier.align(Alignment.TopStart))
+            if (state.spaceView != null && SpaceWalk.on) SpaceWalkPad(Modifier.align(Alignment.BottomEnd))
             if (state.offersSpaceView && !editingText) SpaceSwitch(state, Modifier.align(Alignment.BottomStart))
         }
         if (state.drawing == null && !editingText) {
@@ -687,7 +689,7 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
                     gesture = HIDDEN
                     val by = pan + held
                     val slide = fingers > 1 || deskLayout && event.keyboardModifiers.isShiftPressed
-                    state.turnSpace { if (slide) it.pan(by.x, by.y, scale).zoom(zoom) else it.orbit(by.x, by.y) }
+                    state.turnSpace { if (slide) it.pan(by.x, by.y, scale).zoom(zoom) else if (SpaceWalk.on) it.looked(by.x, by.y, state.scene.width, state.scene.height) else it.orbit(by.x, by.y) }
                     held = Offset.Zero
                 } else if (moved && multi != null && multiFrom != null) {
                     multiMoving = true
@@ -939,6 +941,7 @@ private fun SpaceTools(state: EditorState, scope: kotlinx.coroutines.CoroutineSc
             Triple(SpaceTool.Move, PanelIcons.TabMove, R.string.a11y_tab_move), Triple(SpaceTool.Turn, PanelIcons.TabRotate, R.string.a11y_tab_rotate),
             Triple(SpaceTool.Size, PanelIcons.TabSize, R.string.panel_size),
         )) SpaceToolButton(icon, stringResource(name), state.spaceTool == tool) { state.spaceTool = tool }
+        SpaceToolButton(PanelIcons.Walk, stringResource(R.string.walk_mode), SpaceWalk.on) { SpaceWalk.turn(!SpaceWalk.on) }
         SpaceToolButton(PanelIcons.Magnet, stringResource(R.string.preview_3d_snap), state.settings.spaceSnap) { state.settings.spaceSnap = !state.settings.spaceSnap }
         SpaceToolButton(PanelIcons.Floor, stringResource(R.string.preview_3d_floor), false, state.standsInSpace) { scope.launch { state.placeOnFloor() } }
         SpaceToolButton(PanelIcons.Camera, stringResource(R.string.preview_3d_from_camera), false, state.hasSpaceCamera) { state.seeFromCamera() }

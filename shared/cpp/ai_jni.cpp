@@ -489,6 +489,33 @@ Java_app_absentmotion_ai_AiNative_nativeInterpolate(JNIEnv *env, jobject, jlong 
     return 0;
 }
 
+static int cutoutPass(Model *m, const uint8_t *rgba, size_t stride, int width, int height, int size, bool mirrored, float *alpha) {
+    const cutout::Letterbox box = cutout::letterbox(width, height, size);
+    int code = 0;
+    Pools pools(m, size, size);
+    ncnn::Mat result;
+    {
+        ncnn::Mat in(size, size, 3);
+        if (in.empty()) code = -2;
+        else if (in.cstep != static_cast<size_t>(size) * size) code = -1;
+        if (code == 0 && !cutout::netInput(rgba, stride, width, height, size, box, static_cast<float *>(in.data))) code = -2;
+        if (code == 0 && mirrored) for (int c = 0; c < 3; c++) cutout::mirror(in.channel(c), size);
+        if (code == 0 && m->cancel) code = 1;
+        if (code == 0) {
+            ncnn::Extractor ex = m->extractor();
+            if (ex.input(m->net.input_names()[0], in) != 0 || ex.extract(m->net.output_names()[0], result) != 0) code = -3;
+        }
+    }
+    pools.ok = code == 0;
+    if (code == 0 && (result.w != size || result.h != size || result.c < 1)) code = -3;
+    if (code == 0) {
+        ncnn::Mat plane = result.channel(0);
+        if (mirrored) cutout::mirror(plane, size);
+        for (int y = 0; y < box.height; y++) std::memcpy(alpha + static_cast<size_t>(y) * box.width, plane.row(box.top + y) + box.left, sizeof(float) * box.width);
+    }
+    return code;
+}
+
 extern "C" JNIEXPORT jint JNICALL
 Java_app_absentmotion_ai_AiNative_nativeCutout(JNIEnv *env, jobject, jlong handle, jobject bitmap, jint size) {
     Model *m = model(handle);
@@ -504,31 +531,16 @@ Java_app_absentmotion_ai_AiNative_nativeCutout(JNIEnv *env, jobject, jlong handl
     cutout::unpremultiply(rgba, stride, width, height);
     const cutout::Letterbox box = cutout::letterbox(width, height, size);
     float *alpha = static_cast<float *>(std::malloc(static_cast<size_t>(box.width) * box.height * sizeof(float)));
-    if (!alpha) code = -2;
-    if (code == 0) {
-        Pools pools(m, size, size);
-        ncnn::Mat result;
-        {
-            ncnn::Mat in(size, size, 3);
-            if (in.empty()) code = -2;
-            else if (in.cstep != static_cast<size_t>(size) * size) code = -1;
-            if (code == 0 && !cutout::netInput(rgba, stride, width, height, size, box, static_cast<float *>(in.data))) code = -2;
-            if (code == 0 && m->cancel) code = 1;
-            if (code == 0) {
-                ncnn::Extractor ex = m->extractor();
-                if (ex.input(m->net.input_names()[0], in) != 0 || ex.extract(m->net.output_names()[0], result) != 0) code = -3;
-            }
-        }
-        pools.ok = code == 0;
-        if (code == 0 && (result.w != size || result.h != size || result.c < 1)) code = -3;
-        if (code == 0) {
-            const ncnn::Mat plane = result.channel(0);
-            for (int y = 0; y < box.height; y++) std::memcpy(alpha + static_cast<size_t>(y) * box.width, plane.row(box.top + y) + box.left, sizeof(float) * box.width);
-        }
-    }
+    auto *full = static_cast<uint8_t *>(std::malloc(static_cast<size_t>(width) * height));
+    code = alpha ? cutoutPass(m, rgba, stride, width, height, size, false, alpha) : -2;
     if (code == 0 && m->cancel) code = 1;
     if (code == 0) cutout::clean(alpha, box.width, box.height);
-    if (code == 0) code = cutout::refine(rgba, stride, width, height, alpha, box.width, box.height, m->cancel);
+    int finer = -2;
+    if (code == 0 && full) finer = cutout::closeUp(rgba, stride, width, height, size, alpha, box.width, box.height, full,
+        [&](const uint8_t *part, size_t step, int w, int h, bool mirrored, float *out) { return cutoutPass(m, part, step, w, h, size, mirrored, out); }, m->cancel);
+    if (finer == 1) code = 1;
+    if (code == 0) code = cutout::refine(rgba, stride, width, height, alpha, box.width, box.height, m->cancel, finer == 0 ? full : nullptr);
+    std::free(full);
     std::free(alpha);
     AndroidBitmap_unlockPixels(env, bitmap);
     return code;

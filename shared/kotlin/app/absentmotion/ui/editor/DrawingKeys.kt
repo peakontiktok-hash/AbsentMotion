@@ -29,6 +29,7 @@ object DrawingKeys {
 
     fun handle(state: EditorState, event: KeyEvent): Boolean {
         if (app.absentmotion.ui.editor.panels.SpriteInput.key(event)) return true
+        if (state.spaceView != null && state.keypad == null && SpaceWalk.key(event)) return true
         FixKeys.owner?.let { return it.key(event) }
         val mode = state.drawing
         if (mode !is FreehandMode && mode !is PointMode) { space = false; return false }
