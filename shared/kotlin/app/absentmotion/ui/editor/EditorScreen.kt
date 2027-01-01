@@ -366,6 +366,15 @@ internal fun EditorTools(state: EditorState, scope: kotlinx.coroutines.Coroutine
                 14 -> app.absentmotion.ui.home.SoundLibraryScreen(state) { close() }
                 15 -> app.absentmotion.ui.home.PinImportScreen(state) { close() }
                 16 -> app.absentmotion.ui.home.FontImportScreen(state) { close() }
+                17 -> {
+                    val layer = remember { state.selected?.takeIf { l -> l.mediaFill?.video == false } }
+                    val from = remember { layer?.let { l -> app.absentmotion.ui.home.SplitSource(l.mediaFill!!.uri, state.scene.media(l.mediaFill!!.uri)?.orientation ?: 0, l.label, l.id) } }
+                    app.absentmotion.ui.home.LimbScreen(from, onAdd = { source, files ->
+                        state.addLimbs(context, source.layerId?.takeIf { source.rotation % 360 == 0 }, files)
+                        state.addOpen = false
+                    }) { close() }
+                }
+                18 -> app.absentmotion.ui.home.CameraTrackScreen(state) { close() }
             }
         }
     }
