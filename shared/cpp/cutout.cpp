@@ -514,13 +514,32 @@ void mirror(float *plane, int size) {
     for (int y = 0; y < size; y++) std::reverse(plane + static_cast<size_t>(y) * size, plane + static_cast<size_t>(y + 1) * size);
 }
 
+bool spread(const float *from, float *to, int w, int h, int reach) {
+    Buffer<float> across(static_cast<size_t>(w) * h);
+    if (!across.data) return false;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            float most = 0;
+            for (int i = std::max(0, x - reach); i <= std::min(w - 1, x + reach); i++) most = std::max(most, from[static_cast<size_t>(y) * w + i]);
+            across[static_cast<size_t>(y) * w + x] = most;
+        }
+    std::fill(to, to + static_cast<size_t>(w) * h, 0.f);
+    for (int y = 0; y < h; y++)
+        for (int j = std::max(0, y - reach); j <= std::min(h - 1, y + reach); j++)
+            for (int x = 0; x < w; x++) {
+                float &most = to[static_cast<size_t>(y) * w + x];
+                most = std::max(most, across[static_cast<size_t>(j) * w + x]);
+            }
+    return true;
+}
+
 int closeUp(const uint8_t *rgba, size_t stride, int width, int height, int size, float *alpha, int w, int h, uint8_t *full, const Pass &pass, const std::atomic<bool> &cancel) {
     Crop crop{0, 0, width, height};
     const bool found = subject(alpha, w, h, width, height, crop);
     const Letterbox fit = letterbox(crop.width, crop.height, size);
     const size_t near = static_cast<size_t>(fit.width) * fit.height;
-    Buffer<float> close(found ? near : 1), turned(found ? near : 1);
-    if (!close.data || !turned.data) return -2;
+    Buffer<float> close(found ? near : 1), turned(found ? near : 1), around(static_cast<size_t>(w) * h);
+    if (!close.data || !turned.data || !around.data) return -2;
     float weight = 0;
     if (found) {
         const uint8_t *part = rgba + static_cast<size_t>(crop.y) * stride + static_cast<size_t>(crop.x) * 4;
@@ -531,6 +550,21 @@ int closeUp(const uint8_t *rgba, size_t stride, int width, int height, int size,
         clean(close.data, fit.width, fit.height);
         const float gain = static_cast<float>(std::max(width, height)) / static_cast<float>(std::max(crop.width, crop.height));
         weight = std::clamp((gain - 1) / 1.2f, .34f, 1.f);
+        const float across = static_cast<float>(w) / width, down = static_cast<float>(h) / height;
+        const int reach = std::max(3, static_cast<int>(std::max(crop.width * across, crop.height * down) * .05f));
+        if (!spread(alpha, around.data, w, h, reach)) return -2;
+        double stray = 0;
+        size_t empty = 0;
+        for (int y = 0; y < fit.height; y++) {
+            const int ay = std::min(h - 1, static_cast<int>((crop.y + (y + .5f) * crop.height / fit.height) * down));
+            for (int x = 0; x < fit.width; x++) {
+                const int ax = std::min(w - 1, static_cast<int>((crop.x + (x + .5f) * crop.width / fit.width) * across));
+                if (around[static_cast<size_t>(ay) * w + ax] > .05f) continue;
+                stray += close[static_cast<size_t>(y) * fit.width + x];
+                empty++;
+            }
+        }
+        if (empty > near / 50) weight *= std::clamp(1.5f - static_cast<float>(stray / empty) / .04f, 0.f, 1.f);
     }
     if (cancel) return 1;
     Taps rows(height, h, 0, height), cols(width, w, 0, width), nearRows(crop.height, fit.height, 0, crop.height), nearCols(crop.width, fit.width, 0, crop.width);
@@ -545,7 +579,10 @@ int closeUp(const uint8_t *rgba, size_t stride, int width, int height, int size,
             const int cx = x - crop.x;
             if (inside && cx >= 0 && cx < crop.width) {
                 const float *b0 = close.data + static_cast<size_t>(nearRows.i0[cy]) * fit.width, *b1 = close.data + static_cast<size_t>(nearRows.i1[cy]) * fit.width;
-                v += (mix(b0[nearCols.i0[cx]], b0[nearCols.i1[cx]], b1[nearCols.i0[cx]], b1[nearCols.i1[cx]], nearCols.f[cx], nearRows.f[cy]) - v) * weight;
+                const float *c0 = around.data + static_cast<size_t>(rows.i0[y]) * w, *c1 = around.data + static_cast<size_t>(rows.i1[y]) * w;
+                const float allowed = std::clamp(mix(c0[cols.i0[x]], c0[cols.i1[x]], c1[cols.i0[x]], c1[cols.i1[x]], cols.f[x], rows.f[y]) * 4, 0.f, 1.f);
+                const float finer = mix(b0[nearCols.i0[cx]], b0[nearCols.i1[cx]], b1[nearCols.i0[cx]], b1[nearCols.i1[cx]], nearCols.f[cx], nearRows.f[cy]);
+                v += (std::min(finer, std::max(v, allowed)) - v) * weight;
             }
             out[x] = byte(v > .985f ? 1.f : v < .012f ? 0.f : v);
         }

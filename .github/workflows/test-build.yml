@@ -46,15 +46,19 @@ jobs:
             ${{ runner.temp }}\amw\downloads
             ~\.gradle\caches\modules-2
             ~\.gradle\wrapper
-            ${{ runner.temp }}\ccache
-          key: windows-quick-${{ github.run_id }}
-          restore-keys: windows-quick-
+            ${{ runner.temp }}\compiled
+            ~\.gradle\caches\build-cache-1
+          key: windows-fast-${{ github.run_id }}
+          restore-keys: windows-fast-
       - name: Keep compiled C++ files between builds
         run: |
-          choco install ccache -y --no-progress | Select-Object -Last 3
-          $tool = (Get-ChildItem -Recurse 'C:\ProgramData\chocolatey\lib\ccache' -Filter ccache.exe | Select-Object -First 1).FullName -replace '\\', '/'
-          & $tool --version | Select-Object -First 1
-          $settings = @("CCACHE_DIR=$env:RUNNER_TEMP\ccache", 'CCACHE_MAXSIZE=1G', "CCACHE_BASEDIR=$env:GITHUB_WORKSPACE", 'CCACHE_COMPILERCHECK=content', 'CCACHE_SLOPPINESS=pch_defines,time_macros', "CMAKE_C_COMPILER_LAUNCHER=$tool", "CMAKE_CXX_COMPILER_LAUNCHER=$tool", "CCACHE_TOOL=$tool")
+          curl.exe -fsSL --retry 3 -o "$env:RUNNER_TEMP\sccache.zip" https://github.com/mozilla/sccache/releases/download/v0.10.0/sccache-v0.10.0-x86_64-pc-windows-msvc.zip
+          if ((Get-FileHash "$env:RUNNER_TEMP\sccache.zip").Hash -ne '6D8823B5C13E0DBA776D88C537229256ECB2F01A1D775B507FD141CB55D30578') { throw 'sccache has a different checksum' }
+          Expand-Archive "$env:RUNNER_TEMP\sccache.zip" "$env:RUNNER_TEMP\sccache-tool"
+          $tool = (Get-ChildItem -Recurse "$env:RUNNER_TEMP\sccache-tool" -Filter sccache.exe).FullName -replace '\\', '/'
+          $settings = @("SCCACHE_DIR=$env:RUNNER_TEMP\compiled", 'SCCACHE_CACHE_SIZE=1G', 'SCCACHE_IDLE_TIMEOUT=0', "CMAKE_C_COMPILER_LAUNCHER=$tool", "CMAKE_CXX_COMPILER_LAUNCHER=$tool", "SCCACHE_TOOL=$tool")
+          New-Item -ItemType Directory -Force ~/.gradle | Out-Null
+          Add-Content -Encoding ascii -Path ~/.gradle/gradle.properties -Value 'org.gradle.caching=true'
           Add-Content -Encoding ascii -Path $env:GITHUB_ENV -Value $settings
       - name: Build Skia
         run: ./windows/ci_build.ps1 -Step skia -Work "$env:RUNNER_TEMP\amw"
@@ -81,7 +85,7 @@ jobs:
           if-no-files-found: error
           path: pc/build/compose/binaries/main/windows/AbsentMotion-*-windows-x64-setup.exe
       - name: Show how much was reused
-        run: '& $env:CCACHE_TOOL -s'
+        run: '& $env:SCCACHE_TOOL -s; & $env:SCCACHE_TOOL --stop-server | Out-Null'
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -89,8 +93,9 @@ jobs:
             ${{ runner.temp }}\amw\downloads
             ~\.gradle\caches\modules-2
             ~\.gradle\wrapper
-            ${{ runner.temp }}\ccache
-          key: windows-quick-${{ github.run_id }}
+            ${{ runner.temp }}\compiled
+            ~\.gradle\caches\build-cache-1
+          key: windows-fast-${{ github.run_id }}
       - name: Test the puppet pins and the 3D catalog on Windows
         env:
           AM_LIVE_CATALOG: '1'

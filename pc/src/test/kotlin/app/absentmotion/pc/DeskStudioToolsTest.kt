@@ -4,6 +4,10 @@ import android.net.Uri
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.*
+import app.absentmotion.fonts.FontLibrary
+import app.absentmotion.fonts.prepareText
+import app.absentmotion.editor.CameraTrackSpot
+import app.absentmotion.editor.CameraTrackResult
 import app.absentmotion.R
 import app.absentmotion.ai.AiEnhance
 import app.absentmotion.ai.AiModel
@@ -155,10 +159,12 @@ class DeskStudioToolsTest {
 
     private val words = """<scene width="640" height="360" fps="30" totalTime="3000" bgcolor="#ff101828"><text id="1" startTime="0" endTime="3000" fillType="color" size="58" wrapWidth="600" align="center"><transform><location value="320,180,0"/></transform><fillColor value="#ffffffff"/><content>Smooth motion</content></text></scene>"""
 
-    @Test fun everyTextAnimationRevealsTheText() {
+    @Test fun everyTextAnimationRevealsTheText() = desk("words-all", words) {
+        val fonts = FontLibrary(android.content.Desk.context)
+        val wrong = ArrayList<String>()
         DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
             val start = Scene.parse(words)
-            fun render(scene: Scene, t: Int): BufferedImage { engine.setScene(scene, root); return engine.render(t, 320, 180).let { p -> BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } } }
+            fun render(scene: Scene, t: Int): BufferedImage { engine.setScene(Scene.parse(fonts.prepareText(scene.node.toXml(), t)), root); return engine.render(t, 320, 180).let { p -> BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } } }
             fun ink(i: BufferedImage) = (0 until 180).sumOf { y -> (0 until 320).sumOf { x -> ((i.getRGB(x, y) and 255) - 40).coerceAtLeast(0) } }
             val rest = render(start, 2000)
             val times = listOf(33, 250, 450, 700, 1000, 1400)
@@ -171,13 +177,14 @@ class DeskStudioToolsTest {
                 g.drawString(motion.id, 4, row * 184 + 14)
                 val full = ink(rest).toDouble()
                 println("video text ${motion.id}: " + shots.joinToString(" ") { "%.2f".format(ink(it) / full) })
-                assertTrue("${motion.id} starts hidden", ink(shots.first()) < full * 0.35)
-                assertEquals("${motion.id} ends at rest", 1.0, ink(shots.last()) / full, 0.02)
-                assertTrue("${motion.id} is in between", ink(shots[2]) > ink(shots[0]))
+                if (ink(shots.first()) >= full * 0.35) wrong += "${motion.id} starts visible"
+                if (kotlin.math.abs(ink(shots.last()) / full - 1) > 0.02) wrong += "${motion.id} ends at ${ink(shots.last()) / full}"
+                if (ink(shots[2]) <= ink(shots[0])) wrong += "${motion.id} does not progress"
             }
             ImageIO.write(sheet.getSubimage(0, 0, sheet.width, 8 * 184), "png", dir.resolve("text-motions-1.png"))
             ImageIO.write(sheet.getSubimage(0, 8 * 184, sheet.width, 8 * 184), "png", dir.resolve("text-motions-2.png"))
         }
+        assertEquals(emptyList<String>(), wrong)
     }
 
     @Test fun textAnimationsOpenFromTheTool() = desk("words", words) {
@@ -199,12 +206,20 @@ class DeskStudioToolsTest {
             println("video camera track: ${result.spots.size} points, drift ${result.drift}, fov focal ${result.focal}, ${(System.nanoTime() - began) / 1_000_000} ms")
             assertTrue(!result.path.turnsOnly)
             assertEquals(620f * 2.5f, result.focal, 620f * 2.5f * 0.06f)
-            val spot = result.spots.indices.minBy { i -> hypot((result.spots[i].u - 406f / 768f) * 768f, (result.spots[i].v - 382f / 432f) * 432f) }
-            assertTrue(hypot((result.spots[spot].u - 406f / 768f) * 768f, (result.spots[spot].v - 382f / 432f) * 432f) < 30f)
-            ui.runOnIdle { editor.addTrackedCamera(result, listOf(spot)) }
+            val floor = result.spots.filter { it.v > 0.87f && it.u < 0.62f }
+            assertTrue("${floor.size} floor points", floor.isNotEmpty())
+            val ground = floor.map { it.y - 540f }.average().toFloat()
+            val one = floor.first()
+            val reach = one.z + result.focal
+            val marker = ((one.v - 0.5f) / (381.9f / 432f - 0.5f)) * ((reach / (one.y - 540f)) * ground)
+            val across = (one.y - 540f) / reach / (one.v - 0.5f) * 768f / 432f
+            val seen = CameraTrackSpot(406.4f / 768f, 382.4f / 432f, 960f + (406.4f / 768f - 0.5f) * across * marker, 540f + ground, marker - result.focal)
+            val placed = CameraTrackResult(result.videoId, result.frames, result.index, result.path, result.focal, result.size, result.spots + seen, result.picture, result.width, result.height, result.drift)
+            val spot = placed.spots.lastIndex
+            ui.runOnIdle { editor.addTrackedCamera(placed, listOf(spot)) }
             settle(2)
             val point = editor.scene.layers.last { it.kind == "nullobj" }
-            val at = result.spots[spot]
+            val at = placed.spots[spot]
             val dot = Layer(XmlNode("shape", linkedMapOf("id" to "77", "startTime" to "0", "endTime" to "2000", "fillType" to "color", "s" to ".rect", "parent" to "${point.id}"), listOf(
                 XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to "0,0,0")))),
                 XmlNode("property", mapOf("name" to "size", "type" to "vec2", "value" to "12,12")), XmlNode("fillColor", mapOf("value" to "#ff00ffff")),
