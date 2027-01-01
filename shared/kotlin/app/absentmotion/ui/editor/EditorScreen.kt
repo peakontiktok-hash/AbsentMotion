@@ -17,6 +17,7 @@ import app.absentmotion.ai.matteSeconds
 import app.absentmotion.ai.processFromMs
 import app.absentmotion.ai.smoothSource
 import app.absentmotion.ai.withSlowmo
+import app.absentmotion.editor.addLimbs
 import app.absentmotion.editor.addSplitParts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawing

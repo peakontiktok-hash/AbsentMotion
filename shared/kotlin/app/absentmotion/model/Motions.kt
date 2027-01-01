@@ -92,6 +92,7 @@ private val Cinema = Easing("cubicBezier", listOf(0.12f, 0.85f, 0.25f, 1f))
 private fun letters(
     overlap: Float, x: Float = 0f, y: Float = 0f, fade: Boolean = true, scale: Float = 0f, stretch: Float = 0f, turn: Float = 0f, unit: Int = 0, random: Boolean = false, whole: Boolean = false,
 ) = Fx("absent.texttransform", mapOf("start" to (1f to 0f)), buildMap {
+    put("version", "1")
     put("unit", "$unit")
     put("overlap", number(overlap))
     put("smoothness", number(1f))

@@ -38,6 +38,7 @@ import app.absentmotion.editor.setEasing
 import app.absentmotion.editor.smoothPath
 import app.absentmotion.model.CurveIdea
 import app.absentmotion.model.CurveTip
+import app.absentmotion.model.EasingCatalog
 import app.absentmotion.model.Easing
 import app.absentmotion.model.Layer
 import app.absentmotion.model.PropRef

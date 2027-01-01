@@ -52,6 +52,9 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.hypot
+import app.absentmotion.editor.EditorPanel
+import app.absentmotion.model.XmlNode
+import app.absentmotion.Judge
 
 @OptIn(ExperimentalTestApi::class)
 class DeskStudioToolsTest {
@@ -125,7 +128,7 @@ class DeskStudioToolsTest {
         ui.runOnIdle { editor.selectedId = 7; editor.frame = 45 }
         settle(2)
         ui.runOnIdle {
-            editor.panel = app.absentmotion.editor.EditorPanel.MoveTransform
+            editor.panel = EditorPanel.MoveTransform
         }
         settle(3)
         ui.runOnIdle { editor.openEasing(editor.scene.layer(7)!!, PropRef.Location) }
@@ -196,9 +199,9 @@ class DeskStudioToolsTest {
             settle(2)
             val point = editor.scene.layers.last { it.kind == "nullobj" }
             val at = result.spots[spot]
-            val dot = Layer(app.absentmotion.model.XmlNode("shape", linkedMapOf("id" to "77", "startTime" to "0", "endTime" to "2000", "fillType" to "color", "s" to ".rect", "parent" to "${point.id}"), listOf(
-                app.absentmotion.model.XmlNode("transform", children = listOf(app.absentmotion.model.XmlNode("location", mapOf("value" to "0,0,0")))),
-                app.absentmotion.model.XmlNode("property", mapOf("name" to "size", "type" to "vec2", "value" to "12,12")), app.absentmotion.model.XmlNode("fillColor", mapOf("value" to "#ff00ffff")),
+            val dot = Layer(XmlNode("shape", linkedMapOf("id" to "77", "startTime" to "0", "endTime" to "2000", "fillType" to "color", "s" to ".rect", "parent" to "${point.id}"), listOf(
+                XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to "0,0,0")))),
+                XmlNode("property", mapOf("name" to "size", "type" to "vec2", "value" to "12,12")), XmlNode("fillColor", mapOf("value" to "#ff00ffff")),
             )))
             ui.runOnIdle { editor.edit { it.add(dot) } }
             settle(3)
@@ -207,7 +210,7 @@ class DeskStudioToolsTest {
             for (frame in listOf(1, 15, 30, 45, 58)) {
                 ui.runOnIdle { editor.frame = frame }
                 settle(3)
-                val picture = work { app.absentmotion.pc.engine.DesktopEngine(root.resolve("shared/assets"), root).use { engine -> engine.setScene(editor.scene, root); engine.render(frame * 1000 / 30 + 5, 1920, 1080) } }.let { p -> BufferedImage(p.width, p.height, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } }
+                val picture = work { DesktopEngine(root.resolve("shared/assets"), root).use { engine -> engine.setScene(editor.scene, root); engine.render(frame * 1000 / 30 + 5, 1920, 1080) } }.let { p -> BufferedImage(p.width, p.height, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } }
                 if (frame == 1 || frame == 58) ImageIO.write(picture, "png", dir.resolve("camera-track-$frame.png"))
                 val red = picture.middleOf { r, g, b -> r > 180 && g < 70 && b < 70 }
                 val cyan = picture.middleOf { r, g, b -> r < 70 && g > 200 && b > 200 }
@@ -228,12 +231,12 @@ class DeskStudioToolsTest {
         val g = image.createGraphics()
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
         val ink = Color(30, 25, 25)
-        fun limb(points: List<Pair<Int, Int>>, thick: Int, colour: Color) = for ((t, c) in listOf(thick + 10 to ink, thick to colour)) {
+        fun limb(points: List<Pair<Int, Int>>, thick: Int, colour: Color) { for ((t, c) in listOf(thick + 10 to ink, thick to colour)) {
             g.color = c
             g.stroke = BasicStroke(t * s.toFloat(), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
             points.zipWithNext { a, b -> g.drawLine(a.first * s, a.second * s, b.first * s, b.second * s) }
-        }
-        fun ball(x: Int, y: Int, rx: Int, ry: Int, colour: Color) = for ((d, c) in listOf(5 to ink, 0 to colour)) { g.color = c; g.fillOval((x - rx - d) * s, (y - ry - d) * s, 2 * (rx + d) * s, 2 * (ry + d) * s) }
+        } }
+        fun ball(x: Int, y: Int, rx: Int, ry: Int, colour: Color) { for ((d, c) in listOf(5 to ink, 0 to colour)) { g.color = c; g.fillOval((x - rx - d) * s, (y - ry - d) * s, 2 * (rx + d) * s, 2 * (ry + d) * s) } }
         val skin = Color(235, 190, 150)
         val shirt = Color(50, 90, 190)
         for (w in listOf(-1, 1)) { limb(listOf(300 + w * 38 to 470, 300 + w * 50 to 640, 300 + w * 55 to 790), 48, Color(50, 60, 90)); limb(listOf(300 + w * 55 to 818, 300 + w * 85 to 824), 32, Color(200, 40, 40)) }
@@ -295,7 +298,7 @@ class DeskStudioToolsTest {
         desk("clarity", """<scene width="640" height="360" fps="30" totalTime="2000" bgcolor="#ff000000"/>""") {
             val context = android.content.Desk.context
             val small = File("build/clarity-in.mp4").absoluteFile
-            check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", clip.path, "-t", "0.5", "-vf", "scale=256:144,noise=alls=14:allf=t", "-c:v", "libx264", "-crf", "30", "-pix_fmt", "yuv420p", small.path).start().waitFor() == 0)
+            check(ProcessBuilder(Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", clip.path, "-t", "0.5", "-vf", "scale=256:144,noise=alls=14:allf=t", "-c:v", "libx264", "-crf", "30", "-pix_fmt", "yuv420p", small.path).start().waitFor() == 0)
             val uri = small.toURI().toString()
             val scene = Scene.parse("""<scene width="640" height="360" fps="30" totalTime="500" bgcolor="#ff000000"><media uri="$uri" width="256" height="144" fps="30" duration="500000" type="video/mp4"/><shape id="1" startTime="0" endTime="500" fillType="media" fillVideo="$uri" outTime="500" s=".rect"><transform><location value="320,180,0"/></transform><property name="size" type="vec2" value="320,180"/></shape></scene>""")
             val layer = scene.layer(1)!!
@@ -304,7 +307,7 @@ class DeskStudioToolsTest {
             fun run(tune: Clarity?): File = work { AiEnhance.run(context, layer, media, EnhanceOptions(EnhanceMode.Upscale2, tune = tune)) { _, _ -> }.file }
             val plain = run(null)
             val tuned = run(Clarity())
-            fun frames(file: File): List<ByteArray> = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-i", file.path, "-vf", "scale=512:288", "-f", "rawvideo", "-pix_fmt", "gray", "-").redirectError(ProcessBuilder.Redirect.DISCARD).start().inputStream.readBytes().let { all -> (0 until all.size / (512 * 288)).map { all.copyOfRange(it * 512 * 288, (it + 1) * 512 * 288) } }
+            fun frames(file: File): List<ByteArray> = ProcessBuilder(Judge.ffmpeg, "-nostdin", "-v", "error", "-i", file.path, "-vf", "scale=512:288", "-f", "rawvideo", "-pix_fmt", "gray", "-").redirectError(ProcessBuilder.Redirect.DISCARD).start().inputStream.readBytes().let { all -> (0 until all.size / (512 * 288)).map { all.copyOfRange(it * 512 * 288, (it + 1) * 512 * 288) } }
             val truth = frames(clip)
             fun score(file: File): Pair<Double, Double> {
                 val seen = frames(file)

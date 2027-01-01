@@ -108,7 +108,7 @@ class StudioToolsTest {
         val pieces = cutLimbs(argb, w, h, pose, Limb.entries.toSet())
         assertEquals(Limb.entries.toSet(), pieces.map { it.limb }.toSet())
         fun piece(limb: Limb) = pieces.first { it.limb == limb }.pixels
-        assertTrue(piece(Limb.ForearmL)[76 * w + 40] != 0 && piece(Limb.UpperArmL)[76 * w + 40] == 0)
+        assertTrue(piece(Limb.ForearmL)[76 * w + 36] != 0 && piece(Limb.UpperArmL)[76 * w + 36] == 0)
         assertTrue(piece(Limb.ShinR)[250 * w + 115] != 0 && piece(Limb.ThighR)[250 * w + 115] == 0)
         assertTrue(piece(Limb.Torso)[110 * w + 100] != 0 && piece(Limb.Head)[30 * w + 100] != 0)
         for (p in argb.indices) assertEquals("pixel $p", argb[p] != 0, pieces.any { it.pixels[p] != 0 })
@@ -181,6 +181,7 @@ class StudioToolsTest {
                 val done = scene.withAnimation(1, slot, motion.id, 1200)
                 val made = done.layer(1)!!.node.children.filter { it.name == "effect" }
                 assertEquals(motion.fx.map { it.id }, made.map { it["id"] })
+                for (effect in made) if (effect["id"] == "absent.texttransform") assertEquals("1", effect.children.first { it["name"] == "version" }["value"])
                 assertTrue(made.all { effect -> effect.children.any { it.keyframes.size == 2 } })
                 assertEquals(scene.node, done.withAnimation(1, slot, null, 0).node)
             }

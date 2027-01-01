@@ -45,6 +45,7 @@ import app.absentmotion.model.withEffectProperty
 import app.absentmotion.model.keyframes
 import app.absentmotion.model.stretchAt
 import app.absentmotion.model.glided
+import app.absentmotion.model.withKeyframes
 import app.absentmotion.model.ShapeDef
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.formatColor

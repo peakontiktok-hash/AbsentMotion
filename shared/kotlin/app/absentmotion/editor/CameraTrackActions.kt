@@ -13,6 +13,7 @@ import app.absentmotion.media.trackFactor
 import app.absentmotion.model.CameraFov
 import app.absentmotion.model.Keyframe
 import app.absentmotion.model.Layer
+import app.absentmotion.model.Pt
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.formatFloats
