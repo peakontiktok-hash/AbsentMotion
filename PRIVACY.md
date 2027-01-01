@@ -36,7 +36,7 @@ The app asks for the internet permission for these things only:
   instead. Speech recognition itself runs on the device.
 - **AI Enhance, AI Smooth, Reduce Noise, Split Voice and Music, Split into layers and Depth Map.** The first time you use one of them, the app tells you the size of the model it needs (about 1 to
   50 MB) and downloads it from GitHub (`github.com` and `raw.githubusercontent.com`). The AI work itself runs on the device.
-- **Background removal.** The first time you remove a background, the app tells you the size of the model (about 17 MB for Standard, about 62 MB for AI background removal 2.0) and downloads it once from GitHub. The cut-out itself runs on the device.
+- **Background removal.** The first time you remove a background, the app tells you the size of the model (about 17 MB for Standard, about 62 MB for AI background removal 2.0, about 88 MB for Anime and drawings) and downloads it once from GitHub. The cut-out itself runs on the device.
 - **Remove Object.** The first time you use it, the app tells you the size of the model it needs (about 15 MB Light or 98 MB Strong) and
   downloads it from GitHub (`github.com`). Removing the object runs on the device.
 - **Custom tools.** A custom tool you add can only use the internet if it lists the addresses it connects to; the app shows them before you add the tool. If a tool brings its own AI model, the app shows the model's name, size, host and licence and asks you before it downloads it once from that host. The model runs on the device.

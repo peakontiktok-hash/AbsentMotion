@@ -179,6 +179,18 @@ class DeskStudioToolsTest {
         assertEquals(0, count(400, 640, red))
     }
 
+    @Test fun theTopazStyleToolShowsARealComparison() {
+        val picture = File("build/topaz-in.png").absoluteFile
+        ImageIO.write(BufferedImage(320, 240, BufferedImage.TYPE_INT_RGB), "png", picture)
+        val uri = picture.toURI().toString()
+        desk("topaz", """<scene width="640" height="480" fps="30" totalTime="2000" bgcolor="#ff000000"><media uri="$uri" width="320" height="240" type="image/png"/><shape id="1" startTime="0" endTime="2000" fillType="media" fillImage="$uri" mediaFillMode="fill" s=".rect"><transform><location value="320,240,0"/></transform><property name="size" type="vec2" value="320,240"/></shape></scene>""") {
+            ui.runOnIdle { editor.selectedId = 1; editor.openTool("clarity", null) }
+            settle(5)
+            ui.onNodeWithTag("before-after").assertExists()
+            shot("topaz-dialog")
+        }
+    }
+
     @Test fun overlaysShowAPreviewAndLandOnTheTimeline() = desk("overlays", moving) {
         val blank = ArrayList<String>()
         val sheet = BufferedImage(6 * 200, 5 * 130, BufferedImage.TYPE_INT_RGB)

@@ -26,7 +26,7 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 - Graph presets show the logo moving with each graph.
 - Character Split, a new tool. Put the dots on the joints of a character and get head, body, arms, hands, legs and feet as layers with their pivots on the joints, each attached to the next.
 - 3D Camera Track, a new tool. It finds how the camera moved in a video, adds that camera with keyframes and places null layers on the points you tap.
-- Text Animations: 26 letter, word and line animations and 12 in 3D, in Animation for text layers, and as a new tool. Each letter eases or springs by itself. They use Text Transform with new values: Flow, Bounce, Order, Rotation X and Y, Depth, Spread, Thickness, Hinge, Perspective, Blur, Mask and Text Size.
+- Text Animations: 25 letter, word and line animations and 12 in 3D, in Animation for text layers, and as a new tool. Each letter eases or springs by itself. They use Text Transform with new values: Flow, Bounce, Order, Rotation X and Y, Depth, Spread, Thickness, Hinge, Perspective, Blur, Mask and Text Size.
 - Text: select letters in the text field and pick a color to color only them.
 - 3D view: depth guides. Every layer has a line to the floor and a mark on it, the camera shows its view and its path, a small window shows what the camera sees, and a map shows the scene from above. Camera follows the real camera.
 - Camera stack, a new button for cameras. It splits a camera into parent nulls for its path and its turns, and can smooth the movement and add a gentle drift.

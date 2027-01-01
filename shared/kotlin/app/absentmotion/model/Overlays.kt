@@ -29,7 +29,8 @@ object Overlays {
             part("gradientmap", "color1" to BLACK, "color2" to "#ff7a1eff", "color3" to "#ffffb347"), part("blur", "strength" to 60))),
         Overlay("flare", R.string.overlay_flare, OverlayGroup.Light, "screen", BLACK, listOf(part("lensflare", "shine" to -0.55f, "points" to 8))),
         Overlay("rays", R.string.overlay_rays, OverlayGroup.Light, "screen", BLACK, listOf(
-            part("turbulence", "scale" to 1.2f, "octaves" to 3, "stretch" to "0.35,9", "evolution" to ("0" to "3"), "color2" to "#ffb9a98a"), part("blur", "strength" to 14), part("levels", "inBlack" to 0.42f, "inWhite" to 1))),
+            part("turbulence", "scale" to 0.8f, "octaves" to 3, "evolution" to ("0" to "3"), "color2" to "#ffffe2b0"), part("levels", "inBlack" to 0.55f, "inWhite" to 0.9f),
+            part("zoomstreaks", "center" to "0.15,-0.1", "zoom" to 0.7f, "r" to 2, "g" to 2, "b" to 2), part("blur", "strength" to 6))),
         Overlay("bokeh", R.string.overlay_bokeh, OverlayGroup.Light, "screen", BLACK, listOf(
             part("particles", "kind" to 3, "emitter" to 2, "rate" to 14, "lifetime" to 9, "speed" to 24, "gravity" to 0, "size" to 4.5f, "color" to "#ffffd9a0", "color2" to "#ffff9fd0", "tint" to 1), part("blur", "strength" to 9))),
         Overlay("grain", R.string.overlay_grain, OverlayGroup.Film, "overlay", GREY, listOf(part("filmgrain", "amount" to 0.55f, "grainSize" to 2.4f))),
@@ -44,7 +45,8 @@ object Overlays {
             part("gradientmap", "color1" to BLACK, "color2" to "#ffc22a05", "color3" to "#fffff0b0"), part("levels", "inBlack" to 0.34f, "inWhite" to 0.95f), part("blur", "strength" to 16))),
         Overlay("snow", R.string.overlay_snow, OverlayGroup.Weather, "screen", BLACK, listOf(part("particles", "kind" to 0, "emitter" to 1, "rate" to 90, "size" to 1.3f))),
         Overlay("rain", R.string.overlay_rain, OverlayGroup.Weather, "screen", BLACK, listOf(
-            part("turbulence", "scale" to 0.16f, "stretch" to "0.5,26", "octaves" to 2, "offset" to ("0,0" to "-900,26000"), "color2" to "#ffb8c8dc"), part("levels", "inBlack" to 0.6f, "inWhite" to 0.95f))),
+            part("particles", "kind" to 4, "emitter" to 2, "rate" to 260, "lifetime" to 1, "speed" to 1400, "direction" to 100, "spread" to 2, "gravity" to 900, "swirl" to 0, "drag" to 0, "size" to 1.3f, "color" to "#ffcfdcf0", "tint" to 1),
+            part("directionalblur", "blurLength" to 46, "angle" to 100, "spread" to 1), part("levels", "inBlack" to 0, "inWhite" to 0.14f))),
         Overlay("fog", R.string.overlay_fog, OverlayGroup.Weather, "screen", BLACK, listOf(
             part("clouds", "scale" to 2.6f, "contrast" to 1.4f, "color2" to "#ff9aa4b4", "offset" to ("0,0" to "700,40"), "parallax" to ("0,0" to "-300,90")), part("blur", "strength" to 24))),
         Overlay("petals", R.string.overlay_petals, OverlayGroup.Weather, "normal", CLEAR, listOf(
@@ -52,7 +54,7 @@ object Overlays {
         Overlay("embers", R.string.overlay_embers, OverlayGroup.Weather, "screen", BLACK, listOf(
             part("particles", "kind" to 1, "emitter" to 2, "rate" to 60, "gravity" to -160, "speed" to 90, "lifetime" to 4, "size" to 0.9f, "color" to "#ffffa23c", "color2" to "#ffff4a1a", "tint" to 1), part("deepglow"))),
         Overlay("focus-lines", R.string.overlay_focus_lines, OverlayGroup.Anime, "screen", BLACK, listOf(
-            part("radialrays", "width" to 0.12f, "angle" to ("0" to "360")), part("turbulence", "blend" to 1, "scale" to 0.5f, "evolution" to ("0" to "40")), part("levels", "inBlack" to 0.45f, "inWhite" to 0.6f))),
+            part("static", "amount" to 1, "grain" to 9), part("levels", "inBlack" to 0.72f, "inWhite" to 0.86f), part("zoomstreaks", "center" to "0.5,0.5", "zoom" to 0.45f, "r" to 1, "g" to 1, "b" to 1), part("levels", "inBlack" to 0.45f, "inWhite" to 0.9f))),
         Overlay("halftone", R.string.overlay_halftone, OverlayGroup.Anime, "overlay", GREY, listOf(
             part("turbulence", "scale" to 4, "octaves" to 2, "evolution" to ("0" to "3")), part("halftone"))),
         Overlay("bolt", R.string.overlay_bolt, OverlayGroup.Anime, "screen", BLACK, listOf(
@@ -69,7 +71,7 @@ object Overlays {
 
 private fun leak(id: String, @StringRes label: Int, low: String, mid: String, high: String, seed: Int) = Overlay(id, label, OverlayGroup.Light, "screen", BLACK, listOf(
     part("turbulence", "scale" to 6, "octaves" to 2, "seed" to seed, "stretch" to "0.55,2.2", "evolution" to ("0" to "2.2"), "offset" to ("0,0" to "${700 * if (seed % 2 == 0) -1 else 1},160")),
-    part("gradientmap", "color1" to low, "color2" to mid, "color3" to high), part("levels", "inBlack" to 0.3f, "inWhite" to 1), part("blur", "strength" to 70),
+    part("gradientmap", "color1" to low, "color2" to mid, "color3" to high), part("levels", "inBlack" to 0.14f, "inWhite" to 0.68f), part("blur", "strength" to 70),
 ))
 
 fun Overlay.layerNode(attrs: Map<String, String>, width: Int, height: Int, effect: (String) -> XmlNode?): XmlNode = XmlNode(

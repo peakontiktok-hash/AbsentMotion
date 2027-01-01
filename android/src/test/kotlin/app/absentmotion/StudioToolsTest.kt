@@ -204,7 +204,7 @@ class StudioToolsTest {
 
     @Test fun textAnimationsAreEditableEffects() {
         val scene = Scene.parse("""<scene width="1080" height="1080" fps="30" totalTime="3000"><text id="1" startTime="0" endTime="3000" size="90"><content>Hello you</content><transform><location value="540,540,0"/></transform></text></scene>""")
-        assertEquals(38, TextMotions.All.size)
+        assertEquals(37, TextMotions.All.size)
         assertEquals(TextMotions.All.size, TextMotions.All.map { it.id }.toSet().size)
         assertTrue(TextMotions.All.none { it.id in Animations.InOut.map { m -> m.id } })
         for (motion in TextMotions.All) {

@@ -148,7 +148,6 @@ object TextMotions {
         text("wave", R.string.motion_wave, flow(5f, y = 70f, bounce = 0.85f)),
         text("whip", R.string.text_motion_whip, flow(9f, x = 320f, blur = 22f)),
         text("gather", R.string.text_motion_gather, flow(9f, y = -60f, gather = 1.3f, turn = 75f, blur = 8f, random = true)),
-        text("pieces", R.string.text_motion_pieces, flow(10f, y = 60f, scale = -1f, unit = 3, turn = 50f, bounce = 0.3f, random = true)),
         text("back", R.string.text_motion_back, flow(9f, y = 125f, mask = true, order = 1)),
         text("word-slide", R.string.text_motion_word_slide, flow(3f, x = 110f, unit = 1, blur = 14f, scale = -0.15f)),
     )

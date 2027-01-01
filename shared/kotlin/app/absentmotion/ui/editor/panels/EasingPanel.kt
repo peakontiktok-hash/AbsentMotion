@@ -449,7 +449,7 @@ private fun Presets(state: EditorState, easing: Easing, family: Int, modifier: M
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
                     val ride = (maxHeight * 0.3f).coerceIn(8.dp, 15.dp)
                     val thumb = minOf(68.px, maxHeight - ride - 5.dp)
-                    Column(Modifier.fillMaxSize().padding(vertical = 1.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxSize().padding(vertical = 1.dp), Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                         CurveThumb(icon, if (lit) Am.Accent else Am.OnDark, Modifier.size(thumb))
                         GraphRide(preset.easing, clock, Modifier.testTag("graph-ride").fillMaxWidth().padding(horizontal = 2.dp).height(ride))
                     }
