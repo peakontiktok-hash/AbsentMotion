@@ -73,7 +73,7 @@ jobs:
           $env:ANDROID_HOME = "$env:RUNNER_TEMP\amw\android-sdk"
           Remove-Item Env:ANDROID_SDK_ROOT -ErrorAction SilentlyContinue
           cd pc
-          ./gradlew.bat --no-daemon test --tests '*DeskRigidPuppetTest*' --tests '*DeskNewToolsTest*' --tests '*CameraRoundTest*' --tests '*DeskModelPanelsTest*' --tests '*DeskPuppetGroupTest*' --tests '*ToolDragTest*' --tests '*DeskEffectControlsTest*' --tests '*DeskBonesTest*' --tests '*ToolsAddMoreTest*' --tests '*ToolsDeskUiTest*' --tests '*DeskRecordTest.aRecording*'
+          ./gradlew.bat --no-daemon test --tests '*DeskRigidPuppetTest*' --tests '*DeskNewToolsTest*' --tests '*DeskStudioToolsTest*' --tests '*MotionSheetTest*' --tests '*CameraRoundTest*' --tests '*DeskModelPanelsTest*' --tests '*DeskPuppetGroupTest*' --tests '*ToolDragTest*' --tests '*DeskEffectControlsTest*' --tests '*DeskBonesTest*' --tests '*ToolsAddMoreTest*' --tests '*ToolsDeskUiTest*' --tests '*DeskRecordTest.aRecording*'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Show the failed tests and small pictures
         if: ${{ !cancelled() }}

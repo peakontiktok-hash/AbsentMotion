@@ -160,7 +160,7 @@ internal suspend fun saveLimbs(context: android.content.Context, picture: LimbPi
             }
         }
         progress(0.5f)
-        val side = listOf(context.getString(R.string.limb_left), context.getString(R.string.limb_right))
+        val side = listOf(context.getString(R.string.sprite_trigger_left), context.getString(R.string.sprite_trigger_right))
         pieces.mapIndexed { i, piece ->
             val name = context.getString(limbName(piece.limb)) + when (piece.limb.name.last()) { 'L' -> " " + side[0]; 'R' -> " " + side[1]; else -> "" }
             val file = File(folder, "limb-$i.png")
@@ -221,7 +221,7 @@ internal fun LimbScreen(start: SplitSource?, onAdd: suspend (SplitSource, List<L
         Column(Modifier.fillMaxWidth().background(Am.Card).padding(16.dp)) {
             if (busy >= 0f) LinearProgressIndicator(progress = { busy.coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(4.dp)), color = Am.Accent, trackColor = Am.Navy.copy(alpha = 0.12f))
             failed?.let { Text(it, Modifier.padding(bottom = 10.dp), color = Am.Accent, fontSize = 14.sp, maxLines = 3) }
-            BigButton(stringResource(R.string.limb_cut), Modifier.fillMaxWidth().testTag("limb-cut"), enabled = now != null && busy < 0f) {
+            BigButton(stringResource(R.string.start), Modifier.fillMaxWidth().testTag("limb-cut"), enabled = now != null && busy < 0f) {
                 val from = source ?: return@BigButton
                 val made = picture ?: return@BigButton
                 work {
@@ -242,7 +242,7 @@ internal fun LimbScreen(start: SplitSource?, onAdd: suspend (SplitSource, List<L
         Spacer(Modifier.height(8.dp))
         if (start == null && now == null) PickCard(picked, unreadable, busy < 0f, R.string.split_pick) { picker.launch() }
         if (now != null) {
-            Chips(listOf(stringResource(R.string.limb_all), stringResource(R.string.limb_no_tips)), if (tips) 0 else 1, busy < 0f) { tips = it == 0 }
+            Chips(listOf(stringResource(R.string.split_show_all), stringResource(R.string.limb_no_tips)), if (tips) 0 else 1, busy < 0f) { tips = it == 0 }
             Spacer(Modifier.height(8.dp))
             JointEditor(now, pose, limbParts(tips), busy < 0f) { pose = it }
         }

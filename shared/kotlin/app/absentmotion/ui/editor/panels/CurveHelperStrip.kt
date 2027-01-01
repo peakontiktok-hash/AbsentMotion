@@ -64,7 +64,7 @@ internal fun ideaName(idea: CurveIdea): Int = when (idea) {
 
 private val Companions = listOf(
     PropRef.Location to R.string.a11y_tab_move, PropRef.Rotation to R.string.a11y_tab_rotate, PropRef.Scale to R.string.panel_size,
-    PropRef.Tilt to R.string.a11y_tab_tilt, PropRef.Opacity to R.string.blending_opacity,
+    PropRef.Tilt to R.string.a11y_tab_tilt, PropRef.Opacity to R.string.edit_panel_opacity_blend,
 )
 
 private fun Layer.companions(besides: PropRef): List<Pair<Int, Easing>> = Companions.filter { it.first != besides }.mapNotNull { (ref, name) ->
@@ -124,6 +124,6 @@ private fun TipCard(tip: CurveTip, lit: Boolean, onClick: () -> Unit) {
     ) {
         Box(Modifier.size(34.dp, 30.dp), Alignment.Center) { CurveThumb(tip.easing, if (lit || tip.best) Am.Accent else Am.OnDark) }
         Text(name, Modifier.fillMaxWidth().height(25.dp), color = if (lit) Am.Accent else Am.OnDark, fontSize = 10.sp, lineHeight = 12.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(if (tip.best) stringResource(R.string.curve_best) else "", Modifier.height(12.dp), color = Am.Accent, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1)
+        Text(if (tip.best) stringResource(R.string.desk_recommended) else "", Modifier.height(12.dp), color = Am.Accent, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1)
     }
 }

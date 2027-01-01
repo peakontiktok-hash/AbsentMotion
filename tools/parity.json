@@ -466,6 +466,72 @@
       "note": "The same layer as the adjustment block, for the whole length"
     },
     {
+      "id": "space.walk",
+      "name": "3D view: Walk, look around and move with W A S D Q E or an on-screen stick",
+      "where": "SpaceWalk.kt, PreviewView.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "missing",
+      "note": "No Swift controls yet"
+    },
+    {
+      "id": "ai.clarity",
+      "name": "Clarity in Enhance: noise, compression, sharpness, halos, original detail and steady video, by hand or measured",
+      "where": "Clarity.kt, AiEnhance.kt, ClarityControls.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "missing",
+      "note": "No Swift controls yet"
+    },
+    {
+      "id": "easing.helper",
+      "name": "Graph helper: curves that continue the speed of the neighbouring keyframes, match another property or hit the playhead",
+      "where": "CurveHelper.kt, CurveHelperStrip.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "missing",
+      "note": "No Swift controls yet"
+    },
+    {
+      "id": "tool.character_split",
+      "name": "Character Split: cut a character at its joints into parented layers",
+      "where": "LimbCut.kt, LimbActions.kt, LimbScreen.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "missing",
+      "note": "No Swift screen yet"
+    },
+    {
+      "id": "tool.camera_track",
+      "name": "3D Camera Track: solve the camera of a video and add it with track points",
+      "where": "CameraSolve.kt, CameraTrackActions.kt, CameraTrackScreen.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "missing",
+      "note": "No Swift screen yet"
+    },
+    {
+      "id": "tool.text_motions",
+      "name": "Text Animations: letter, word and line presets in Animation",
+      "where": "Motions.kt, MotionSheets.kt, MotionPreviews.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "missing",
+      "note": "No Swift tab yet"
+    },
+    {
       "id": "tool.model_layer",
       "name": "3D model layer options",
       "where": "panels/ModelPanel.kt",

@@ -343,7 +343,7 @@ internal fun EditorState.openTool(id: String, importLink: (() -> Unit)?) {
         "camera3d" -> addCamera3d()
         "clarity" -> selected?.takeIf { it.mediaFill != null }?.let { clarityAsk = it.id; addOpen = false } ?: hint(R.string.clarity_need_layer)
         "textmotion" -> if (selected?.kind == "text") { addOpen = false; textMotions = true } else hint(R.string.text_motion_need)
-        "track" -> if (selected?.canTrack == true) { addOpen = false; startTracking() } else hint(R.string.track_need_video)
+        "track" -> if (selected?.canTrack == true) { addOpen = false; startTracking() } else hint(R.string.ai_select_video_layer)
         "adjustment" -> addAdjustmentLayer()
         "importer" -> importLink?.invoke()
         "send" -> { commitTyping(); endGesture(); toolOpen = 7 }

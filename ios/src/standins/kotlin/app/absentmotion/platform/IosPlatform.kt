@@ -139,6 +139,7 @@ fun exportGpuPaused(): Boolean = app.absentmotion.ios.IosHost.native?.exportGpuP
 const val platformSdk: Int = Int.MAX_VALUE
 
 object PlatformFeatures {
+    val studioTools: Boolean get() = false
     const val stillLayers = false
     const val proxies = true
     const val autoProxies = false

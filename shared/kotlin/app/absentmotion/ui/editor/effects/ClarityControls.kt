@@ -21,7 +21,7 @@ import app.absentmotion.ai.Clarity
 import app.absentmotion.ui.editor.panels.ThinSlider
 import kotlin.math.roundToInt
 
-internal val ClarityNames = listOf(R.string.audio_choice_off, R.string.clarity_auto, R.string.clarity_manual)
+internal val ClarityNames = listOf(R.string.audio_choice_off, R.string.settings_preview_auto, R.string.clarity_manual)
 
 internal fun clarityPicked(index: Int, now: Clarity?): Clarity? = when (index) {
     0 -> null
@@ -34,14 +34,14 @@ internal fun clarityIndex(now: Clarity?): Int = if (now == null) 0 else if (now.
 @Composable
 internal fun ClarityRows(now: Clarity?, image: Boolean, text: Color, dim: Color, enabled: Boolean = true, onChange: (Clarity) -> Unit) {
     Column(Modifier.fillMaxWidth().testTag("clarity-rows")) {
-        Text(stringResource(if (now == null) R.string.clarity_off_hint else if (now.auto) R.string.clarity_auto_hint else R.string.clarity_manual_hint), Modifier.padding(top = 4.dp, bottom = 4.dp), color = dim, fontSize = 12.sp, lineHeight = 16.sp)
+        if (now != null) Text(stringResource(if (now.auto) R.string.clarity_auto_hint else R.string.clarity_manual_hint), Modifier.padding(top = 4.dp, bottom = 4.dp), color = dim, fontSize = 12.sp, lineHeight = 16.sp)
         if (now == null || now.auto) return@Column
         ClaritySlider(R.string.clarity_noise, now.noise, text, enabled) { onChange(now.copy(noise = it)) }
         ClaritySlider(R.string.clarity_compression, now.compression, text, enabled) { onChange(now.copy(compression = it)) }
         ClaritySlider(R.string.ai_enhance_sharpen, now.sharpen, text, enabled) { onChange(now.copy(sharpen = it)) }
         ClaritySlider(R.string.clarity_halo, now.halo, text, enabled) { onChange(now.copy(halo = it)) }
-        ClaritySlider(R.string.clarity_original, now.original, text, enabled) { onChange(now.copy(original = it)) }
-        if (!image) ClaritySlider(R.string.clarity_steady, now.steady, text, enabled) { onChange(now.copy(steady = it)) }
+        ClaritySlider(R.string.compress_original, now.original, text, enabled) { onChange(now.copy(original = it)) }
+        if (!image) ClaritySlider(R.string.reframe_steady, now.steady, text, enabled) { onChange(now.copy(steady = it)) }
     }
 }
 

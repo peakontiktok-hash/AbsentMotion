@@ -1,0 +1,358 @@
+package app.absentmotion.pc
+
+import android.net.Uri
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.test.*
+import app.absentmotion.R
+import app.absentmotion.ai.AiEnhance
+import app.absentmotion.ai.AiModel
+import app.absentmotion.ai.BestCutout
+import app.absentmotion.ai.Clarity
+import app.absentmotion.ai.EnhanceMode
+import app.absentmotion.ai.EnhanceOptions
+import app.absentmotion.ai.Joint
+import app.absentmotion.ai.Limb
+import app.absentmotion.desk.DeskApp
+import app.absentmotion.desk.DeskAppState
+import app.absentmotion.desk.Strings
+import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.addLimbs
+import app.absentmotion.editor.addTrackedCamera
+import app.absentmotion.editor.easing
+import app.absentmotion.editor.openEasing
+import app.absentmotion.editor.trackCamera
+import app.absentmotion.model.Layer
+import app.absentmotion.model.PropRef
+import app.absentmotion.model.Scene
+import app.absentmotion.model.TextMotions
+import app.absentmotion.model.joins
+import app.absentmotion.model.keyframes
+import app.absentmotion.model.withAnimation
+import app.absentmotion.model.MotionSlot
+import app.absentmotion.pc.engine.DesktopEngine
+import app.absentmotion.ui.editor.SpaceWalk
+import app.absentmotion.ui.editor.openTool
+import app.absentmotion.ui.home.SplitSource
+import app.absentmotion.ui.home.limbParts
+import app.absentmotion.ui.home.readLimbPicture
+import app.absentmotion.ui.home.saveLimbs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.awt.BasicStroke
+import java.awt.Color
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
+import kotlin.math.hypot
+
+@OptIn(ExperimentalTestApi::class)
+class DeskStudioToolsTest {
+    private val root = File(System.getProperty("am.repo") ?: "..").canonicalFile
+    private val dir = File("build/ui-shots/puppet").also { it.mkdirs() }
+    private val clip = File("src/test/resources/camera-track.mp4").absoluteFile
+
+    private class Desk(val ui: SkikoComposeUiTest, val app: DeskAppState, val editor: EditorState, val dir: File) {
+        fun settle(times: Int = 4) = with(ui) { repeat(times) { mainClock.advanceTimeBy(300); Thread.sleep(120); waitForIdle() } }
+        fun shot(name: String) = with(ui) { ImageIO.write(onAllNodes(isRoot()).fetchSemanticsNodes().indices.last().let { onAllNodes(isRoot())[it] }.captureToImage().toAwtImage(), "png", dir.resolve("$name.png")) }
+        fun <T> work(block: suspend () -> T): T {
+            var result: Result<T>? = null
+            CoroutineScope(Dispatchers.Default).launch { result = runCatching { block() } }
+            ui.waitUntil(timeoutMillis = 400_000) { ui.waitForIdle(); Thread.sleep(50); result != null }
+            return result!!.getOrThrow()
+        }
+    }
+
+    private fun desk(name: String, xml: String, test: Desk.() -> Unit) {
+        System.setProperty("am.data", File("build/studio-tools-$name").also { it.deleteRecursively(); it.mkdirs() }.absolutePath)
+        runSkikoComposeUiTest(size = Size(1280f, 800f)) {
+            val app = DeskAppState()
+            setContent { DeskApp(app) }
+            val id = app.store.create(Scene.parse(xml))
+            runBlocking { app.openNow(id) }
+            waitUntil(timeoutMillis = 30_000) { app.engine.effects.value.definitions.isNotEmpty() }
+            Desk(this, app, app.editor!!, dir).test()
+            runBlocking { app.closeEditor() }
+            app.engine.close()
+        }
+    }
+
+    private fun BufferedImage.middleOf(pick: (Int, Int, Int) -> Boolean): Pair<Float, Float>? {
+        var sx = 0L
+        var sy = 0L
+        var n = 0
+        for (y in 0 until height) for (x in 0 until width) getRGB(x, y).let { c -> if (pick(c shr 16 and 255, c shr 8 and 255, c and 255)) { sx += x; sy += y; n++ } }
+        return if (n < 12) null else sx / n.toFloat() to sy / n.toFloat()
+    }
+
+    private val moving = """<scene width="600" height="600" fps="30" totalTime="3000" bgcolor="#ff202020"><shape id="7" startTime="0" endTime="3000" fillType="color" s=".rect"><transform>
+        <location><kf t="0.000000" v="100,300,0"/><kf t="0.300000" v="200,300,0" e="cubicBezier 0.7 0.0 0.84 0.0"/><kf t="0.700000" v="420,300,0"/><kf t="1.000000" v="420,120,0" e="cubicBezier 0.16 1.0 0.3 1.0"/></location>
+        <scale><kf t="0.300000" v="1,1"/><kf t="0.700000" v="1.6,1.6" e="cubicBezier 0.2 0.1 0.3 1.0"/></scale></transform>
+        <property name="size" type="vec2" value="40,40"/><fillColor value="#ff30c0ff"/></shape></scene>"""
+
+    @Test fun walkingMovesTheEyeWithKeysAndTheStick() = desk("walk", moving) {
+        ui.onNodeWithTag("space-switch").performClick()
+        settle()
+        ui.onAllNodesWithContentDescription(Strings.get(R.string.walk_mode)).onFirst().performClick()
+        settle(2)
+        assertTrue(SpaceWalk.on)
+        shot("walk-mode")
+        val from = editor.spaceView!!
+        ui.onNodeWithTag("walk-up").performMouseInput { moveTo(center); press() }
+        repeat(20) { ui.mainClock.advanceTimeByFrame() }
+        ui.onNodeWithTag("walk-up").performMouseInput { release() }
+        settle(1)
+        val up = editor.spaceView!!
+        assertTrue("${from.panY} to ${up.panY}", up.panY < from.panY - 5f && up.yaw == from.yaw && up.distance == from.distance)
+        ui.onNodeWithTag("walk-pad").performMouseInput { moveTo(centerRight - androidx.compose.ui.geometry.Offset(4f, 0f)); press() }
+        repeat(20) { ui.mainClock.advanceTimeByFrame() }
+        ui.onNodeWithTag("walk-pad").performMouseInput { release() }
+        settle(1)
+        assertTrue(hypot(editor.spaceView!!.panX - up.panX, editor.spaceView!!.panZ - up.panZ) > 5f)
+        val still = editor.spaceView!!
+        settle(2)
+        assertEquals(still, editor.spaceView)
+    }
+
+    @Test fun theGraphHelperSuggestsAndApplies() = desk("graph", moving) {
+        ui.runOnIdle { editor.selectedId = 7; editor.frame = 45 }
+        settle(2)
+        ui.runOnIdle {
+            editor.panel = app.absentmotion.editor.EditorPanel.MoveTransform
+        }
+        settle(3)
+        ui.runOnIdle { editor.openEasing(editor.scene.layer(7)!!, PropRef.Location) }
+        settle(3)
+        fun keys() = editor.scene.layer(7)!!.keyframes(PropRef.Location)
+        assertTrue(!keys().joins(2).startsSmooth)
+        ui.onNodeWithTag("curve-helper").performClick()
+        settle(2)
+        shot("graph-helper")
+        ui.onNodeWithTag("curve-tip-Through").performClick()
+        settle(2)
+        keys().joins(2).let { assertTrue("${it.start} ${it.end}", it.startsSmooth && it.endsSmooth) }
+        shot("graph-helper-flow")
+        ui.onNodeWithTag("curve-smooth-all").performClick()
+        settle(2)
+        for (i in 1..3) assertTrue(keys().joins(i).let { it.startsSmooth && it.endsSmooth })
+    }
+
+    private val words = """<scene width="640" height="360" fps="30" totalTime="3000" bgcolor="#ff101828"><text id="1" startTime="0" endTime="3000" fillType="color" size="58" wrapWidth="600" align="center"><transform><location value="320,180,0"/></transform><fillColor value="#ffffffff"/><content>Smooth motion</content></text></scene>"""
+
+    @Test fun everyTextAnimationRevealsTheText() {
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            val start = Scene.parse(words)
+            fun render(scene: Scene, t: Int): BufferedImage { engine.setScene(scene, root); return engine.render(t, 320, 180).let { p -> BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } } }
+            fun ink(i: BufferedImage) = (0 until 180).sumOf { y -> (0 until 320).sumOf { x -> ((i.getRGB(x, y) and 255) - 40).coerceAtLeast(0) } }
+            val rest = render(start, 2000)
+            val times = listOf(33, 250, 450, 700, 1000, 1400)
+            val sheet = BufferedImage(times.size * 322, TextMotions.All.size * 184, BufferedImage.TYPE_INT_RGB)
+            val g = sheet.createGraphics()
+            TextMotions.All.forEachIndexed { row, motion ->
+                val shots = times.map { render(start.withAnimation(1, MotionSlot.In, motion.id, 1200), it) }
+                shots.forEachIndexed { x, shot -> g.drawImage(shot, x * 322, row * 184, null) }
+                g.color = Color.YELLOW
+                g.drawString(motion.id, 4, row * 184 + 14)
+                val full = ink(rest).toDouble()
+                println("video text ${motion.id}: " + shots.joinToString(" ") { "%.2f".format(ink(it) / full) })
+                assertTrue("${motion.id} starts hidden", ink(shots.first()) < full * 0.35)
+                assertEquals("${motion.id} ends at rest", 1.0, ink(shots.last()) / full, 0.02)
+                assertTrue("${motion.id} is in between", ink(shots[2]) > ink(shots[0]))
+            }
+            ImageIO.write(sheet.getSubimage(0, 0, sheet.width, 8 * 184), "png", dir.resolve("text-motions-1.png"))
+            ImageIO.write(sheet.getSubimage(0, 8 * 184, sheet.width, 8 * 184), "png", dir.resolve("text-motions-2.png"))
+        }
+    }
+
+    @Test fun textAnimationsOpenFromTheTool() = desk("words", words) {
+        ui.runOnIdle { editor.selectedId = 1; editor.openTool("textmotion", null) }
+        settle(4)
+        shot("text-motions-tab")
+        ui.onNodeWithText(Strings.get(R.string.text_motion_unfold)).performClick()
+        settle(2)
+        assertTrue(editor.scene.layer(1)!!.node["genIn"]!!.contains("text-unfold"))
+    }
+
+    @Test fun aTrackedObjectStaysOnTheMarker() {
+        val uri = clip.toURI().toString()
+        val xml = """<scene width="1920" height="1080" fps="30" totalTime="2000" bgcolor="#ff000000"><media uri="$uri" width="768" height="432" fps="30" duration="2000000" type="video/mp4"/><shape id="1" label="Clip" startTime="0" endTime="2000" fillType="media" fillVideo="$uri" outTime="2000" mediaFillMode="fill" s=".rect"><transform><location value="960,540,0"/></transform><property name="size" type="vec2" value="960,540"/></shape></scene>"""
+        desk("camera-track", xml) {
+            settle(2)
+            val began = System.nanoTime()
+            val result = work { trackCamera(android.content.Desk.context, editor.scene, editor.scene.layer(1)!!) {} }
+            println("video camera track: ${result.spots.size} points, drift ${result.drift}, fov focal ${result.focal}, ${(System.nanoTime() - began) / 1_000_000} ms")
+            assertTrue(!result.path.turnsOnly)
+            assertEquals(620f * 2.5f, result.focal, 620f * 2.5f * 0.06f)
+            val spot = result.spots.indices.minBy { i -> hypot((result.spots[i].u - 406f / 768f) * 768f, (result.spots[i].v - 382f / 432f) * 432f) }
+            assertTrue(hypot((result.spots[spot].u - 406f / 768f) * 768f, (result.spots[spot].v - 382f / 432f) * 432f) < 30f)
+            ui.runOnIdle { editor.addTrackedCamera(result, listOf(spot)) }
+            settle(2)
+            val point = editor.scene.layers.last { it.kind == "nullobj" }
+            val at = result.spots[spot]
+            val dot = Layer(app.absentmotion.model.XmlNode("shape", linkedMapOf("id" to "77", "startTime" to "0", "endTime" to "2000", "fillType" to "color", "s" to ".rect", "parent" to "${point.id}"), listOf(
+                app.absentmotion.model.XmlNode("transform", children = listOf(app.absentmotion.model.XmlNode("location", mapOf("value" to "0,0,0")))),
+                app.absentmotion.model.XmlNode("property", mapOf("name" to "size", "type" to "vec2", "value" to "12,12")), app.absentmotion.model.XmlNode("fillColor", mapOf("value" to "#ff00ffff")),
+            )))
+            ui.runOnIdle { editor.edit { it.add(dot) } }
+            settle(3)
+            println("video spot ${at.x} ${at.y} ${at.z}, cameras ${editor.scene.layers.count { it.kind == "camera" }}")
+            val gaps = ArrayList<Pair<Float, Float>>()
+            for (frame in listOf(1, 15, 30, 45, 58)) {
+                ui.runOnIdle { editor.frame = frame }
+                settle(3)
+                val picture = work { app.absentmotion.pc.engine.DesktopEngine(root.resolve("shared/assets"), root).use { engine -> engine.setScene(editor.scene, root); engine.render(frame * 1000 / 30 + 5, 1920, 1080) } }.let { p -> BufferedImage(p.width, p.height, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } }
+                if (frame == 1 || frame == 58) ImageIO.write(picture, "png", dir.resolve("camera-track-$frame.png"))
+                val red = picture.middleOf { r, g, b -> r > 180 && g < 70 && b < 70 }
+                val cyan = picture.middleOf { r, g, b -> r < 70 && g > 200 && b > 200 }
+                println("video marker at frame $frame: $red, object: $cyan")
+                if (red != null && cyan != null) gaps += cyan.first - red.first to cyan.second - red.second
+            }
+            shot("camera-track-editor")
+            assertEquals(5, gaps.size)
+            val slip = gaps.maxOf { hypot(it.first - gaps[0].first, it.second - gaps[0].second) }
+            println("video the object slipped at most $slip of 1920 px")
+            assertTrue("slipped $slip", slip < 14f)
+        }
+    }
+
+    private fun character(): File {
+        val s = 2
+        val image = BufferedImage(600 * s, 900 * s, BufferedImage.TYPE_INT_ARGB)
+        val g = image.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        val ink = Color(30, 25, 25)
+        fun limb(points: List<Pair<Int, Int>>, thick: Int, colour: Color) = for ((t, c) in listOf(thick + 10 to ink, thick to colour)) {
+            g.color = c
+            g.stroke = BasicStroke(t * s.toFloat(), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+            points.zipWithNext { a, b -> g.drawLine(a.first * s, a.second * s, b.first * s, b.second * s) }
+        }
+        fun ball(x: Int, y: Int, rx: Int, ry: Int, colour: Color) = for ((d, c) in listOf(5 to ink, 0 to colour)) { g.color = c; g.fillOval((x - rx - d) * s, (y - ry - d) * s, 2 * (rx + d) * s, 2 * (ry + d) * s) }
+        val skin = Color(235, 190, 150)
+        val shirt = Color(50, 90, 190)
+        for (w in listOf(-1, 1)) { limb(listOf(300 + w * 38 to 470, 300 + w * 50 to 640, 300 + w * 55 to 790), 48, Color(50, 60, 90)); limb(listOf(300 + w * 55 to 818, 300 + w * 85 to 824), 32, Color(200, 40, 40)) }
+        g.color = ink; g.fillRect(228 * s, 232 * s, 144 * s, 258 * s)
+        g.color = shirt; g.fillRect(233 * s, 237 * s, 134 * s, 248 * s)
+        g.color = Color(240, 220, 220); g.fillRect(233 * s, 330 * s, 134 * s, 20 * s)
+        limb(listOf(300 to 215, 300 to 240), 36, skin); ball(300, 140, 70, 85, skin)
+        limb(listOf(225 to 262, 170 to 370), 38, shirt); limb(listOf(170 to 370, 290 to 420), 32, skin); ball(290, 420, 22, 22, skin)
+        limb(listOf(375 to 262, 450 to 350), 38, shirt); limb(listOf(450 to 350, 520 to 260), 32, skin); ball(520, 260, 22, 22, skin)
+        g.dispose()
+        return File("build/character.png").absoluteFile.also { ImageIO.write(image, "png", it) }
+    }
+
+    @Test fun aCharacterBecomesARig() {
+        val file = character()
+        val uri = file.toURI().toString()
+        val xml = """<scene width="1080" height="1080" fps="30" totalTime="2000" bgcolor="#ffffffff"><media uri="$uri" width="1200" height="1800" type="image/png"/><shape id="1" label="Hero" startTime="0" endTime="2000" fillType="media" fillImage="$uri" mediaFillMode="fill" s=".rect"><transform><location value="540,540,0"/></transform><property name="size" type="vec2" value="330,495"/></shape></scene>"""
+        desk("limbs", xml) {
+            settle(2)
+            fun render() = work { DesktopEngine(root.resolve("shared/assets"), root).use { engine -> engine.setScene(editor.scene, root); engine.render(500, 540, 540) } }.let { p -> BufferedImage(540, 540, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } }
+            val before = render()
+            ui.runOnIdle { editor.selectedId = 1; editor.openTool("limbs", null) }
+            ui.waitUntil(timeoutMillis = 60_000) { ui.waitForIdle(); Thread.sleep(50); ui.onAllNodesWithTag("limb-joints").fetchSemanticsNodes().isNotEmpty() }
+            settle(4)
+            shot("limb-screen")
+            ui.runOnIdle { editor.toolOpen = 0 }
+            settle(2)
+            val context = android.content.Desk.context
+            val picture = work { readLimbPicture(context, SplitSource(uri, 0, "Hero", 1)) {} }
+            fun p(x: Int, y: Int) = x * picture.width / 600f to y * picture.height / 900f
+            val pose = mapOf(Joint.Crown to p(300, 55), Joint.Neck to p(300, 228), Joint.ShoulderL to p(232, 265), Joint.ElbowL to p(172, 368), Joint.WristL to p(268, 410), Joint.HandL to p(305, 428),
+                Joint.ShoulderR to p(368, 265), Joint.ElbowR to p(450, 348), Joint.WristR to p(500, 285), Joint.HandR to p(530, 245), Joint.HipL to p(264, 478), Joint.KneeL to p(250, 640), Joint.AnkleL to p(246, 790), Joint.ToeL to p(212, 822),
+                Joint.HipR to p(336, 478), Joint.KneeR to p(350, 640), Joint.AnkleR to p(354, 790), Joint.ToeR to p(388, 822))
+            val files = work { saveLimbs(context, picture, pose, limbParts(true), File("build/limb-files")) {} }
+            assertEquals(Limb.entries.size, files.size)
+            work { kotlinx.coroutines.withContext(Dispatchers.Main) { editor.addLimbs(context, 1, files) } }
+            settle(3)
+            val scene = editor.scene
+            fun limb(name: String) = scene.layers.first { it.label == name }
+            val after = render()
+            ImageIO.write(after, "png", dir.resolve("limb-rest.png"))
+            val off = (0 until 540).sumOf { y -> (0 until 540).sumOf { x -> (0..2).sumOf { c -> kotlin.math.abs((before.getRGB(x, y) shr (8 * c) and 255) - (after.getRGB(x, y) shr (8 * c) and 255)) } } } / (540.0 * 540 * 3)
+            println("video the split character differs by $off of 255")
+            assertTrue("rest differs by $off", off < 1.5)
+            assertEquals(13, scene.layers.count { it.node["parent"] != null })
+            val left = Strings.get(R.string.sprite_trigger_left)
+            val upper = limb(Strings.get(R.string.limb_upper_arm) + " " + left)
+            val fore = limb(Strings.get(R.string.limb_forearm) + " " + left)
+            val thigh = limb(Strings.get(R.string.limb_thigh) + " " + left)
+            ui.runOnIdle { editor.edit { s -> s.update(upper.id) { it.withRotation(it.rotation + 40f) }.update(fore.id) { it.withRotation(it.rotation - 70f) }.update(thigh.id) { it.withRotation(it.rotation + 20f) } } }
+            settle(3)
+            ImageIO.write(render(), "png", dir.resolve("limb-posed.png"))
+            shot("limb-editor")
+        }
+    }
+
+    @Test fun aLiveVideoIsEnhancedWithClarity() {
+        assumeTrue(System.getenv("AM_LIVE_CATALOG") == "1")
+        desk("clarity", """<scene width="640" height="360" fps="30" totalTime="2000" bgcolor="#ff000000"/>""") {
+            val context = android.content.Desk.context
+            val small = File("build/clarity-in.mp4").absoluteFile
+            check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", clip.path, "-t", "0.5", "-vf", "scale=256:144,noise=alls=14:allf=t", "-c:v", "libx264", "-crf", "30", "-pix_fmt", "yuv420p", small.path).start().waitFor() == 0)
+            val uri = small.toURI().toString()
+            val scene = Scene.parse("""<scene width="640" height="360" fps="30" totalTime="500" bgcolor="#ff000000"><media uri="$uri" width="256" height="144" fps="30" duration="500000" type="video/mp4"/><shape id="1" startTime="0" endTime="500" fillType="media" fillVideo="$uri" outTime="500" s=".rect"><transform><location value="320,180,0"/></transform><property name="size" type="vec2" value="320,180"/></shape></scene>""")
+            val layer = scene.layer(1)!!
+            val media = scene.media(layer.mediaFill!!.uri)!!
+            work { for (model in listOf(AiModel.Detail, AiModel.Grain)) if (!model.installed(context)) model.download(context) {} }
+            fun run(tune: Clarity?): File = work { AiEnhance.run(context, layer, media, EnhanceOptions(EnhanceMode.Upscale2, tune = tune)) { _, _ -> }.file }
+            val plain = run(null)
+            val tuned = run(Clarity())
+            fun frames(file: File): List<ByteArray> = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-i", file.path, "-vf", "scale=512:288", "-f", "rawvideo", "-pix_fmt", "gray", "-").redirectError(ProcessBuilder.Redirect.DISCARD).start().inputStream.readBytes().let { all -> (0 until all.size / (512 * 288)).map { all.copyOfRange(it * 512 * 288, (it + 1) * 512 * 288) } }
+            val truth = frames(clip)
+            fun score(file: File): Pair<Double, Double> {
+                val seen = frames(file)
+                val n = minOf(seen.size, truth.size)
+                fun off(k: Int, p: Int) = (seen[k][p].toInt() and 255) - (truth[k][p].toInt() and 255)
+                val size = 512 * 288
+                return (0 until n).sumOf { k -> (0 until size step 3).sumOf { kotlin.math.abs(off(k, it)) }.toDouble() } / (n * size / 3) to (1 until n).sumOf { k -> (0 until size step 3).sumOf { kotlin.math.abs(off(k, it) - off(k - 1, it)) }.toDouble() } / ((n - 1) * size / 3)
+            }
+            val (plainError, plainFlicker) = score(plain)
+            val (error, flicker) = score(tuned)
+            println("live clarity: error $plainError to $error, flicker $plainFlicker to $flicker")
+            val k = 8
+            val sheet = BufferedImage(512 * 3, 288, BufferedImage.TYPE_INT_RGB)
+            listOf(plain, tuned, clip).forEachIndexed { i, f -> frames(f)[k].forEachIndexed { p, v -> val g = v.toInt() and 255; sheet.setRGB(i * 512 + p % 512, p / 512, g shl 16 or (g shl 8) or g) } }
+            ImageIO.write(sheet, "png", dir.resolve("clarity-video.png"))
+            assertTrue("error $plainError to $error", error < plainError)
+            assertTrue("flicker $plainFlicker to $flicker", flicker < plainFlicker)
+            ui.runOnIdle { editor.edit { scene }; editor.selectedId = 1; editor.openTool("clarity", null) }
+            settle(4)
+            shot("clarity-dialog")
+        }
+    }
+
+    @Test fun aLiveBackgroundIsRemoved() {
+        assumeTrue(System.getenv("AM_LIVE_CATALOG") == "1")
+        val hero = ImageIO.read(character())
+        val scene = BufferedImage(1600, 1200, BufferedImage.TYPE_INT_RGB)
+        scene.createGraphics().let { g ->
+            for (y in 0 until 12) for (x in 0 until 16) { g.color = Color(120 + (x * 37 + y * 53) % 60, 130 + (x * 17 + y * 29) % 50, 110 + (x * 7 + y * 41) % 40); g.fillRect(x * 100, y * 100, 97, 97) }
+            g.drawImage(hero.getScaledInstance(700, 1050, java.awt.Image.SCALE_SMOOTH), 450, 120, null)
+        }
+        val file = File("build/cutout-in.png").absoluteFile.also { ImageIO.write(scene, "png", it) }
+        desk("cutout", """<scene width="640" height="360" fps="30" totalTime="2000" bgcolor="#ff000000"/>""") {
+            val context = android.content.Desk.context
+            val cut = work { BestCutout.installSmall(context) {}; BestCutout.runSmall(context, Uri.fromFile(file).toString(), null, 2048) { _, _ -> }.file }
+            val seen = ImageIO.read(cut)
+            var wrong = 0L
+            for (y in 0 until 1200 step 2) for (x in 0 until 1600 step 2) {
+                val hx = (x - 450) * 1200 / 700
+                val hy = (y - 120) * 1800 / 1050
+                val want = if (hx in 0 until 1200 && hy in 0 until 1800) hero.getRGB(hx, hy) ushr 24 else 0
+                wrong += kotlin.math.abs(want - (seen.getRGB(x, y) ushr 24))
+            }
+            val off = wrong / (600.0 * 800 * 255)
+            println("live cutout: mask differs by ${"%.4f".format(off)}")
+            val out = BufferedImage(1600, 1200, BufferedImage.TYPE_INT_RGB).also { o -> o.createGraphics().let { g -> g.color = Color(40, 200, 90); g.fillRect(0, 0, 1600, 1200); g.drawImage(seen, 0, 0, null) } }
+            ImageIO.write(out, "png", dir.resolve("cutout.png"))
+            assertTrue("mask off by $off", off < 0.03)
+        }
+    }
+}

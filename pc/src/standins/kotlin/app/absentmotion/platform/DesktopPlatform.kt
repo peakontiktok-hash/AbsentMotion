@@ -269,6 +269,7 @@ fun exportGpuPaused(): Boolean = false
 const val platformSdk: Int = Int.MAX_VALUE
 
 object PlatformFeatures {
+    val studioTools: Boolean get() = true
     const val stillLayers = false
     const val proxies = true
     const val autoProxies = true

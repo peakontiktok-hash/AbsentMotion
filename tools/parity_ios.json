@@ -83,7 +83,7 @@
     },
     "ui/editor/EditorScreen.kt": {
       "swift": ["Editor/EditorScreen.swift"],
-      "hash": "1a54e7cd67e7"
+      "hash": "d2ab803baa68"
     },
     "ui/editor/EditorTopBar.kt": {
       "swift": ["Editor/EditorTopBar.swift"],
@@ -111,7 +111,7 @@
     },
     "ui/editor/HistoryNotes.kt": {
       "swift": ["Editor/HistoryNotes.swift"],
-      "hash": "c815e11501ea"
+      "hash": "3b4a112eb856"
     },
     "ui/editor/LayerTools.kt": {
       "swift": ["Panels/LayerTools.swift", "Panels/LayerPanel.swift"],
@@ -159,7 +159,7 @@
     },
     "ui/editor/MotionSheets.kt": {
       "swift": ["Editor/MotionSheets.swift"],
-      "hash": "0de6a235ca91"
+      "hash": "6d5f54a6c904"
     },
     "ui/editor/PasteStylePanel.kt": {
       "swift": ["Editor/PasteStylePanel.swift"],
@@ -183,7 +183,7 @@
     },
     "ui/editor/Preview.kt": {
       "swift": ["Editor/Preview.swift"],
-      "hash": "76bb5fc7dfb1"
+      "hash": "f66b1be530ce"
     },
     "ui/editor/PreviewMode.kt": {
       "swift": ["Editor/PlayBar.swift", "Editor/Preview.swift"],
@@ -310,7 +310,7 @@
     },
     "ui/editor/effects/AiBrowser.kt": {
       "swift": ["Effects/AiBrowser.swift", "Effects/AiSetupDialogs.swift"],
-      "hash": "a596e0f5096a"
+      "hash": "b7a51d6930f7"
     },
     "ui/editor/effects/AiMarkRow.kt": {
       "swift": ["Panels/EffectsPanel.swift"],
@@ -386,7 +386,7 @@
     },
     "ui/editor/panels/EasingPanel.kt": {
       "swift": ["Panels/EasingPanel.swift"],
-      "hash": "d9bc81005f85"
+      "hash": "d9c1c03d3290"
     },
     "ui/editor/panels/EdgePanel.kt": {
       "swift": ["Panels/SmallPanels.swift"],
@@ -549,7 +549,7 @@
     },
     "ui/home/EnhanceImageScreen.kt": {
       "swift": ["Tools/EnhanceImageScreen.swift"],
-      "hash": "b1c3125ab20c"
+      "hash": "8a0597958f83"
     },
     "ui/home/ExtractAudioScreen.kt": {
       "swift": ["Tools/ExtractAudioScreen.swift"],
@@ -711,6 +711,31 @@
     "ui/tutorial/TutorialHost.kt": {
       "swift": ["Home/Tutorial.swift", "Home/TourCard.swift", "Home/TourRunner.swift"],
       "hash": "322bfadd96be"
+    },
+    "ui/editor/SpaceWalk.kt": {
+      "swift": [],
+      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "d6229fcce517"
+    },
+    "ui/editor/effects/ClarityControls.kt": {
+      "swift": [],
+      "reason": "Clarity is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "6f9cb1b7f3d7"
+    },
+    "ui/editor/panels/CurveHelperStrip.kt": {
+      "swift": [],
+      "reason": "the graph helper is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "bd7d875e08e2"
+    },
+    "ui/home/CameraTrackScreen.kt": {
+      "swift": [],
+      "reason": "3D Camera Track is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "c795faff1be8"
+    },
+    "ui/home/LimbScreen.kt": {
+      "swift": [],
+      "reason": "Character Split is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "6837026ec8da"
     }
   },
   "strings": {
@@ -739,7 +764,8 @@
     "Android folder picker for cloud storage; iPhone links folders through the Files picker, which has cloud folders itself": ["media_drive_add_folder", "media_drive_cannot_open"],
     "Android text-to-speech engines; the iPhone lists its own voices by name": ["platform_error_tts_unavailable", "platform_error_voice", "platform_voice_name"],
     "project_link_open_with": "lets Android choose between two installed apps for the same link; the iPhone app is not registered for that website",
-    "the iPhone camera is the system camera with its own texts, flash and switch; the self-timer is added to it in Core/Native.swift": ["camera_access", "camera_allow", "camera_auto", "camera_close", "camera_discard_text", "camera_discard_title", "camera_error_photo", "camera_error_save_photo", "camera_error_save_video", "camera_error_start_recording", "camera_flash", "camera_keep_recording", "camera_off", "camera_on", "camera_permission_explain", "camera_photo", "camera_switch", "camera_take_photo", "camera_video", "no_camera_was_found_on_this", "no_sound_microphone_access_is_off"]
+    "the iPhone camera is the system camera with its own texts, flash and switch; the self-timer is added to it in Core/Native.swift": ["camera_access", "camera_allow", "camera_auto", "camera_close", "camera_discard_text", "camera_discard_title", "camera_error_photo", "camera_error_save_photo", "camera_error_save_video", "camera_error_start_recording", "camera_flash", "camera_keep_recording", "camera_off", "camera_on", "camera_permission_explain", "camera_photo", "camera_switch", "camera_take_photo", "camera_video", "no_camera_was_found_on_this", "no_sound_microphone_access_is_off"],
+    "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view": ["camera_track_add", "camera_track_done", "camera_track_pan", "camera_track_pick", "camera_track_running", "clarity_auto_hint", "clarity_compression", "clarity_halo", "clarity_manual_hint", "clarity_noise", "curve_helper", "curve_note_both", "curve_note_end", "curve_note_single", "curve_note_smooth", "curve_note_start", "curve_smooth_all", "limb_done", "limb_hint", "limb_no_tips", "walk_mode"]
   },
   "empty": {
     "captionCpuLevel": "picks an ARM instruction level for Android; iPhones use one build",
@@ -764,6 +790,8 @@
     "pairedName": "a computer hosts Edit from phone; the iPhone joins it",
     "offerDismissed": "read by the shared tour state",
     "pointAdjust": "read by the shared preview gestures",
-    "snapGuides": "drawn by the shared preview"
+    "snapGuides": "drawn by the shared preview",
+    "clarityAsk": "set by the Clarity tool, which the iPhone does not list yet",
+    "textMotions": "set by the Text Animations tool, which the iPhone does not list yet"
   }
 }

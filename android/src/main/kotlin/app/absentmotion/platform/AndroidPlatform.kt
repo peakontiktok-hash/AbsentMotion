@@ -374,6 +374,7 @@ suspend fun mergeOnDesktop(uris: List<String>, clips: List<app.absentmotion.tool
 val platformSdk: Int get() = android.os.Build.VERSION.SDK_INT
 
 object PlatformFeatures {
+    val studioTools: Boolean get() = true
     const val stillLayers = true
     const val proxies = true
     const val autoProxies = true

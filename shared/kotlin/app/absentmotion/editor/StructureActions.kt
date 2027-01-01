@@ -411,6 +411,8 @@ private fun nearestTurn(m: DoubleArray, tilt: FloatArray, rotation: Float): Floa
         .map { way -> FloatArray(3) { near(way[it], from[it]) } }.minBy { way -> (0..2).sumOf { abs(way[it] - from[it]).toDouble() } }
 }
 
+internal fun anglesOf(turn: DoubleArray, tilt: FloatArray, rotation: Float): FloatArray = nearestTurn(turn, tilt, rotation).let { (x, y, z) -> floatArrayOf(x, y, z) }
+
 internal fun Scene.axesOf(layer: Layer, timeMs: Int): List<FloatArray> = pose(layer, timeMs).turn.let { m -> List(3) { i -> FloatArray(3) { m[3 * it + i].toFloat() } } }
 
 internal fun Scene.turnedInSpace(layer: Layer, timeMs: Int, axis: Int, degrees: Float): Layer {

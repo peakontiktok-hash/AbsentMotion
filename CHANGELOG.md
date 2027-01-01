@@ -20,6 +20,14 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 - Preview: a 3D view button in the lower left corner. On phones it shows when the scene has a 3D model, camera, light or tilted layer.
 - 3D model layers show X, Y and Z position and rotation in Move & Transform. The menu entry for it is now remembered separately for 3D models.
 - Puppet Pin, Rigid Mesh: a pin carries the end of a thin shape instead of pulling out a point, the pins are no longer covered by the resize dots, and dragging beside a pin no longer moves the layer.
+- 3D view: Walk, a new button. Drag to look around, move with W A S D or the arrow keys, Q and E for down and up, Shift to go faster. Touch screens get a stick and two buttons.
+- Clarity in Enhance, and as a new tool. It removes noise and compression blocks, sharpens, removes halos and keeps detail steady from frame to frame in videos. Auto measures the picture and picks the values; Custom shows a slider for each. With it, Max quality also works for videos on a computer.
+- Graph: Helper, a new button in the curve editor. It says where the speed jumps, offers curves that flow from and into the neighbouring keyframes, match another property or hit the playhead, and can smooth all keyframes at once.
+- Character Split, a new tool. Put the dots on the joints of a character and get head, body, arms, hands, legs and feet as layers with their pivots on the joints, each attached to the next.
+- 3D Camera Track, a new tool. It finds how the camera moved in a video, adds that camera with keyframes and places null layers on the points you tap.
+- Text Animations: 16 letter, word and line animations in Animation for text layers, and as a new tool. They are normal text effects with keyframes, so every value can be changed.
+- Track motion is now also in + > Tools.
+- Remove background, for pictures: a second, closer look at the subject and a full-resolution edge step keep hair and fur, with less of the old background around the edge. It takes about three times as long.
 - Auto captions in Burmese, with an optional small speech model that is offered only for Burmese (about 75 MB). Contributed by [kaleedbg-cloud](https://github.com/kaleedbg-cloud) (#236).
 - Settings > Playback and preview: Memory profile (Auto, Low memory, Normal) as a new last row, for how much memory effect pictures use. Effect pictures from the community are loaded when they are shown. Contributed by [varenyasm](https://github.com/varenyasm) (#230).
 - Objects: Adjustment block, a layer over the whole frame whose effects change everything beneath it, for example across a cut. It is a new tile after the others (#199). Contributed by [varenyasm](https://github.com/varenyasm) (#226).

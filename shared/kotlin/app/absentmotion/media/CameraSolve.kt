@@ -689,9 +689,18 @@ internal class CameraSolver(private val sights: List<Sight>, private val frames:
             }
         }
         if (pairs.isEmpty()) return null
-        val reach = pairs.maxOf { it.third }
+        var still = guess
+        var reach = pairs.maxOf { it.third }
+        if (reach > 1.2) {
+            val far = pairs.sortedByDescending { it.third }.take(4)
+            for (fov in listOf(25.0, 35.0, 45.0, 65.0, 80.0)) {
+                val f = width / (2 * tan(Math.toRadians(fov / 2)))
+                val most = far.maxOf { (a, b, _) -> turned(a, b, common(a, b), f, turned(a, (a + b) / 2, common(a, (a + b) / 2), f).first).second }
+                if (most < reach) { reach = most; still = f }
+            }
+        }
         progress(0.1f)
-        if (reach > 1.6) {
+        if (reach > 1.2) {
             val best = pairs.sortedByDescending { min(it.third, 26.0) - it.first * 1e-4 - (it.second - it.first) * 1e-4 }.take(2)
             var found: Draft? = null
             val widths = listOf(55.0, 38.0, 72.0)
@@ -708,7 +717,7 @@ internal class CameraSolver(private val sights: List<Sight>, private val frames:
             }
             found?.takeIf { it.error < 4 }?.let { return finished(it) }
         }
-        return spun(guess)
+        return spun(still)
     }
 
     private fun finished(d: Draft): CameraPath? {

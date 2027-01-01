@@ -118,8 +118,8 @@ private val PadFill = Color(0xCC1C2030)
 internal fun SpaceWalkPad(modifier: Modifier) {
     Row(modifier.padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Lift(1f, stringResource(R.string.walk_up))
-            Lift(-1f, stringResource(R.string.walk_down))
+            Lift(1f, stringResource(R.string.sprite_trigger_up))
+            Lift(-1f, stringResource(R.string.sprite_trigger_down))
         }
         val at = SpaceWalk.step
         Canvas(
