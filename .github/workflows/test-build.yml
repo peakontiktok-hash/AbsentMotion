@@ -39,6 +39,23 @@ jobs:
         with:
           path: ${{ runner.temp }}\amw\ffamp-libraries
           key: windows-ffamp-${{ steps.version.outputs.llvm }}-${{ hashFiles('third_party/FFamp/third_party/build_windows.sh') }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ${{ runner.temp }}\amw\tools
+            ${{ runner.temp }}\amw\downloads
+            ~\.gradle\caches\modules-2
+            ~\.gradle\wrapper
+            ${{ runner.temp }}\ccache
+          key: windows-quick-${{ github.run_id }}
+          restore-keys: windows-quick-
+      - name: Keep compiled C++ files between builds
+        run: |
+          choco install ccache -y --no-progress | Select-Object -Last 3
+          $tool = (Get-ChildItem -Recurse 'C:\ProgramData\chocolatey\lib\ccache' -Filter ccache.exe | Select-Object -First 1).FullName -replace '\\', '/'
+          & $tool --version | Select-Object -First 1
+          $settings = @("CCACHE_DIR=$env:RUNNER_TEMP\ccache", 'CCACHE_MAXSIZE=1G', "CCACHE_BASEDIR=$env:GITHUB_WORKSPACE", 'CCACHE_COMPILERCHECK=content', 'CCACHE_SLOPPINESS=pch_defines,time_macros', "CMAKE_C_COMPILER_LAUNCHER=$tool", "CMAKE_CXX_COMPILER_LAUNCHER=$tool", "CCACHE_TOOL=$tool")
+          Add-Content -Encoding ascii -Path $env:GITHUB_ENV -Value $settings
       - name: Build Skia
         run: ./windows/ci_build.ps1 -Step skia -Work "$env:RUNNER_TEMP\amw"
       - if: steps.skia.outputs.cache-hit != 'true'
@@ -63,6 +80,17 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           path: pc/build/compose/binaries/main/windows/AbsentMotion-*-windows-x64-setup.exe
+      - name: Show how much was reused
+        run: '& $env:CCACHE_TOOL -s'
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ${{ runner.temp }}\amw\tools
+            ${{ runner.temp }}\amw\downloads
+            ~\.gradle\caches\modules-2
+            ~\.gradle\wrapper
+            ${{ runner.temp }}\ccache
+          key: windows-quick-${{ github.run_id }}
       - name: Test the puppet pins and the 3D catalog on Windows
         env:
           AM_LIVE_CATALOG: '1'
@@ -73,7 +101,19 @@ jobs:
           $env:ANDROID_HOME = "$env:RUNNER_TEMP\amw\android-sdk"
           Remove-Item Env:ANDROID_SDK_ROOT -ErrorAction SilentlyContinue
           cd pc
-          ./gradlew.bat --no-daemon test --tests '*DeskRigidPuppetTest*' --tests '*DeskNewToolsTest*' --tests '*DeskStudioToolsTest*' --tests '*MotionSheetTest*' --tests '*CameraRoundTest*' --tests '*DeskModelPanelsTest*' --tests '*DeskPuppetGroupTest*' --tests '*ToolDragTest*' --tests '*DeskEffectControlsTest*' --tests '*DeskBonesTest*' --tests '*ToolsAddMoreTest*' --tests '*ToolsDeskUiTest*' --tests '*DeskRecordTest.aRecording*'
+          $watch = Start-Job -ArgumentList $env:JAVA_HOME, $PWD.Path {
+            param($jdk, $at)
+            $idle = 0; $last = 0
+            while ($true) {
+              Start-Sleep 20
+              $run = Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object { $_.CommandLine -like '*Gradle Test Executor*' } | Select-Object -First 1
+              if (-not $run) { $idle = 0; continue }
+              $done = @(Get-ChildItem "$at\build\ui-shots\puppet" -ErrorAction SilentlyContinue).Count
+              if ($done -eq $last) { $idle++ } else { $idle = 0; $last = $done }
+              if ($idle -ge 24) { & "$jdk\bin\jstack.exe" $run.ProcessId | Out-File -Encoding utf8 "$at\build\stuck.txt"; Stop-Process -Force -Id $run.ProcessId; $idle = 0 }
+            }
+          }
+          ./gradlew.bat --no-daemon test --continue --tests '*DeskRigidPuppetTest*' --tests '*DeskNewToolsTest*' --tests '*DeskStudioToolsTest*' --tests '*MotionSheetTest*' --tests '*CameraRoundTest*' --tests '*DeskModelPanelsTest*' --tests '*DeskPuppetGroupTest*' --tests '*ToolDragTest*' --tests '*DeskEffectControlsTest*' --tests '*DeskBonesTest*' --tests '*ToolsAddMoreTest*' --tests '*ToolsDeskUiTest*' --tests '*DeskRecordTest.aRecording*'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Show the failed tests and small pictures
         if: ${{ !cancelled() }}
@@ -81,6 +121,7 @@ jobs:
           python -m pip install -q pillow
           python -c "import pathlib; from PIL import Image; d = pathlib.Path('pc/build/ui-shots/puppet'); [(lambda i: (i.thumbnail((1000, 1000)), i.save(f.with_suffix('.jpg'), quality=60)))(Image.open(f).convert('RGB')) for f in d.glob('*.png')]"
           python .github/show_tests.py pc/build/test-results/test pc/build/ui-shots/puppet
+          if (Test-Path pc/build/stuck.txt) { Select-String -Path pc/build/stuck.txt -Pattern 'absentmotion' | Select-Object -First 40 | ForEach-Object { 'STUCK ' + $_.Line } }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ !cancelled() }}
         with:

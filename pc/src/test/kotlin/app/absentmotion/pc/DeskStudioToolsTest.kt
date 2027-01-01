@@ -108,15 +108,21 @@ class DeskStudioToolsTest {
         assertTrue(SpaceWalk.on)
         shot("walk-mode")
         val from = editor.spaceView!!
+        ui.mainClock.autoAdvance = false
         ui.onNodeWithTag("walk-up").performMouseInput { moveTo(center); press() }
         repeat(20) { ui.mainClock.advanceTimeByFrame() }
         ui.onNodeWithTag("walk-up").performMouseInput { release() }
+        ui.mainClock.advanceTimeByFrame()
+        ui.mainClock.autoAdvance = true
         settle(1)
         val up = editor.spaceView!!
         assertTrue("${from.panY} to ${up.panY}", up.panY < from.panY - 5f && up.yaw == from.yaw && up.distance == from.distance)
+        ui.mainClock.autoAdvance = false
         ui.onNodeWithTag("walk-pad").performMouseInput { moveTo(centerRight - androidx.compose.ui.geometry.Offset(4f, 0f)); press() }
         repeat(20) { ui.mainClock.advanceTimeByFrame() }
         ui.onNodeWithTag("walk-pad").performMouseInput { release() }
+        ui.mainClock.advanceTimeByFrame()
+        ui.mainClock.autoAdvance = true
         settle(1)
         assertTrue(hypot(editor.spaceView!!.panX - up.panX, editor.spaceView!!.panZ - up.panZ) > 5f)
         val still = editor.spaceView!!
