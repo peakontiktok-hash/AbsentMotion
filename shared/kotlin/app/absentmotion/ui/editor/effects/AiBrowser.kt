@@ -509,7 +509,7 @@ private fun CutoutQualityChoice(tools: AiTools, size: String, bestInstalled: Boo
 }
 
 @Composable
-internal fun AiEnhanceDialog(tools: AiTools, scene: Scene, onQuickSharpen: () -> Unit) {
+internal fun AiEnhanceDialog(tools: AiTools, scene: Scene, tuned: Boolean = false, onQuickSharpen: () -> Unit) {
     val layer = tools.enhanceSetup ?: return
     val context = LocalContext.current
     val media = layer.mediaFill?.uri?.let(scene::media)
@@ -537,7 +537,7 @@ internal fun AiEnhanceDialog(tools: AiTools, scene: Scene, onQuickSharpen: () ->
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Pills(listOf(false, true), options.cartoon, true, { stringResource(if (it) R.string.ai_enhance_anime else R.string.ai_enhance_realistic) }) { tools.enhance = options.copy(cartoon = it) }
                 Text(stringResource(if (options.cartoon) R.string.ai_enhance_anime_hint else R.string.ai_enhance_realistic_hint), Modifier.padding(top = 4.dp, bottom = 8.dp).heightIn(min = (40f * androidx.compose.ui.platform.LocalDensity.current.fontScale).dp), color = Am.Caption, fontSize = 12.sp, lineHeight = 16.sp)
-                if (image && app.absentmotion.platform.PlatformFeatures.desktop) {
+                if ((image || options.tune != null) && app.absentmotion.platform.PlatformFeatures.desktop) {
                     Text(stringResource(R.string.ai_enhance_quality), color = Am.OnDark, fontSize = 14.sp)
                     Pills(listOf(false, true), options.max, true, { stringResource(if (it) R.string.ai_enhance_max else R.string.ai_enhance_standard) }) { tools.enhance = options.copy(max = it) }
                     Spacer(Modifier.height(8.dp))
@@ -563,11 +563,14 @@ internal fun AiEnhanceDialog(tools: AiTools, scene: Scene, onQuickSharpen: () ->
                         }
                     }
                 }
-                if (!image) Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.clarity_title), Modifier.padding(top = 10.dp), color = Am.OnDark, fontSize = 14.sp)
+                Pills(if (tuned) listOf(1, 2) else listOf(0, 1, 2), clarityIndex(options.tune), true, { stringResource(ClarityNames[it]) }) { i -> tools.enhance = clarityPicked(i, options.tune).let { options.copy(tune = it, max = options.max && (image || it != null)) } }
+                ClarityRows(options.tune, image, Am.OnDark, Am.Caption) { tools.enhance = options.copy(tune = it) }
+                if (!image && options.tune == null) Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     if (options.mode == EnhanceMode.Sharpen) EnhanceSwitch(stringResource(R.string.ai_enhance_quick), options.quick) { tools.enhance = options.copy(quick = it) }
                 }
                 Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    if (options.usesAi && !options.cartoon && !options.max) EnhanceSwitch(stringResource(R.string.ai_enhance_grain), options.grain) { tools.enhance = options.copy(grain = it) }
+                    if (options.usesAi && !options.cartoon && !options.max && options.tune == null) EnhanceSwitch(stringResource(R.string.ai_enhance_grain), options.grain) { tools.enhance = options.copy(grain = it) }
                 }
                 val note = when {
                     !options.usesAi -> stringResource(R.string.ai_enhance_quick_note)

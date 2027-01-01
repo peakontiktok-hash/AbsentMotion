@@ -33,6 +33,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import app.absentmotion.ai.AiAction
+import app.absentmotion.ai.Clarity
+import app.absentmotion.ai.EnhanceMode
+import app.absentmotion.ui.editor.effects.AiEnhanceDialog
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -107,6 +111,19 @@ private fun SmoothUpdates(state: EditorState) {
             },
             containerColor = Am.Field)
     }
+    LaunchedEffect(state.clarityAsk) {
+        val id = state.clarityAsk ?: return@LaunchedEffect
+        state.clarityAsk = null
+        if (tools.running != null || state.selected?.id != id) return@LaunchedEffect
+        tools.apply(AiAction.Enhance)
+        tools.enhanceSetup?.let { layer ->
+            val media = layer.mediaFill?.uri?.let(state.scene::media)
+            val mode = if (media == null || layer.mediaFill?.video == false || EnhanceMode.Upscale2.fits(media.width, media.height)) EnhanceMode.Upscale2 else EnhanceMode.Sharpen
+            tools.enhance = tools.enhance.copy(mode = mode, tune = Clarity())
+        }
+    }
+    AiEnhanceDialog(tools, state.scene, tuned = true) {}
+    if (state.textMotions) state.selectedId?.let { AnimationSheet(state, it) { state.textMotions = false } }
     AiSmoothDialog(tools, state.scene)
     AiProgressDialog(tools)
 }

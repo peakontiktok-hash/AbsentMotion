@@ -101,19 +101,19 @@ struct AiEnhanceDialog: View {
 
     @ViewBuilder private func content(_ options: EnhanceOptions, _ info: EnhanceSetupInfo) -> some View {
         let modes = EnhanceMode.entries.filter { $0 != EnhanceMode.faces || PlatformFeatures.shared.aiFaces }
-        AiPills(options: [false, true], selected: options.cartoon, title: { tr($0 ? R.ai_enhance_anime : R.ai_enhance_realistic) }, ask: { _, go in go() }) { ai.enhance = options.doCopy(mode: options.mode, cartoon: $0, grain: options.grain, quick: options.quick, max: options.max) }
+        AiPills(options: [false, true], selected: options.cartoon, title: { tr($0 ? R.ai_enhance_anime : R.ai_enhance_realistic) }, ask: { _, go in go() }) { ai.enhance = options.doCopy(mode: options.mode, cartoon: $0, grain: options.grain, quick: options.quick, max: options.max, tune: options.tune) }
         label(tr(options.cartoon ? R.ai_enhance_anime_hint : R.ai_enhance_realistic_hint), 12, Am.Caption).frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading).padding(.top, 4).padding(.bottom, 8)
         if info.image && PlatformFeatures.shared.desktop {
             label(tr(R.ai_enhance_quality), 14, Am.OnDark)
-            AiPills(options: [false, true], selected: options.max, title: { tr($0 ? R.ai_enhance_max : R.ai_enhance_standard) }, ask: { _, go in go() }) { ai.enhance = options.doCopy(mode: options.mode, cartoon: options.cartoon, grain: options.grain, quick: options.quick, max: $0) }
+            AiPills(options: [false, true], selected: options.max, title: { tr($0 ? R.ai_enhance_max : R.ai_enhance_standard) }, ask: { _, go in go() }) { ai.enhance = options.doCopy(mode: options.mode, cartoon: options.cartoon, grain: options.grain, quick: options.quick, max: $0, tune: options.tune) }
             Color.clear.frame(height: 8)
         }
         VStack(spacing: 6) { ForEach(modes, id: \.name) { mode in modeRow(mode, options, info.image) } }
         if !info.image {
-            ZStack { if options.mode == EnhanceMode.sharpen { EnhanceSwitch(title: tr(R.ai_enhance_quick), on: options.quick) { ai.enhance = options.doCopy(mode: options.mode, cartoon: options.cartoon, grain: options.grain, quick: $0, max: options.max) } } }
+            ZStack { if options.mode == EnhanceMode.sharpen { EnhanceSwitch(title: tr(R.ai_enhance_quick), on: options.quick) { ai.enhance = options.doCopy(mode: options.mode, cartoon: options.cartoon, grain: options.grain, quick: $0, max: options.max, tune: options.tune) } } }
                 .frame(maxWidth: .infinity, minHeight: 48)
         }
-        ZStack { if options.usesAi && !options.cartoon && !options.max { EnhanceSwitch(title: tr(R.ai_enhance_grain), on: options.grain) { ai.enhance = options.doCopy(mode: options.mode, cartoon: options.cartoon, grain: $0, quick: options.quick, max: options.max) } } }
+        ZStack { if options.usesAi && !options.cartoon && !options.max { EnhanceSwitch(title: tr(R.ai_enhance_grain), on: options.grain) { ai.enhance = options.doCopy(mode: options.mode, cartoon: options.cartoon, grain: $0, quick: options.quick, max: options.max, tune: options.tune) } } }
             .frame(maxWidth: .infinity, minHeight: 48)
         HStack(alignment: .top, spacing: 0) {
             if options.usesAi && info.fits && !info.tooLong && cannot { Icon(ExportIcons.shared.Warning, 16, Am.Warning).padding(.trailing, 6) }
@@ -136,7 +136,7 @@ struct AiEnhanceDialog: View {
         let on = mode == options.mode
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Press(tr(mode.title), scale: 1, action: { ai.enhance = options.doCopy(mode: mode, cartoon: options.cartoon, grain: options.grain, quick: options.quick, max: options.max) }) {
+                Press(tr(mode.title), scale: 1, action: { ai.enhance = options.doCopy(mode: mode, cartoon: options.cartoon, grain: options.grain, quick: options.quick, max: options.max, tune: options.tune) }) {
                     HStack(spacing: 10) {
                         Radio(on: on)
                         VStack(alignment: .leading, spacing: 0) {

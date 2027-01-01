@@ -98,6 +98,8 @@ import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.editor.addAdjustmentLayer
 import app.absentmotion.editor.addCamera3d
+import app.absentmotion.editor.canTrack
+import app.absentmotion.editor.startTracking
 import app.absentmotion.ui.editor.panels.openPuppetPins
 import app.absentmotion.ui.HoldName
 
@@ -339,6 +341,9 @@ internal fun EditorState.openTool(id: String, importLink: (() -> Unit)?) {
     when (id) {
         "puppet" -> if (!openPuppetPins()) hint(R.string.puppet_need_layer)
         "camera3d" -> addCamera3d()
+        "clarity" -> selected?.takeIf { it.mediaFill != null }?.let { clarityAsk = it.id; addOpen = false } ?: hint(R.string.clarity_need_layer)
+        "textmotion" -> if (selected?.kind == "text") { addOpen = false; textMotions = true } else hint(R.string.text_motion_need)
+        "track" -> if (selected?.canTrack == true) { addOpen = false; startTracking() } else hint(R.string.track_need_video)
         "adjustment" -> addAdjustmentLayer()
         "importer" -> importLink?.invoke()
         "send" -> { commitTyping(); endGesture(); toolOpen = 7 }

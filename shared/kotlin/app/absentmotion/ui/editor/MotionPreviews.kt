@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -40,6 +41,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -473,6 +475,42 @@ internal fun DrawScope.drawTransition(kind: TransitionKind, clock: Float, pictur
 internal fun DrawScope.drawAnimation(motion: Motion, inSide: Boolean, clock: Float, picture: ImageBitmap?) {
     val u = if (inSide) clock / 0.6f else (clock - 0.25f) / 0.6f
     drawPose(motion.pose(u, inSide, size.width, size.height), Am.Accent, true, clock, picture)
+}
+
+internal fun DrawScope.drawTextMotion(motion: Motion, inSide: Boolean, clock: Float) {
+    val u = (if (inSide) clock / 0.7f else (clock - 0.2f) / 0.7f).coerceIn(0f, 1f)
+    val eased = motion.curve(inSide).at(u)
+    val away = if (inSide) 1f - eased else eased
+    val effect = motion.fx.first()
+    fun set(name: String) = effect.fixed[name]?.toFloatOrNull() ?: 0f
+    val bars = 6
+    val step = size.width * 0.115f
+    val tall = size.height * 0.34f
+    val shuffle = intArrayOf(3, 0, 5, 1, 4, 2)
+    val moves = effect.fixed["position"]?.split(',')?.map { (it.toFloatOrNull() ?: 0f) / 260f * size.height } ?: listOf(0f, 0f)
+    val tracked = effect.id == "absent.textspacing"
+    val look = if (effect.id == "absent.textprogress") set("appearance").toInt() else -1
+    for (i in 0 until bars) {
+        val unit = when (set("unit").toInt()) { 1 -> i / 3 * 3; 2 -> 0; else -> i }
+        val order = if (effect.fixed["randomOrder"] == "true") shuffle[i] else if (set("direction") == 2f) (if (i < 3) 2 - i else i - 3) * 2 else unit
+        val w = if (tracked) away else (1f - ((1f - away) * (bars + 3f) - order) / 4f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+        var scale = 1f + set("scaleBy") * w
+        var dy = moves[1] * w
+        var alpha = 1f - w
+        when (look) {
+            0 -> alpha = if (w < 0.99f) 1f else 0f
+            2 -> dy = tall * 0.7f * w
+            6 -> { scale = 1f - 2.70158f * w * w * w + 1.70158f * w * w; alpha = min(1f, (1f - w) * 4f) }
+            8 -> scale = 1f + 0.5f * w
+        }
+        val x = size.width / 2f + (i - (bars - 1) / 2f) * step * (if (tracked) 1f + away * 0.8f else 1f) + moves[0] * w
+        val high = tall * scale * (1f + set("stretch") * w).coerceAtLeast(0f)
+        val wide = step * 0.62f * scale
+        if (alpha <= 0.01f || high <= 0.5f || wide <= 0.5f) continue
+        rotate(set("rotation") * w, Offset(x, size.height / 2f + dy)) {
+            drawRoundRect(Am.Accent.copy(alpha = alpha.coerceIn(0f, 1f)), Offset(x - wide / 2f, size.height / 2f + dy - high / 2f), Size(wide, high), CornerRadius(wide * 0.3f))
+        }
+    }
 }
 
 internal fun DrawScope.drawLoop(id: String, clock: Float, picture: ImageBitmap?) {

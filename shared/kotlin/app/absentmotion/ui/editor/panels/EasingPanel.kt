@@ -246,6 +246,7 @@ private fun Graph(state: EditorState, easing: Easing, overshoot: Boolean, loopCo
                 }
                 StretchButton(state, 1)
             }
+            CurveHelper(state, easing)
         }
         if (easing.type == "cyclic") {
             if (loopControls) CyclicBar(state, easing) else CyclicRow(easing, openLoopControls)

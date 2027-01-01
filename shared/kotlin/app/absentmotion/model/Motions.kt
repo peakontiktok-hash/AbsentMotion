@@ -86,6 +86,51 @@ private val Slam = Look("location") { r, _, h, _ -> r.copyOf().also { it[1] += 0
 private val Wide = Look("scale") { r, _, _, _ -> floatArrayOf(r[0] * 1.9f, r.getOrElse(1) { r[0] }) }
 private val Stretch = Look("scale") { r, _, _, _ -> floatArrayOf(r[0] * 2.4f, r.getOrElse(1) { r[0] } * 0.55f) }
 
+private val Glide = Easing("cubicBezier", listOf(0.33f, 0.1f, 0.3f, 1f))
+private val Cinema = Easing("cubicBezier", listOf(0.12f, 0.85f, 0.25f, 1f))
+
+private fun letters(
+    overlap: Float, x: Float = 0f, y: Float = 0f, fade: Boolean = true, scale: Float = 0f, stretch: Float = 0f, turn: Float = 0f, unit: Int = 0, random: Boolean = false, whole: Boolean = false,
+) = Fx("absent.texttransform", mapOf("start" to (1f to 0f)), buildMap {
+    put("unit", "$unit")
+    put("overlap", number(overlap))
+    put("smoothness", number(1f))
+    if (x != 0f || y != 0f) put("position", formatFloats(floatArrayOf(x, y)))
+    if (fade) put("alpha", number(-1f))
+    if (scale != 0f) put("scaleBy", number(scale))
+    if (stretch != 0f) put("stretch", number(stretch))
+    if (turn != 0f) put("rotation", number(turn))
+    if (random) put("randomOrder", "true")
+    if (whole) put("anchorTo", "0")
+})
+
+private fun reveal(appearance: Int, softness: Float, distance: Float = 40f, direction: Int = 0) = Fx("absent.textprogress", mapOf("progress" to (1f to 0f)), mapOf(
+    "appearance" to "$appearance", "softness" to number(softness), "distance" to number(distance), "direction" to "$direction",
+))
+
+private fun tracking(wide: Float) = Fx("absent.textspacing", mapOf("letterspacing" to (0f to wide)))
+
+object TextMotions {
+    val All: List<Motion> = listOf(
+        Motion("text-rise", R.string.text_motion_rise, Glide, fx = listOf(letters(5f, y = 90f))),
+        Motion("text-drop", R.string.text_motion_drop, Glide, fx = listOf(letters(5f, y = -90f))),
+        Motion("text-slide", R.string.text_motion_slide, Glide, fx = listOf(letters(6f, x = -140f))),
+        Motion("text-words", R.string.text_motion_words, Glide, fx = listOf(letters(1.6f, y = 110f, unit = 1))),
+        Motion("text-lines", R.string.text_motion_lines, Glide, fx = listOf(letters(0.8f, y = 130f, unit = 2))),
+        Motion("text-pop", R.string.text_motion_pop, Easing.Linear, fx = listOf(reveal(6, 4f))),
+        Motion("text-grow", R.string.text_motion_grow, Glide, fx = listOf(letters(5f, scale = -1f))),
+        Motion("text-land", R.string.text_motion_land, Glide, fx = listOf(letters(4f, scale = 1.8f))),
+        Motion("text-unfold", R.string.text_motion_unfold, Glide, fx = listOf(letters(5f, y = 24f, stretch = -1f))),
+        Motion("text-twist", R.string.text_motion_twist, Glide, fx = listOf(letters(5f, y = 80f, turn = -50f))),
+        Motion("text-random", R.string.text_motion_random, Glide, fx = listOf(letters(6f, y = 60f, random = true))),
+        Motion("text-center", R.string.text_motion_center, Glide, fx = listOf(reveal(2, 6f, 70f, direction = 2))),
+        Motion("text-focus", R.string.text_motion_focus, Glide, fx = listOf(reveal(8, 7f, 90f))),
+        Motion("text-type", R.string.text_motion_type, Easing.Linear, fx = listOf(reveal(0, 0f))),
+        Motion("text-tracking", R.string.text_motion_tracking, Cinema, listOf(Fade), listOf(tracking(1.2f))),
+        Motion("text-cinema", R.string.text_motion_cinema, Cinema, listOf(Fade, scaled(1.12f, 1.12f)), listOf(tracking(0.6f), BlurFx)),
+    )
+}
+
 object Animations {
     val InOut: List<Motion> = listOf(
         Motion("fade", R.string.motion_fade, EaseOut, listOf(Fade), category = MotionCategory.Basic),
@@ -230,7 +275,7 @@ object Animations {
         "handheld" to R.string.motion_handheld,
     )
 
-    fun find(id: String?): Motion? = InOut.firstOrNull { it.id == id }
+    fun find(id: String?): Motion? = InOut.firstOrNull { it.id == id } ?: TextMotions.All.firstOrNull { it.id == id }
 
     fun loop(id: String, ms: Int, h: Float): Fx? {
         val hz = 1000f / ms
@@ -398,7 +443,7 @@ fun Scene.mediaLengthMs(layer: Layer): Int =
 
 private fun Fx.node(slot: MotionSlot, t0: Float, t1: Float, ease: String?, inSide: Boolean): XmlNode = XmlNode(
     "effect", linkedMapOf("id" to id, "hidden" to "false", "gen" to slot.xml),
-    fixed.map { (name, value) -> XmlNode("property", linkedMapOf("name" to name, "type" to if (value.startsWith("#")) "color" else if (value == "true") "bool" else "float", "value" to value)) } +
+    fixed.map { (name, value) -> XmlNode("property", linkedMapOf("name" to name, "type" to if (value.startsWith("#")) "color" else if (value == "true") "bool" else if (',' in value) "vec2" else "float", "value" to value)) } +
         keyed.map { (name, range) ->
             val (first, second) = if (inSide) range.second to range.first else range
             XmlNode("property", linkedMapOf("name" to name, "type" to "float"))

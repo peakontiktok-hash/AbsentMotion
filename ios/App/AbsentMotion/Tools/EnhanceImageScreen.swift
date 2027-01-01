@@ -65,7 +65,7 @@ private struct EnhanceBody: View {
     }
 
     private func copy(mode: EnhanceMode? = nil, cartoon: Bool? = nil, grain: Bool? = nil) -> EnhanceOptions {
-        options.doCopy(mode: mode ?? options.mode, cartoon: cartoon ?? options.cartoon, grain: grain ?? options.grain, quick: options.quick, max: options.max)
+        options.doCopy(mode: mode ?? options.mode, cartoon: cartoon ?? options.cartoon, grain: grain ?? options.grain, quick: options.quick, max: options.max, tune: options.tune)
     }
 
     private func choose() {

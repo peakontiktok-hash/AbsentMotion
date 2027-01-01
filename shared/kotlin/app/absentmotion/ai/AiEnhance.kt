@@ -45,18 +45,18 @@ enum class EnhanceMode(val xml: String, @StringRes val title: Int, @StringRes va
     fun fits(width: Int, height: Int): Boolean = width > 0 && height > 0 && min(width, height) <= maxShortSide
 }
 
-data class EnhanceOptions(val mode: EnhanceMode = EnhanceMode.Upscale2, val cartoon: Boolean = false, val grain: Boolean = false, val quick: Boolean = false, val max: Boolean = false) {
+data class EnhanceOptions(val mode: EnhanceMode = EnhanceMode.Upscale2, val cartoon: Boolean = false, val grain: Boolean = false, val quick: Boolean = false, val max: Boolean = false, val tune: Clarity? = null) {
     internal val model: AiModel get() = when {
         max && cartoon -> AiModel.CartoonMax
         max -> AiModel.DetailMax
         cartoon -> AiModel.Cartoon
         else -> AiModel.Detail
     }
-    internal val blend: AiModel? get() = if (!cartoon && !max && grain) AiModel.Grain else null
+    internal val blend: AiModel? get() = if (!cartoon && !max && (grain || tune != null)) AiModel.Grain else null
     internal val models: List<AiModel> get() = listOfNotNull(model, blend)
-    internal fun forPlatform(image: Boolean, desktop: Boolean): EnhanceOptions = copy(max = max && image && desktop)
-    val usesAi: Boolean get() = !(mode == EnhanceMode.Sharpen && quick)
-    val xml: String get() = mode.xml + (if (cartoon) "+cartoon" else "") + (if (!cartoon && grain) "+grain" else "") + (if (max) "+max" else "")
+    internal fun forPlatform(image: Boolean, desktop: Boolean): EnhanceOptions = copy(max = max && desktop && (image || tune != null))
+    val usesAi: Boolean get() = !(mode == EnhanceMode.Sharpen && quick && tune == null)
+    val xml: String get() = mode.xml + (if (cartoon) "+cartoon" else "") + (if (!cartoon && grain) "+grain" else "") + (if (max) "+max" else "") + tune?.let { "+${it.code}" }.orEmpty()
 
     internal fun gmacPerFrame(width: Int, height: Int): Double = model.gmacPerMegapixel *
         if (mode == EnhanceMode.Faces) FACE_MEGAPIXELS else width.toDouble() * height / 1e6 * TILE_OVERHEAD
@@ -65,7 +65,7 @@ data class EnhanceOptions(val mode: EnhanceMode = EnhanceMode.Upscale2, val cart
         fun parse(xml: String?): EnhanceOptions? {
             val parts = xml?.split('+') ?: return null
             val mode = EnhanceMode.entries.firstOrNull { it.xml == parts.first() } ?: return null
-            return EnhanceOptions(mode, "cartoon" in parts, "grain" in parts, max = "max" in parts)
+            return EnhanceOptions(mode, "cartoon" in parts, "grain" in parts, max = "max" in parts, tune = parts.firstNotNullOfOrNull(Clarity::parse))
         }
     }
 }
@@ -285,18 +285,22 @@ internal object AiEnhance {
             picture.getPixels(input, 0, width, 0, 0, width, height)
             if (picture.hasAlpha()) bleedUnderClear(input, width, height)
             progress(0.1f, AppText.get(R.string.ai_preparing))
-            val output = (open?.invoke() ?: AiNet.open(context, options.model, options.blend, GRAIN_WEIGHT)).use { net ->
+            val tune = options.tune?.settled(lookAt(input, width, height))
+            val clarity = tune?.let { ClarityWork(it, width, height, options.mode.scale) }
+            val ready = clarity?.clean(input)?.let { if (it === input) it else it.copyOf() } ?: input
+            val raw = (open?.invoke() ?: AiNet.open(context, options.model, options.blend, tune?.grainWeight ?: GRAIN_WEIGHT)).use { net ->
                 if (options.mode == EnhanceMode.Faces) {
                     val work = FaceWork(net, media.orientation)
                     var pixels: IntArray? = null
-                    work.frame(0, input, width, height) { _, frame -> pixels = frame }
+                    work.frame(0, if (clarity == null) ready else ready.copyOf(), width, height) { _, frame -> pixels = frame }
                     check(work.found) { AppText.get(R.string.ai_enhance_no_faces) }
                     checkNotNull(pixels)
-                } else upscaleInStrips(net, input, width, height, options.mode.scale, (height / 10).coerceIn(64, AiNet.TILE)) { done ->
+                } else upscaleInStrips(net, ready, width, height, options.mode.scale, (height / 10).coerceIn(64, AiNet.TILE)) { done ->
                     progress(0.1f + 0.85f * done, AppText.get(R.string.tools_enhance_running, (done * 100).toInt()))
                 }
             }
             coroutineContext.ensureActive()
+            val output = clarity?.finish(ready, raw) ?: raw
             val scale = options.mode.scale
             if (picture.hasAlpha() && scale > 1) {
                 scaledAlpha(input, width, height, scale, output)
@@ -322,6 +326,7 @@ internal object AiEnhance {
         check(options.mode.fits(media.width, media.height)) { capText(options.mode) }
         progress(0f, AppText.get(R.string.ai_loading_ai_model))
         AiDevice.probeGpu(context, options.model)
+        if (options.tune != null) return tuned(context, layer, media, options, options.tune, progress)
         val net = AiNet.open(context, options.model, options.blend, GRAIN_WEIGHT)
         return net.use {
             val faces = if (options.mode == EnhanceMode.Faces) FaceWork(net, media.orientation) else null
@@ -332,6 +337,28 @@ internal object AiEnhance {
                     error(AppText.get(R.string.ai_enhance_no_faces))
                 }
             }
+        }
+    }
+
+    private suspend fun tuned(context: Context, layer: Layer, media: MediaDeclaration, options: EnhanceOptions, tune: Clarity, progress: AiProgress): AiMedia {
+        var net: AiNet? = null
+        var faces: FaceWork? = null
+        var settled: Clarity = tune
+        try {
+            val frames = ClarityFrames(tune, options.mode.scale, { settled = it }) {
+                val opened = AiNet.open(context, options.model, options.blend, settled.grainWeight)
+                net = opened
+                if (options.mode == EnhanceMode.Faces) FaceWork(opened, media.orientation).also { faces = it }
+                else FrameWork { pts, argb, width, height, emit -> emit(pts, opened.upscale(argb, width, height, options.mode.scale)) }
+            }
+            return rewriteVideo(context, VideoJob(layer, media, options.mode.scale), progress, frames).also {
+                if (faces?.found == false) {
+                    it.file.delete()
+                    error(AppText.get(R.string.ai_enhance_no_faces))
+                }
+            }
+        } finally {
+            net?.close()
         }
     }
 

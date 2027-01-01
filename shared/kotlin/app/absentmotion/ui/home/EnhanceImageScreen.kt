@@ -42,8 +42,12 @@ import app.absentmotion.tools.compressFolder
 import app.absentmotion.tools.outputName
 import app.absentmotion.tools.readPicked
 import app.absentmotion.ui.RiskDialog
+import app.absentmotion.ui.editor.effects.ClarityNames
+import app.absentmotion.ui.editor.effects.ClarityRows
 import app.absentmotion.ui.editor.effects.CompareImages
 import app.absentmotion.ui.editor.effects.EnhanceCompare
+import app.absentmotion.ui.editor.effects.clarityIndex
+import app.absentmotion.ui.editor.effects.clarityPicked
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -121,7 +125,10 @@ internal fun EnhanceImageScreen(onClose: () -> Unit) {
                 ChoiceRow(stringResource(mode.title), stringResource(mode.imageHint), options.mode == mode, !work.running) { work.change { options = options.copy(mode = mode) }; close() }
             }
         }
-        if (!options.cartoon && !options.max) ChoiceRow(stringResource(R.string.ai_enhance_grain), null, options.grain, !work.running) { work.change { options = options.copy(grain = !options.grain) } }
+        Label(stringResource(R.string.clarity_title))
+        Chips(ClarityNames.map { stringResource(it) }, clarityIndex(options.tune), !work.running) { i -> work.change { options = options.copy(tune = clarityPicked(i, options.tune)) } }
+        ClarityRows(options.tune, true, Am.HomeInk, Am.HomeDim, !work.running) { work.change { options = options.copy(tune = it) } }
+        if (!options.cartoon && !options.max && options.tune == null) ChoiceRow(stringResource(R.string.ai_enhance_grain), null, options.grain, !work.running) { work.change { options = options.copy(grain = !options.grain) } }
         Text(note, Modifier.padding(top = 12.dp), color = if (source != null && !fits) Am.Accent else Am.HomeDim, fontSize = 14.sp, lineHeight = 19.sp)
         Spacer(Modifier.height(24.dp))
     }) {

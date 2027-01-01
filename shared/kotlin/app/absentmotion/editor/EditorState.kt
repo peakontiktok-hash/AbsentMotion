@@ -332,6 +332,8 @@ class EditorState(
     var userTool by mutableStateOf<String?>(null)
     var userPanel by mutableStateOf<String?>(null)
     var splitLayer by mutableStateOf<Long?>(null)
+    var textMotions by mutableStateOf(false)
+    var clarityAsk by mutableStateOf<Long?>(null)
     var smoothSlowmoLayer by mutableStateOf<Long?>(null)
     var cutoutFix by mutableStateOf<Long?>(null)
 

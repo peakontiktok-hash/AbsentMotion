@@ -44,6 +44,7 @@ import app.absentmotion.model.withEffectsPasted
 import app.absentmotion.model.withEffectProperty
 import app.absentmotion.model.keyframes
 import app.absentmotion.model.stretchAt
+import app.absentmotion.model.glided
 import app.absentmotion.model.ShapeDef
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.formatColor
@@ -449,6 +450,11 @@ fun EditorState.pasteCurveToAll() {
     val ref = keyTarget?.ref ?: return
     val curve = compatibleCurve(ref, copiedCurve) ?: return
     editKeyValue { it.withEasingEverywhere(ref, curve) }
+}
+
+fun EditorState.smoothPath() {
+    val ref = keyTarget?.ref ?: return
+    editKeyValue { layer -> layer.element(ref)?.let { layer.withElement(ref, it.withKeyframes(it.keyframes.glided())) } ?: layer }
 }
 
 internal fun Scene.centred(layer: Layer, timeMs: Int): Layer {

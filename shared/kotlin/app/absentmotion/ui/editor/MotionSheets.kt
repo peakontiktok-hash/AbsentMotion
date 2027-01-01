@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -102,6 +103,7 @@ import app.absentmotion.model.MOTION_MAX_MS
 import app.absentmotion.model.MOTION_MIN_MS
 import app.absentmotion.model.Motion
 import app.absentmotion.model.MotionCategory
+import app.absentmotion.model.TextMotions
 import app.absentmotion.model.MotionSlot
 import app.absentmotion.model.TransitionKind
 import app.absentmotion.model.canAnimate
@@ -289,18 +291,21 @@ internal fun AnimationChoices(state: EditorState, ids: Set<Long>, onPick: (() ->
     val id = ids.firstOrNull { state.scene.layer(it)?.canAnimate == true } ?: return
     var tab by remember { mutableIntStateOf(0) }
     var category by remember { mutableStateOf<MotionCategory?>(null) }
+    val worded = state.scene.layers.filter { it.id in ids && it.canAnimate }.let { all -> all.isNotEmpty() && all.all { it.kind == "text" } }
+    var words by remember(worded) { mutableStateOf(worded && state.textMotions) }
     val slot = MotionSlot.entries[tab]
     val layer = state.scene.layer(id)
     val record = layer?.motion(slot)
     val chosen = record?.takeUnless { it.transition }?.id
     val loop = slot == MotionSlot.Loop
     val activeCategory = if (loop) null else category
-    var ms by remember(tab) { mutableIntStateOf(record?.takeUnless { it.transition }?.ms ?: if (loop) 1000 else 500) }
+    val textOnly = worded && words && !loop
+    var ms by remember(tab) { mutableIntStateOf(record?.takeUnless { it.transition }?.ms ?: if (loop) 1000 else if (words) 1200 else 500) }
     val clock = rememberClock()
     val pictures = rememberMotionPictures()
     val chipScroll = rememberScrollState()
     val gridState = rememberLazyGridState()
-    LaunchedEffect(tab, activeCategory) { gridState.scrollToItem(0) }
+    LaunchedEffect(tab, activeCategory, textOnly) { gridState.scrollToItem(0) }
     LaunchedEffect(loop) { if (loop) chipScroll.scrollTo(0) }
     fun apply(motionId: String?, key: Any? = null) {
         val count = state.scene.layers.count { it.id in ids && it.canAnimate }
@@ -312,19 +317,20 @@ internal fun AnimationChoices(state: EditorState, ids: Set<Long>, onPick: (() ->
         Choices(listOf(stringResource(R.string.animation_in), stringResource(R.string.animation_out), stringResource(R.string.animation_loop)), tab) { tab = it }
     }
     CategoryRow(chipScroll) {
-        CategoryChip(stringResource(R.string.animation_category_all), activeCategory == null) {
-            if (!loop) category = null
+        CategoryChip(stringResource(R.string.animation_category_all), activeCategory == null && !textOnly) {
+            if (!loop) { category = null; words = false }
         }
+        if (!loop && worded) Box(Modifier.testTag("text-motions")) { CategoryChip(stringResource(R.string.text_motion_title), textOnly) { words = true; category = null; if (chosen == null) ms = 1200 } }
         if (!loop) MotionCategory.entries.forEach { cat ->
             Box(Modifier.tutorialTarget("animation_shake".takeIf { onPick != null && cat == MotionCategory.Shake })) {
-                CategoryChip(stringResource(cat.label), category == cat) { category = cat }
+                CategoryChip(stringResource(cat.label), category == cat) { category = cat; words = false }
             }
         }
     }
     Spacer(Modifier.height(4.dp))
-    val items: List<AnimationItem> = remember(loop, activeCategory) {
+    val items: List<AnimationItem> = remember(loop, activeCategory, textOnly) {
         if (loop) listOf(AnimationItem.None) + Animations.Loops.map { AnimationItem.Loop(it.first, it.second) }
-        else listOf(AnimationItem.None) + (if (activeCategory == null) Animations.InOut else Animations.InOut.filter { it.category == activeCategory }).map { AnimationItem.InOut(it) }
+        else listOf(AnimationItem.None) + (if (textOnly) TextMotions.All else if (activeCategory == null) Animations.InOut else Animations.InOut.filter { it.category == activeCategory }).map { AnimationItem.InOut(it) }
     }
     TileGrid(
         items = items,
@@ -337,7 +343,7 @@ internal fun AnimationChoices(state: EditorState, ids: Set<Long>, onPick: (() ->
             is AnimationItem.InOut -> {
                 val picture = pictures[item.motion.tilePicture()]
                 Tile(stringResource(item.motion.label), item.motion.id == chosen, modifier, { apply(item.motion.id) }) {
-                    drawAnimation(item.motion, slot == MotionSlot.In, clock.value, picture)
+                    if (textOnly) drawTextMotion(item.motion, slot == MotionSlot.In, clock.value) else drawAnimation(item.motion, slot == MotionSlot.In, clock.value, picture)
                 }
             }
             is AnimationItem.Loop -> {

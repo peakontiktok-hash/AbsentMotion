@@ -118,7 +118,7 @@ internal class ClarityWork(private val set: Clarity, private val width: Int, pri
         val damage = max(set.noise, set.compression * 3 / 4)
         val merged = if (linked && last != null && damage > 0) blendAlong(eased, last, 1, 0.4f + 0.42f * damage / 100f, 3f + damage * 0.17f) else eased
         val out = if (set.noise > 0) smoothFlat(merged, if (linked) 0.6f else 1f) else merged
-        before = merged
+        before = if (merged === argb) argb.copyOf() else merged
         beforeLight = pyramid
         return out
     }
@@ -414,5 +414,17 @@ internal class ClarityWork(private val set: Clarity, private val width: Int, pri
             }
         }
         return out
+    }
+}
+
+internal class ClarityFrames(private val set: Clarity, private val scale: Int, private val settle: (Clarity) -> Unit, private val open: suspend () -> FrameWork) : FrameWork {
+    private var work: ClarityWork? = null
+    private var inner: FrameWork? = null
+
+    override suspend fun frame(pts: Long, argb: IntArray, width: Int, height: Int, emit: suspend (Long, IntArray) -> Unit) {
+        val now = work ?: ClarityWork(set.settled(lookAt(argb, width, height)).also(settle), width, height, scale).also { work = it }
+        val net = inner ?: open().also { inner = it }
+        val clean = now.clean(argb)
+        net.frame(pts, if (clean === argb) argb.copyOf() else clean.copyOf(), width, height) { at, sharp -> emit(at, now.finish(clean, sharp)) }
     }
 }
