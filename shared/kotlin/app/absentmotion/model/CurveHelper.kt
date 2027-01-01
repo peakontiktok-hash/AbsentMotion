@@ -21,18 +21,18 @@ private fun bezier(x1: Float, y1: Float, x2: Float, y2: Float) =
 
 private fun Keyframe.numbers(): FloatArray? = v.trim().split(' ', ',').filter { it.isNotEmpty() }.map { it.toFloatOrNull()?.takeIf { f -> f.isFinite() } ?: return null }.toFloatArray().takeIf { it.isNotEmpty() }
 
-private class Stretch(val change: FloatArray, val span: Float, val easing: Easing) {
+private class KeySpan(val change: FloatArray, val span: Float, val easing: Easing) {
     val size: Float = sqrt(change.sumOf { (it * it).toDouble() }).toFloat()
     val still: Boolean get() = size < 1e-6f
 }
 
-private fun List<Keyframe>.stretch(end: Int): Stretch? {
+private fun List<Keyframe>.stretch(end: Int): KeySpan? {
     if (end < 1 || end > lastIndex) return null
     val a = this[end - 1].numbers()
     val b = this[end].numbers()
     val span = (this[end].t - this[end - 1].t).takeIf { it > 1e-7f } ?: return null
     val change = if (a == null || b == null || a.size != b.size) floatArrayOf(if (this[end].v == this[end - 1].v) 0f else 1f) else FloatArray(a.size) { b[it] - a[it] }
-    return Stretch(change, span, Easing.parse(this[end].e))
+    return KeySpan(change, span, Easing.parse(this[end].e))
 }
 
 internal fun Easing.edgeSlope(atEnd: Boolean): Float {
@@ -47,7 +47,7 @@ internal fun Easing.edgeSlope(atEnd: Boolean): Float {
     return (y / max(x, 1e-3f)).coerceIn(-40f, 40f)
 }
 
-private fun carried(from: Stretch, to: Stretch, slope: Float): Float? {
+private fun carried(from: KeySpan, to: KeySpan, slope: Float): Float? {
     if (from.still || to.still || from.change.size != to.change.size) return null
     val along = from.change.indices.sumOf { (from.change[it] * to.change[it]).toDouble() }.toFloat() / (to.size * to.size)
     return slope * along * to.span / from.span
@@ -101,7 +101,7 @@ private fun glideSlope(keys: List<Keyframe>, at: Int): FloatArray? {
     }
 }
 
-private fun slopeOf(speed: FloatArray?, here: Stretch): Float {
+private fun slopeOf(speed: FloatArray?, here: KeySpan): Float {
     if (speed == null || here.still) return 0f
     return (speed.indices.sumOf { (speed[it] * here.change[it]).toDouble() }.toFloat() / (here.size * here.size) * here.span).coerceIn(0f, 3f)
 }

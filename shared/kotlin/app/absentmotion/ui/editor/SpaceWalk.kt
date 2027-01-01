@@ -78,7 +78,7 @@ internal object SpaceWalk {
     }
 
     val step: FloatArray get() {
-        fun on(vararg keys: Key) = if (keys.any { it in held }) 1f else 0f
+        fun on(key: Key, arrow: Key = key) = if (key in held || arrow in held) 1f else 0f
         val fast = if (Key.ShiftLeft in held || Key.ShiftRight in held) 3f else 1f
         return floatArrayOf(
             (on(Key.D, Key.DirectionRight) - on(Key.A, Key.DirectionLeft) + stick.x) * fast,
