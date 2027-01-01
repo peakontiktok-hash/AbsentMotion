@@ -4,8 +4,6 @@ import android.net.Uri
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.*
-import app.absentmotion.fonts.FontLibrary
-import app.absentmotion.fonts.prepareText
 import app.absentmotion.editor.CameraTrackSpot
 import app.absentmotion.editor.CameraTrackResult
 import app.absentmotion.R
@@ -157,14 +155,17 @@ class DeskStudioToolsTest {
         for (i in 1..3) assertTrue(keys().joins(i).let { it.startsSmooth && it.endsSmooth })
     }
 
-    private val words = """<scene width="640" height="360" fps="30" totalTime="3000" bgcolor="#ff101828"><text id="1" startTime="0" endTime="3000" fillType="color" size="58" wrapWidth="600" align="center"><transform><location value="320,180,0"/></transform><fillColor value="#ffffffff"/><content>Smooth motion</content></text></scene>"""
+    private val words = """<scene width="640" height="360" fps="30" totalTime="3000" bgcolor="#ff101828"><text id="1" startTime="0" endTime="3000" fillType="color" size="24" wrapWidth="600" align="center"><transform><location value="320,180,0"/></transform><fillColor value="#ffffffff"/><content>Smooth motion</content></text></scene>"""
 
     @Test fun everyTextAnimationRevealsTheText() = desk("words-all", words) {
-        val fonts = FontLibrary(android.content.Desk.context)
         val wrong = ArrayList<String>()
-        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+        run {
             val start = Scene.parse(words)
-            fun render(scene: Scene, t: Int): BufferedImage { engine.setScene(Scene.parse(fonts.prepareText(scene.node.toXml(), t)), root); return engine.render(t, 320, 180).let { p -> BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } } }
+            fun render(scene: Scene, t: Int): BufferedImage {
+                val file = File("build/words.png").absoluteFile
+                assertTrue(work { app.engine.stillPng(scene, t, 320, 180, file) })
+                return ImageIO.read(file).let { p -> BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } }
+            }
             fun ink(i: BufferedImage) = (0 until 180).sumOf { y -> (0 until 320).sumOf { x -> ((i.getRGB(x, y) and 255) - 40).coerceAtLeast(0) } }
             val rest = render(start, 2000)
             val times = listOf(33, 250, 450, 700, 1000, 1400)
