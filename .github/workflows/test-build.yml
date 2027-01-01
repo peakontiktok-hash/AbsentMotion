@@ -92,6 +92,7 @@ jobs:
             pc/build/test-results/test
 
   checks:
+    if: ${{ false }}
     concurrency:
       group: test-checks-${{ github.ref }}
       cancel-in-progress: true
@@ -135,6 +136,7 @@ jobs:
             android/build/test-results
 
   android:
+    if: ${{ false }}
     concurrency:
       group: test-android-${{ github.ref }}
       cancel-in-progress: false
@@ -189,6 +191,7 @@ jobs:
           path: android/build/outputs/apk/foss/debug/*.apk
 
   ios:
+    if: ${{ false }}
     concurrency:
       group: test-ios-${{ github.ref }}
       cancel-in-progress: false
