@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -44,6 +45,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 internal enum class TilePicture { Move, Bounce, Shake, BlurShake, Split, Glitch, Light, Blur, MotionBlur, Warp, Flip }
 
@@ -477,39 +479,88 @@ internal fun DrawScope.drawAnimation(motion: Motion, inSide: Boolean, clock: Flo
     drawPose(motion.pose(u, inSide, size.width, size.height), Am.Accent, true, clock, picture)
 }
 
+private fun flowed(away: Float, bounce: Float): Float {
+    val u = 1f - away.coerceIn(0f, 1f)
+    val damp = 1f - 0.66f * bounce
+    val speed = 9f + 5f * bounce
+    fun left(x: Float): Float {
+        if (damp > 0.995f) return (1f + speed * x) * kotlin.math.exp(-speed * x)
+        val turn = sqrt(1f - damp * damp)
+        return kotlin.math.exp(-damp * speed * x) * (cos(speed * turn * x) + damp / turn * sin(speed * turn * x))
+    }
+    return left(u) - u * left(1f)
+}
+
+private const val PREVIEW_LETTERS = 6
+
 internal fun DrawScope.drawTextMotion(motion: Motion, inSide: Boolean, clock: Float) {
-    val u = (if (inSide) clock / 0.7f else (clock - 0.2f) / 0.7f).coerceIn(0f, 1f)
+    val u = (if (inSide) clock / 0.75f else (clock - 0.15f) / 0.75f).coerceIn(0f, 1f)
     val eased = motion.curve(inSide).at(u)
     val away = if (inSide) 1f - eased else eased
     val effect = motion.fx.first()
     fun set(name: String) = effect.fixed[name]?.toFloatOrNull() ?: 0f
-    val bars = 6
     val step = size.width * 0.115f
     val tall = size.height * 0.34f
+    val middle = Offset(size.width / 2f, size.height / 2f)
     val shuffle = intArrayOf(3, 0, 5, 1, 4, 2)
-    val moves = effect.fixed["position"]?.split(',')?.map { (it.toFloatOrNull() ?: 0f) / 260f * size.height } ?: listOf(0f, 0f)
-    val tracked = effect.id == "absent.textspacing"
-    val look = if (effect.id == "absent.textprogress") set("appearance").toInt() else -1
-    for (i in 0 until bars) {
-        val unit = when (set("unit").toInt()) { 1 -> i / 3 * 3; 2 -> 0; else -> i }
-        val order = if (effect.fixed["randomOrder"] == "true") shuffle[i] else if (set("direction") == 2f) (if (i < 3) 2 - i else i - 3) * 2 else unit
-        val w = if (tracked) away else (1f - ((1f - away) * (bars + 3f) - order) / 4f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-        var scale = 1f + set("scaleBy") * w
-        var dy = moves[1] * w
-        var alpha = 1f - w
-        when (look) {
-            0 -> alpha = if (w < 0.99f) 1f else 0f
-            2 -> dy = tall * 0.7f * w
-            6 -> { scale = 1f - 2.70158f * w * w * w + 1.70158f * w * w; alpha = min(1f, (1f - w) * 4f) }
-            8 -> scale = 1f + 0.5f * w
+    val moves = effect.fixed["position"]?.split(',')?.map { (it.toFloatOrNull() ?: 0f) / 100f * tall } ?: listOf(0f, 0f)
+    val typed = effect.id == "absent.textprogress"
+    val masked = effect.fixed["mask"] == "true"
+    val whole = effect.fixed["anchorTo"] == "0"
+    val spread = 1.6f + set("overlap") / 2f
+    val zoom = motion.looks.isNotEmpty()
+    fun letter(i: Int) {
+        val group = when (set("unit").toInt()) { 1 -> i / 3 * 3; 2 -> 0; else -> i }
+        val rank = when {
+            effect.fixed["randomOrder"] == "true" -> shuffle[i]
+            set("order") == 1f -> PREVIEW_LETTERS - 1 - group
+            set("order") == 2f -> if (i < 3) 2 - i else i - 3
+            else -> group
         }
-        val x = size.width / 2f + (i - (bars - 1) / 2f) * step * (if (tracked) 1f + away * 0.8f else 1f) + moves[0] * w
+        val plain = (1f - ((1f - away) * (PREVIEW_LETTERS + spread) - rank) / spread).coerceIn(0f, 1f)
+        val w = if (typed) (if (plain < 0.99f) 0f else 1f) else flowed(plain, set("bounce"))
+        val seen = if (typed) 1f - w else if (set("alpha") < 0f) ((1f - plain) * 3.2f).coerceIn(0f, 1f) else 1f
+        if (seen <= 0.01f) return
+        val scale = 1f + set("scaleBy") * w
         val high = tall * scale * (1f + set("stretch") * w).coerceAtLeast(0f)
         val wide = step * 0.62f * scale
-        if (alpha <= 0.01f || high <= 0.5f || wide <= 0.5f) continue
-        rotate(set("rotation") * w, Offset(x, size.height / 2f + dy)) {
-            drawRoundRect(Am.Accent.copy(alpha = alpha.coerceIn(0f, 1f)), Offset(x - wide / 2f, size.height / 2f + dy - high / 2f), Size(wide, high), CornerRadius(wide * 0.3f))
+        if (high <= 0.5f || wide <= 0.5f) return
+        val home = Offset(middle.x + (i - (PREVIEW_LETTERS - 1) / 2f) * step, middle.y)
+        val pivot = Offset(if (whole) middle.x else home.x, home.y + when (set("hinge").toInt()) { 1 -> -tall / 2f; 2 -> tall / 2f; else -> 0f })
+        val tiltX = Math.toRadians((set("tiltX") * w).toDouble()).toFloat()
+        val tiltY = Math.toRadians((set("tiltY") * w).toDouble()).toFloat()
+        val spin = Math.toRadians((set("rotation") * w).toDouble()).toFloat()
+        val lens = tall * 9f
+        val push = (set("depth") * w / 100f * tall).coerceAtMost(lens * 0.85f)
+        val shift = Offset(moves[0] * w + (home.x - middle.x) * set("gather") * w, moves[1] * w)
+        fun placed(x: Float, y: Float, back: Float): Offset {
+            val ox = home.x + x - pivot.x
+            val oy = home.y + y - pivot.y
+            val rx = ox * cos(spin) - oy * sin(spin)
+            val ry = ox * sin(spin) + oy * cos(spin)
+            val yy = ry * cos(tiltX) - back * sin(tiltX)
+            val z1 = ry * sin(tiltX) + back * cos(tiltX)
+            val xx = rx * cos(tiltY) + z1 * sin(tiltY)
+            val zz = -rx * sin(tiltY) + z1 * cos(tiltY) + push
+            val k = lens / (lens - zz).coerceAtLeast(lens * 0.1f)
+            return Offset(middle.x + (pivot.x + shift.x + xx - middle.x) * k, middle.y + (pivot.y + shift.y + yy - middle.y) * k)
         }
+        fun face(back: Float) = androidx.compose.ui.graphics.Path().apply {
+            val corners = listOf(-1f to -1f, 1f to -1f, 1f to 1f, -1f to 1f).map { (x, y) -> placed(x * wide / 2f, y * high / 2f, back) }
+            moveTo(corners[0].x, corners[0].y)
+            for (c in corners.drop(1)) lineTo(c.x, c.y)
+            close()
+        }
+        val soft = (set("blurBy") * abs(w) / 24f).coerceIn(0f, 1f)
+        val ink = Am.Accent.copy(alpha = seen * (1f - 0.55f * soft))
+        if (soft > 0.05f) drawPath(face(0f), Am.Accent.copy(alpha = seen * 0.25f), style = androidx.compose.ui.graphics.drawscope.Stroke(wide * soft))
+        val thick = set("thickness") / 100f * tall * min(1f, abs(w) * 2f + (abs(tiltX) + abs(tiltY)) * 4f)
+        if (thick > 0.3f) for (k in 5 downTo 1) drawPath(face(-thick * k / 5f), androidx.compose.ui.graphics.lerp(Color.Black, Am.Accent, 0.45f).copy(alpha = seen))
+        drawPath(face(0f), ink)
+    }
+    val scaledBy = if (zoom) 1f + 0.14f * away else 1f
+    scale(scaledBy, scaledBy, middle) {
+        if (masked) clipRect(0f, middle.y - tall * 0.58f, size.width, middle.y + tall * 0.58f) { repeat(PREVIEW_LETTERS) { letter(it) } } else repeat(PREVIEW_LETTERS) { letter(it) }
     }
 }
 

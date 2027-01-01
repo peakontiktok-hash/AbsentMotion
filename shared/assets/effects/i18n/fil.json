@@ -10943,6 +10943,12 @@
       "Component"
      ]
     },
+    "blurBy": {
+     "label": "Blur"
+    },
+    "bounce": {
+     "label": "Bounce"
+    },
     "curve": {
      "label": "Hugis",
      "options": [
@@ -10953,6 +10959,9 @@
       "Pababa",
       "Bilog"
      ]
+    },
+    "depth": {
+     "label": "Lalim"
     },
     "easeIn": {
      "label": "Ease In"
@@ -10970,8 +10979,36 @@
       "Standard"
      ]
     },
+    "flow": {
+     "label": "Flow"
+    },
+    "gather": {
+     "label": "Kalat"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "Gitna",
+      "Itaas",
+      "Ibaba"
+     ]
+    },
+    "lens": {
+     "label": "Perspektibo"
+    },
+    "mask": {
+     "label": "Mask"
+    },
     "offset": {
      "label": "Phase"
+    },
+    "order": {
+     "label": "Pagkakasunod",
+     "options": [
+      "Mula sa Simula",
+      "Mula sa Dulo",
+      "Mula sa Gitna"
+     ]
     },
     "overlap": {
      "label": "Overlap"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "Seed"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "Pagkakinis"
     },
@@ -11006,6 +11046,15 @@
       "Klasiko",
       "Karaniwan"
      ]
+    },
+    "thickness": {
+     "label": "Kapal"
+    },
+    "tiltX": {
+     "label": "Pag-ikot X"
+    },
+    "tiltY": {
+     "label": "Pag-ikot Y"
     },
     "tint": {
      "label": "Tint"

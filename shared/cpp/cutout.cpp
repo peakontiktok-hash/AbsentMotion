@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 #include <cstdlib>
 
 namespace cutout {
@@ -533,6 +534,97 @@ bool spread(const float *from, float *to, int w, int h, int reach) {
     return true;
 }
 
+bool firm(uint8_t *full, int width, int height) {
+    const int step = std::max(1, static_cast<int>(std::ceil(std::max(width, height) / 640.0)));
+    const int w = (width + step - 1) / step, h = (height + step - 1) / step;
+    const size_t n = static_cast<size_t>(w) * h;
+    Buffer<float> small(n), keep(n), solid(n);
+    Buffer<int> part(n), queue(n), away(n);
+    if (!small.data || !keep.data || !solid.data || !part.data || !queue.data || !away.data) return false;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            int sum = 0, count = 0;
+            for (int v = y * step; v < std::min(height, (y + 1) * step); v++)
+                for (int u = x * step; u < std::min(width, (x + 1) * step); u++) sum += full[static_cast<size_t>(v) * width + u], count++;
+            small[static_cast<size_t>(y) * w + x] = static_cast<float>(sum) / static_cast<float>(count * 255);
+        }
+    struct Patch { size_t from, size; double sum; bool edge; };
+    const auto patches = [&](auto &&inside) {
+        std::vector<Patch> found;
+        std::fill(part.data, part.data + n, -1);
+        size_t tail = 0;
+        for (size_t seed = 0; seed < n; seed++) {
+            if (part[seed] >= 0 || !inside(small[seed])) continue;
+            const size_t from = tail;
+            Patch patch{from, 0, 0, false};
+            queue[tail++] = static_cast<int>(seed);
+            part[seed] = static_cast<int>(found.size());
+            for (size_t head = from; head < tail; head++) {
+                const int at = queue[head], x = at % w, y = at / w;
+                patch.sum += small[at];
+                if (x == 0 || y == 0 || x == w - 1 || y == h - 1) patch.edge = true;
+                const int next[4] = {x > 0 ? at - 1 : -1, x + 1 < w ? at + 1 : -1, y > 0 ? at - w : -1, y + 1 < h ? at + w : -1};
+                for (int to : next)
+                    if (to >= 0 && part[to] < 0 && inside(small[to])) part[to] = static_cast<int>(found.size()), queue[tail++] = to;
+            }
+            patch.size = tail - from;
+            found.push_back(patch);
+        }
+        return found;
+    };
+    constexpr float Middle = .55f;
+    const std::vector<Patch> bodies = patches([&](float v) { return v >= Middle; });
+    size_t most = 0;
+    for (const Patch &p : bodies) if (p.sum / p.size > .8) most = std::max(most, p.size);
+    if (most < n / 2000) return true;
+    const auto distances = [&](auto &&from) {
+        size_t tail = 0;
+        for (size_t i = 0; i < n; i++) {
+            away[i] = from(i) ? 0 : 1 << 20;
+            if (away[i] == 0) queue[tail++] = static_cast<int>(i);
+        }
+        for (size_t head = 0; head < tail; head++) {
+            const int at = queue[head], x = at % w, y = at / w;
+            const int next[4] = {x > 0 ? at - 1 : -1, x + 1 < w ? at + 1 : -1, y > 0 ? at - w : -1, y + 1 < h ? at + w : -1};
+            for (int to : next)
+                if (to >= 0 && away[to] > away[at] + 1) away[to] = away[at] + 1, queue[tail++] = to;
+        }
+    };
+    std::vector<uint8_t> stays(bodies.size());
+    for (size_t i = 0; i < bodies.size(); i++) stays[i] = bodies[i].sum / bodies[i].size > .78 && bodies[i].size * 25 >= most;
+    std::vector<uint8_t> body(n);
+    for (size_t i = 0; i < n; i++) body[i] = part[i] >= 0 && stays[part[i]];
+    const int reach = std::max(4, static_cast<int>(std::lround(std::sqrt(static_cast<double>(most)) * .05)));
+    distances([&](size_t i) { return body[i] != 0; });
+    for (size_t i = 0; i < n; i++) {
+        const float t = std::clamp(1.6f - 1.6f * static_cast<float>(away[i]) / static_cast<float>(reach), 0.f, 1.f);
+        keep[i] = t * t * (3 - 2 * t);
+    }
+    const std::vector<Patch> gaps = patches([&](float v) { return v < Middle; });
+    for (size_t i = 0; i < n; i++) solid[i] = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (part[i] < 0) continue;
+        const Patch &p = gaps[part[i]];
+        if (!p.edge && p.size * 12 < most && (p.sum / p.size > .22 || p.size * 1500 < most)) solid[i] = 1, body[i] = 1;
+    }
+    distances([&](size_t i) { return body[i] == 0; });
+    const int skin = std::max(2, reach / 4);
+    for (size_t i = 0; i < n; i++) solid[i] = std::max(solid[i], std::clamp(static_cast<float>(away[i] - 1) / static_cast<float>(skin), 0.f, 1.f));
+    Taps rows(height, h, 0, height), cols(width, w, 0, width);
+    if (!rows.ok() || !cols.ok()) return false;
+    for (int y = 0; y < height; y++) {
+        const float *k0 = keep.data + static_cast<size_t>(rows.i0[y]) * w, *k1 = keep.data + static_cast<size_t>(rows.i1[y]) * w;
+        const float *s0 = solid.data + static_cast<size_t>(rows.i0[y]) * w, *s1 = solid.data + static_cast<size_t>(rows.i1[y]) * w;
+        uint8_t *out = full + static_cast<size_t>(y) * width;
+        for (int x = 0; x < width; x++) {
+            const float v = std::clamp((static_cast<float>(out[x]) / 255.f - .14f) / .7f, 0.f, 1.f);
+            const float held = v * mix(k0[cols.i0[x]], k0[cols.i1[x]], k1[cols.i0[x]], k1[cols.i1[x]], cols.f[x], rows.f[y]);
+            out[x] = byte(std::max(held, mix(s0[cols.i0[x]], s0[cols.i1[x]], s1[cols.i0[x]], s1[cols.i1[x]], cols.f[x], rows.f[y])));
+        }
+    }
+    return true;
+}
+
 int closeUp(const uint8_t *rgba, size_t stride, int width, int height, int size, float *alpha, int w, int h, uint8_t *full, const Pass &pass, const std::atomic<bool> &cancel) {
     Crop crop{0, 0, width, height};
     const bool found = subject(alpha, w, h, width, height, crop);
@@ -587,6 +679,7 @@ int closeUp(const uint8_t *rgba, size_t stride, int width, int height, int size,
             out[x] = byte(v > .985f ? 1.f : v < .012f ? 0.f : v);
         }
     }
+    if (!firm(full, width, height)) return -2;
     const int code = strands(rgba, stride, width, height, full, cancel);
     if (code != 0) return code;
     for (int y = 0; y < h; y++)

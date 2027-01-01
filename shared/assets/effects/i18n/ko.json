@@ -10943,6 +10943,12 @@
       "구성 요소"
      ]
     },
+    "blurBy": {
+     "label": "블러"
+    },
+    "bounce": {
+     "label": "바운스"
+    },
     "curve": {
      "label": "도형",
      "options": [
@@ -10953,6 +10959,9 @@
       "하강 경사",
       "둥글게"
      ]
+    },
+    "depth": {
+     "label": "깊이"
     },
     "easeIn": {
      "label": "이즈 인"
@@ -10970,8 +10979,36 @@
       "표준"
      ]
     },
+    "flow": {
+     "label": "플로우"
+    },
+    "gather": {
+     "label": "퍼짐"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "중심",
+      "위",
+      "아래"
+     ]
+    },
+    "lens": {
+     "label": "원근"
+    },
+    "mask": {
+     "label": "마스크"
+    },
     "offset": {
      "label": "위상"
+    },
+    "order": {
+     "label": "순서",
+     "options": [
+      "처음부터",
+      "끝에서부터",
+      "중심에서"
+     ]
     },
     "overlap": {
      "label": "겹침"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "시드"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "부드러움"
     },
@@ -11006,6 +11046,15 @@
       "클래식",
       "표준"
      ]
+    },
+    "thickness": {
+     "label": "두께"
+    },
+    "tiltX": {
+     "label": "X 회전"
+    },
+    "tiltY": {
+     "label": "Y 회전"
     },
     "tint": {
      "label": "색조"

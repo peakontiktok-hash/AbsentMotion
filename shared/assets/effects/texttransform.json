@@ -266,6 +266,202 @@
      0
     ]
    }
+  },
+  {
+   "id": "flow",
+   "label": "Flow",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "easing"
+  },
+  {
+   "id": "bounce",
+   "label": "Bounce",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "easing"
+  },
+  {
+   "id": "order",
+   "label": "Order",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "From Start",
+    "From End",
+    "From Center"
+   ],
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "range"
+  },
+  {
+   "id": "tiltX",
+   "label": "Rotation X",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "transform"
+  },
+  {
+   "id": "tiltY",
+   "label": "Rotation Y",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "transform"
+  },
+  {
+   "id": "depth",
+   "label": "Depth",
+   "type": "float",
+   "default": 0,
+   "min": -4000,
+   "max": 4000,
+   "step": 1,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "transform"
+  },
+  {
+   "id": "gather",
+   "label": "Spread",
+   "type": "float",
+   "default": 0,
+   "min": -1,
+   "max": 10,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "transform"
+  },
+  {
+   "id": "thickness",
+   "label": "Thickness",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 200,
+   "step": 0.5,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "transform"
+  },
+  {
+   "id": "hinge",
+   "label": "Hinge",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Center",
+    "Top",
+    "Bottom"
+   ],
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "transform"
+  },
+  {
+   "id": "lens",
+   "label": "Perspective",
+   "type": "float",
+   "default": 900,
+   "min": 60,
+   "max": 4000,
+   "step": 1,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "transform"
+  },
+  {
+   "id": "blurBy",
+   "label": "Blur",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 100,
+   "step": 0.1,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "visual"
+  },
+  {
+   "id": "mask",
+   "label": "Mask",
+   "type": "switch",
+   "default": false,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "visual"
+  },
+  {
+   "id": "sized",
+   "label": "Text Size",
+   "type": "switch",
+   "default": false,
+   "when": {
+    "version": [
+     1
+    ]
+   },
+   "section": "range"
   }
  ],
  "presets": [

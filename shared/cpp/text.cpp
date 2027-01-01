@@ -3,6 +3,7 @@
 #include <cctype>
 #include <bit>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <map>
@@ -21,6 +22,7 @@
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkFont.h"
 #include "include/core/SkFontMetrics.h"
+#include "include/core/SkM44.h"
 #include "include/core/SkBlurTypes.h"
 #include "include/core/SkMaskFilter.h"
 #include "include/core/SkTypeface.h"
@@ -55,7 +57,12 @@ struct TextLine {
     long start = -1;
     std::unique_ptr<Paragraph> paragraph;
 };
+struct LetterInk {
+    int from, to;
+    SkColor4f color;
+};
 struct TextLayout {
+    std::vector<LetterInk> inks;
     std::string content, family, path, align, emoji, flags, locale, variation;
     float size = 54, width = 512, height = 0, letterSpacing = 0, lineSpacing = 1;
     int weight = 400, index = 0;
@@ -523,6 +530,14 @@ std::shared_ptr<TextLayout> ParseText(const XmlNode& n) {
     text->axes = attr(n, "_fontAxes") == "true";
     text->variation = attr(n, "_fontVariation");
     text->pixel = attr(n, "textMetrics") == "pixel";
+    const std::string inks = attr(n, "letterColors");
+    for (const char* at = inks.c_str(); *at;) {
+        int from = 0, to = 0, used = 0;
+        unsigned color = 0;
+        if (std::sscanf(at, "%d-%d:#%8x%n", &from, &to, &color, &used) != 3 || used <= 0) break;
+        if (from >= 0 && to > from) text->inks.push_back({from, to, SkColor4f::FromColor(color)});
+        for (at += used; *at == ';';) at++;
+    }
     for (const auto& child : n.children) {
         if (child->name == "effect" && attr(*child, "id") == "absent.textpath" && attr(*child, "hidden") != "true") text->wrap = false;
     }
@@ -680,6 +695,9 @@ struct Glyph {
     float advance = 0;
     SkPath piece;
     int part = -1;
+    std::vector<std::pair<SkMatrix, float>> sides;
+    SkRect window = SkRect::MakeEmpty();
+    bool windowed = false;
 };
 
 int Choice(const LayerEffect& e, const char* name, float t, int fallback, int last) {
@@ -807,7 +825,20 @@ struct Look {
     SkVector move = {0, 0};
     float scale = 1, verticalStretch = 1, rotation = 0, alpha = 1, blur = 0;
     SkColor4f tint = {0, 0, 0, 0};
+    float tiltX = 0, tiltY = 0, depth = 0, thick = 0, gather = 0;
+    bool space = false;
 };
+
+float Flow(float w, float bounce) {
+    const float u = 1 - std::clamp(w, 0.0f, 1.0f), b = std::clamp(bounce, 0.0f, 1.0f);
+    const float damp = 1 - 0.66f * b, speed = 9 + 5 * b;
+    const auto left = [&](float x) {
+        if (damp > 0.995f) return (1 + speed * x) * std::exp(-speed * x);
+        const float turn = std::sqrt(1 - damp * damp);
+        return std::exp(-damp * speed * x) * (std::cos(speed * turn * x) + damp / turn * std::sin(speed * turn * x));
+    };
+    return left(u) - u * left(1);
+}
 
 Look Progress(const LayerEffect& e, float t, float v) {
     Look k;
@@ -829,14 +860,30 @@ Look Progress(const LayerEffect& e, float t, float v) {
 const int kCurveShapes[6] = {0, 5, 3, 1, 2, 4};
 
 Look Transform(const Layer& l, const LayerEffect& e, float t, float w) {
+    const float plain = w, flow = std::clamp(e.value("flow", t, 0), 0.0f, 1.0f);
     w += (w * w * (3 - 2 * w) - w) * std::clamp(e.value("smoothness", t, 0), 0.0f, 1.0f);
     Look k;
-    if (const Property* p = e.prop("position")) k.move = {p->anim.get(0, t, 0) * w, p->anim.get(1, t, 0) * w};
+    const float unit = e.value("sized", t, 0) >= 0.5f && l.text ? l.text->size / 100 : 1;
+    float veil = w;
+    if (flow > 0) {
+        const float away = std::clamp(plain, 0.0f, 1.0f), shown = std::clamp((1 - away) * 3.2f, 0.0f, 1.0f);
+        veil += (1 - shown * shown * (3 - 2 * shown) - veil) * flow;
+        w += (Flow(away, e.value("bounce", t, 0)) - w) * flow;
+    }
+    k.blur = std::fabs(w) * std::max(e.value("blurBy", t, 0), 0.0f) * unit;
+    k.tiltX = e.value("tiltX", t, 0) * w;
+    k.tiltY = e.value("tiltY", t, 0) * w;
+    k.depth = e.value("depth", t, 0) * w * unit;
+    k.gather = e.value("gather", t, 0) * w;
+    k.space = e.value("tiltX", t, 0) != 0 || e.value("tiltY", t, 0) != 0 || e.value("depth", t, 0) != 0;
+    const float turned = std::min(1.0f, (std::fabs(k.tiltX) + std::fabs(k.tiltY)) / 12 + std::fabs(w) * 2);
+    k.thick = k.space ? std::max(e.value("thickness", t, 0), 0.0f) * unit * turned : 0;
+    if (const Property* p = e.prop("position")) k.move = {p->anim.get(0, t, 0) * w * unit, p->anim.get(1, t, 0) * w * unit};
     k.scale = 1 + e.value("scaleBy", t, 0) * w;
     k.verticalStretch = std::max(0.0f, 1 + e.value("stretch", t, 0) * w);
     k.rotation = e.value("rotation", t, 0) * w;
     const float alpha = std::clamp(e.value("alpha", t, 0), -1.0f, 1.0f);
-    float faded = alpha < 0 ? -alpha * w : l.alight || e.value("fade", t, 0) >= 0.5f ? alpha * (1 - w) : 0.0f;
+    float faded = alpha < 0 ? -alpha * veil : l.alight || e.value("fade", t, 0) >= 0.5f ? alpha * (1 - veil) : 0.0f;
     if (l.alight) faded /= std::max(std::clamp(l.opacity.get(0, t, 1), 0.0f, 1.0f), 1e-4f);
     k.alpha = std::max(1 - faded, 0.0f);
     if (const Property* p = e.prop("tint")) {
@@ -902,6 +949,14 @@ void Apply(const Layer& l, float t, float seconds, const std::string& shown, con
                                        : e.value("randomOrder", t, 0) >= 0.5f ? textanim::kRandom : textanim::kFromStart;
         std::vector<int> rank = textanim::Ranks(count, direction, Seed(l, e, t), &steps);
         if (alight && direction == textanim::kRandom) rank = textanim::ShuffledRanks(count, e.value("seed", t, 1));
+        int ranks = count;
+        if (const int order = alight && direction != textanim::kRandom ? Choice(e, "order", t, 0, 2) : 0) {
+            rank = textanim::Ranks(count, order == 1 ? textanim::kFromEnd : textanim::kFromCentre, 0, &ranks);
+            ranks = std::max(ranks, 1);
+        }
+        const bool window = alight && e.value("mask", t, 0) >= 0.5f;
+        SkRect whole = SkRect::MakeEmpty();
+        if (alight) for (const Glyph& g : *glyphs) whole.join(g.bounds);
         std::vector<SkRect> box(count, SkRect::MakeEmpty());
         std::vector<SkPoint> fallback(count);
         for (size_t i = 0; i < glyphs->size(); i++) {
@@ -927,21 +982,78 @@ void Apply(const Layer& l, float t, float seconds, const std::string& shown, con
             } else {
                 looks[u] = progress ? Progress(e, t, textanim::Reveal(amount, rank[u], steps, softness) *
                                                          (1 - textanim::Reveal(std::clamp(start, 0.0f, 1.0f), rank[u], steps, softness)))
-                                    : Transform(l, e, t, alight ? AlightWeight(e, t, shape, rank[u], count)
+                                    : Transform(l, e, t, alight ? AlightWeight(e, t, shape, rank[u], ranks)
                                                              : textanim::RangeWeight(shape, rank[u], count, start + offset, end + offset));
                 if (alight && l.alight && e.value("style", t, 0) >= 0.5f) looks[u].alpha = std::sqrt(std::max(looks[u].alpha, 0.0f));
             }
             const SkPoint c = !progress && Choice(e, "anchorTo", t, 1, 1) == 0 ? SkPoint{0, 0}
                               : box[u].isEmpty() ? fallback[u] : box[u].center();
+            if (looks[u].space) continue;
+            if (looks[u].gather != 0) looks[u].move.fX += (c.fX - whole.centerX()) * looks[u].gather;
             matrices[u] = SkMatrix::Translate(-c.fX, -c.fY);
             matrices[u].postScale(looks[u].scale, looks[u].scale * looks[u].verticalStretch);
             matrices[u].postRotate(looks[u].rotation);
             matrices[u].postTranslate(c.fX + looks[u].move.fX, c.fY * looks[u].verticalStretch + looks[u].move.fY);
         }
+        std::vector<std::vector<std::pair<SkMatrix, float>>> sides(count);
+        for (int u = 0; u < count; u++) {
+            const Look& k = looks[u];
+            if (!k.space) continue;
+            const bool layerAnchor = Choice(e, "anchorTo", t, 1, 1) == 0;
+            const int hinge = Choice(e, "hinge", t, 0, 2);
+            SkPoint c = layerAnchor ? whole.center() : box[u].isEmpty() ? fallback[u] : box[u].center();
+            const SkRect edge = layerAnchor ? whole : box[u];
+            if (hinge == 1) c.fY = edge.top();
+            if (hinge == 2) c.fY = edge.bottom();
+            const float lens = std::max({e.value("lens", t, 900) * (e.value("sized", t, 0) >= 0.5f ? l.text->size / 100 : 1), edge.height() * 1.2f, 60.0f});
+            const SkPoint eye = {whole.centerX(), whole.centerY()};
+            const auto at = [&](float back) {
+                SkM44 view = SkM44::Translate(eye.fX, eye.fY);
+                SkM44 glass;
+                glass.setRC(3, 2, -1 / lens);
+                view.preConcat(glass);
+                const float near = std::min(k.depth, lens * 0.9f);
+                view.preConcat(SkM44::Translate(c.fX - eye.fX + k.move.fX + (c.fX - eye.fX) * k.gather, c.fY - eye.fY + k.move.fY, near));
+                view.preConcat(SkM44::Rotate({0, 1, 0}, k.tiltY * SK_FloatPI / 180));
+                view.preConcat(SkM44::Rotate({1, 0, 0}, k.tiltX * SK_FloatPI / 180));
+                view.preConcat(SkM44::Rotate({0, 0, 1}, k.rotation * SK_FloatPI / 180));
+                view.preConcat(SkM44::Scale(k.scale, k.scale * k.verticalStretch, 1));
+                view.preConcat(SkM44::Translate(-c.fX, -c.fY, back));
+                return view.asM33();
+            };
+            matrices[u] = at(0);
+            if (k.thick > 0.25f) {
+                const int steps3d = std::clamp((int)std::ceil(k.thick / 1.5f), 2, 28);
+                const bool behind = std::cos(k.tiltX * SK_FloatPI / 180) * std::cos(k.tiltY * SK_FloatPI / 180) < 0;
+                for (int s = steps3d; s >= 1; s--) {
+                    const float far = behind ? 1 - (float)(s - 1) / steps3d : (float)s / steps3d;
+                    sides[u].push_back({at(-k.thick * far), 0.42f + 0.22f * (1 - far)});
+                }
+                if (behind) {
+                    const SkMatrix face = matrices[u];
+                    matrices[u] = at(-k.thick);
+                    sides[u].back().first = face;
+                    std::rotate(sides[u].begin(), sides[u].end() - 1, sides[u].end());
+                }
+            }
+        }
         for (size_t i = 0; i < glyphs->size(); i++) {
             if (unit[i] < 0) continue;
             Glyph& g = (*glyphs)[i];
             const Look& k = looks[unit[i]];
+            if (window) {
+                const SkRect line = g.bounds;
+                SkFontMetrics metrics;
+                g.font.getMetrics(&metrics);
+                g.window = SkRect::MakeLTRB(std::min(line.left(), whole.left()) - whole.width(), g.at.fY + metrics.fAscent, std::max(line.right(), whole.right()) + whole.width(), g.at.fY + metrics.fDescent);
+                g.windowed = true;
+            }
+            g.sides.clear();
+            for (const auto& [matrix, shade] : sides[unit[i]]) {
+                SkMatrix side = g.matrix;
+                side.postConcat(matrix);
+                g.sides.push_back({side, shade});
+            }
             g.matrix.postConcat(matrices[unit[i]]);
             g.alpha *= k.alpha;
             g.blur = std::max(g.blur, k.blur);
@@ -1205,6 +1317,16 @@ std::vector<Glyph> Animate(const Layer& l, float t, int fps, bool skipPhysics = 
     Cut(l, t, &glyphs);
     textanim::Segments seg = textanim::Split(shown, WordBreaks(shown));
     Apply(l, t, (float)(t * std::max(0, l.endTime - l.startTime) / 1000.0), shown, seg, &glyphs);
+    if (!l.text->inks.empty()) {
+        std::vector<int> starts;
+        textanim::CodePoints(shown, &starts);
+        for (Glyph& g : glyphs) {
+            const int letter = (int)(std::upper_bound(starts.begin(), starts.end(), g.offset) - starts.begin()) - 1;
+            for (const LetterInk& ink : l.text->inks) {
+                if (letter >= ink.from && letter < ink.to) g.tint = Blend(ink.color, g.tint);
+            }
+        }
+    }
     OnPath(l, t, &glyphs);
     if (!skipPhysics) ApplyPhysics(l, seg, &glyphs);
     if (outSeg) *outSeg = std::move(seg);
@@ -1255,6 +1377,26 @@ void DrawGlyphs(SkCanvas* canvas, const std::vector<Glyph>& glyphs, SkColor4f co
         if (g.blur > 0.05f && colored) paint.setImageFilter(SkImageFilters::Blur(g.blur, g.blur, nullptr));
         else if (g.blur > 0.05f) paint.setMaskFilter(SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, g.blur));
         canvas->save();
+        if (g.windowed) canvas->clipRect(g.window, true);
+        if (!g.sides.empty() && !colored && g.alpha > 0.02f) {
+            SkPaint edge(paint);
+            edge.setMaskFilter(nullptr);
+            if (!inked) {
+                const SkColor4f face = g.tint.fA > 0 ? Blend(color, g.tint) : color;
+                for (const auto& [matrix, shade] : g.sides) {
+                    edge.setColorFilter(SkColorFilters::Blend(SkColor4f{face.fR * shade, face.fG * shade, face.fB * shade, 1}, nullptr, SkBlendMode::kSrcIn));
+                    canvas->save();
+                    canvas->concat(matrix);
+                    if (g.part >= 0) {
+                        canvas->translate(g.at.fX, g.at.fY);
+                        canvas->drawPath(g.piece, edge);
+                    } else {
+                        canvas->drawGlyphs({&g.id, 1}, {&g.at, 1}, {0, 0}, g.font, edge);
+                    }
+                    canvas->restore();
+                }
+            }
+        }
         canvas->concat(g.matrix);
         if (g.part >= 0) {
             canvas->translate(g.at.fX, g.at.fY);
@@ -1271,10 +1413,10 @@ bool TextEffect(const std::string& id) {
     return std::any_of(std::begin(kTextIds), std::end(kTextIds), [&](const char* k) { return id == k; });
 }
 bool TextAnimated(const Layer& layer) {
-    return layer.text && std::any_of(layer.effects.begin(), layer.effects.end(), [&](const LayerEffect& e) {
+    return layer.text && (!layer.text->inks.empty() || std::any_of(layer.effects.begin(), layer.effects.end(), [&](const LayerEffect& e) {
         if (e.hidden || !TextEffect(e.id) || e.id == "absent.fontweight" || e.id == "absent.textspacing") return false;
         return e.id != "absent.textphysics" || !layer.textGlyphs.empty();
-    });
+    }));
 }
 std::vector<float> TextGlyphBoxes(const Layer& layer, float t, int fps) {
     if (!layer.text) return {};

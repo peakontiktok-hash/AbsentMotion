@@ -24,6 +24,7 @@ private const val CUTOUT_LARGE_RAM = 11_000_000_000L
 enum class CutoutQuality(@StringRes val title: Int, @StringRes val hint: Int) {
     Standard(R.string.cutout_standard, R.string.cutout_standard_hint),
     Best(R.string.cutout_best, R.string.cutout_best_hint),
+    Anime(R.string.cutout_anime, R.string.cutout_anime_hint),
 }
 
 internal class CutoutChoice(private val read: () -> String?, private val write: (String) -> Unit) {
@@ -95,8 +96,27 @@ internal object BestCutout {
     suspend fun runSmall(context: Context, uri: String, original: MediaDeclaration?, limit: Int, cutout: Cutout = Cutout(), progress: AiProgress): AiMedia =
         cut(context, AiModel.CutoutSmall, uri, original, limit, cutout, progress)
 
+    suspend fun installAnime(context: Context, progress: (Float) -> Unit) {
+        if (!AiModel.CutoutAnime.installed(context)) AiModel.CutoutAnime.download(context, progress)
+    }
+
+    suspend fun runAnime(context: Context, uri: String, original: MediaDeclaration?, limit: Int, cutout: Cutout = Cutout(), progress: AiProgress): AiMedia =
+        cut(context, AiModel.CutoutAnime, uri, original, limit, cutout, progress)
+
+    private fun Bitmap.coverage(): Float {
+        val row = IntArray(width)
+        var seen = 0L
+        var all = 0L
+        for (y in 0 until height step 4) {
+            getPixels(row, 0, width, 0, y, width, 1)
+            for (x in 0 until width step 4) { seen += row[x] ushr 24; all += 255 }
+        }
+        return seen.toFloat() / all.coerceAtLeast(1)
+    }
+
     private suspend fun cut(context: Context, model: AiModel, uri: String, original: MediaDeclaration?, limit: Int, cutout: Cutout, progress: AiProgress): AiMedia {
         val small = model == AiModel.CutoutSmall
+        val anime = model == AiModel.CutoutAnime
         var bitmap: Bitmap? = null
         var file: File? = null
         var success = false
@@ -104,16 +124,17 @@ internal object BestCutout {
             file = aiFile(context, "png")
             progress(0f, AppText.get(R.string.ai_loading_model))
             val gpu = AiDevice.probeGpu(context, model)
-            val side = if (small) CUTOUT_SMALL_SIDE else sideOverride ?: cutoutSide(aiRam(context), gpu)
+            val side = if (small) CUTOUT_SMALL_SIDE else if (anime) CUTOUT_LARGE_SIDE else sideOverride ?: cutoutSide(aiRam(context), gpu)
             coroutineContext.ensureActive()
             val turn = original?.orientation ?: 0
             val stored = decode(context, Uri.parse(uri), limit.coerceAtLeast(1))
             bitmap = stored
             val picture = stored.turned(turn).also { if (it !== stored) { bitmap = it; stored.recycle() } }
             progress(0.2f, AppText.get(R.string.ai_removing_background))
-            AiNet.open(context, model, paramName = when { small -> CUTOUT_SMALL_PARAM; side == CUTOUT_LARGE_SIDE -> CUTOUT_PARAM_1024; else -> CUTOUT_PARAM_768 }).use { it.cutout(picture, side) }
+            AiNet.open(context, model, paramName = when { small -> CUTOUT_SMALL_PARAM; anime -> CUTOUT_ANIME_PARAM; side == CUTOUT_LARGE_SIDE -> CUTOUT_PARAM_1024; else -> CUTOUT_PARAM_768 }).use { it.cutout(picture, side) }
             picture.setHasAlpha(true)
             picture.isPremultiplied = false
+            if (anime) check(picture.coverage() in 0.004f..0.96f)
             if (!cutout.plain) picture.refineAlpha(cutout.turned(turn))
             progress(0.9f, AppText.get(R.string.ai_saving_transparent))
             val result = picture.turned(360 - turn).also { if (it !== picture) { bitmap = it; picture.recycle() } }

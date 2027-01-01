@@ -86,50 +86,87 @@ private val Slam = Look("location") { r, _, h, _ -> r.copyOf().also { it[1] += 0
 private val Wide = Look("scale") { r, _, _, _ -> floatArrayOf(r[0] * 1.9f, r.getOrElse(1) { r[0] }) }
 private val Stretch = Look("scale") { r, _, _, _ -> floatArrayOf(r[0] * 2.4f, r.getOrElse(1) { r[0] } * 0.55f) }
 
-private val Glide = Easing("cubicBezier", listOf(0.33f, 0.1f, 0.3f, 1f))
 private val Cinema = Easing("cubicBezier", listOf(0.12f, 0.85f, 0.25f, 1f))
-
-private fun letters(
-    overlap: Float, x: Float = 0f, y: Float = 0f, fade: Boolean = true, scale: Float = 0f, stretch: Float = 0f, turn: Float = 0f, unit: Int = 0, random: Boolean = false, whole: Boolean = false,
-) = Fx("absent.texttransform", mapOf("start" to (1f to 0f)), buildMap {
-    put("version", "1")
-    put("unit", "$unit")
-    put("overlap", number(overlap))
-    put("smoothness", number(1f))
-    if (x != 0f || y != 0f) put("position", formatFloats(floatArrayOf(x, y)))
-    if (fade) put("alpha", number(-1f))
-    if (scale != 0f) put("scaleBy", number(scale))
-    if (stretch != 0f) put("stretch", number(stretch))
-    if (turn != 0f) put("rotation", number(turn))
-    if (random) put("randomOrder", "true")
-    if (whole) put("anchorTo", "0")
-})
 
 private fun reveal(appearance: Int, softness: Float, distance: Float = 40f, direction: Int = 0) = Fx("absent.textprogress", mapOf("progress" to (1f to 0f)), mapOf(
     "appearance" to "$appearance", "softness" to number(softness), "distance" to number(distance), "direction" to "$direction",
 ))
 
-private fun tracking(wide: Float) = Fx("absent.textspacing", mapOf("letterspacing" to (0f to wide)))
+private fun flow(
+    overlap: Float, x: Float = 0f, y: Float = 0f, bounce: Float = 0f, scale: Float = 0f, stretch: Float = 0f, turn: Float = 0f, unit: Int = 0, blur: Float = 0f, gather: Float = 0f,
+    order: Int = 0, random: Boolean = false, mask: Boolean = false, fade: Boolean = !mask, tiltX: Float = 0f, tiltY: Float = 0f, depth: Float = 0f, thick: Float = 0f, hinge: Int = 0, whole: Boolean = false,
+) = Fx("absent.texttransform", mapOf("start" to (1f to 0f)), buildMap {
+    put("version", "1")
+    put("unit", "$unit")
+    put("overlap", number(overlap))
+    put("sized", "true")
+    put("flow", number(1f))
+    put("bounce", number(bounce))
+    if (x != 0f || y != 0f) put("position", formatFloats(floatArrayOf(x, y)))
+    if (fade) put("alpha", number(-1f))
+    if (scale != 0f) put("scaleBy", number(scale))
+    if (stretch != 0f) put("stretch", number(stretch))
+    if (turn != 0f) put("rotation", number(turn))
+    if (blur != 0f) put("blurBy", number(blur))
+    if (gather != 0f) put("gather", number(gather))
+    if (order != 0) put("order", "$order")
+    if (random) put("randomOrder", "true")
+    if (mask) put("mask", "true")
+    if (tiltX != 0f) put("tiltX", number(tiltX))
+    if (tiltY != 0f) put("tiltY", number(tiltY))
+    if (depth != 0f) put("depth", number(depth))
+    if (thick != 0f) put("thickness", number(thick))
+    if (hinge != 0) put("hinge", "$hinge")
+    if (whole) put("anchorTo", "0")
+})
+
+private fun text(id: String, @StringRes label: Int, fx: Fx, category: MotionCategory = MotionCategory.Basic) = Motion("text-$id", label, Easing.Linear, fx = listOf(fx), category = category)
+private fun space(id: String, @StringRes label: Int, fx: Fx) = text("3d-$id", label, fx, MotionCategory.ThreeD)
 
 object TextMotions {
-    val All: List<Motion> = listOf(
-        Motion("text-rise", R.string.motion_slide_up, Glide, fx = listOf(letters(5f, y = 90f))),
-        Motion("text-drop", R.string.motion_slide_down, Glide, fx = listOf(letters(5f, y = -90f))),
-        Motion("text-slide", R.string.transition_category_slide, Glide, fx = listOf(letters(6f, x = -140f))),
-        Motion("text-words", R.string.text_motion_words, Glide, fx = listOf(letters(1.6f, y = 110f, unit = 1))),
-        Motion("text-lines", R.string.text_motion_lines, Glide, fx = listOf(letters(0.8f, y = 130f, unit = 2))),
-        Motion("text-pop", R.string.motion_pop, Easing.Linear, fx = listOf(reveal(6, 4f))),
-        Motion("text-grow", R.string.motion_zoom_in, Glide, fx = listOf(letters(5f, scale = -1f))),
-        Motion("text-land", R.string.motion_zoom_out, Glide, fx = listOf(letters(4f, scale = 1.8f))),
-        Motion("text-unfold", R.string.text_motion_unfold, Glide, fx = listOf(letters(5f, y = 24f, stretch = -1f))),
-        Motion("text-twist", R.string.motion_twirl, Glide, fx = listOf(letters(5f, y = 80f, turn = -50f))),
-        Motion("text-random", R.string.keyframe_easing_random, Glide, fx = listOf(letters(6f, y = 60f, random = true))),
-        Motion("text-center", R.string.border_center, Glide, fx = listOf(reveal(2, 6f, 70f, direction = 2))),
-        Motion("text-focus", R.string.motion_focus, Glide, fx = listOf(reveal(8, 7f, 90f))),
+    val Flat: List<Motion> = listOf(
+        text("rise", R.string.motion_slide_up, flow(9f, y = 125f, mask = true)),
+        text("drop", R.string.motion_slide_down, flow(9f, y = -125f, mask = true)),
+        text("slide", R.string.transition_category_slide, flow(10f, x = -75f, blur = 9f)),
+        text("words", R.string.text_motion_words, flow(3f, y = 65f, unit = 1, blur = 11f)),
+        text("lines", R.string.text_motion_lines, flow(1.6f, y = 135f, unit = 2, mask = true)),
+        text("pop", R.string.motion_pop, flow(8f, scale = -1f, bounce = 0.7f)),
+        text("grow", R.string.motion_zoom_in, flow(10f, scale = -0.65f, blur = 8f, order = 2)),
+        text("land", R.string.motion_zoom_out, flow(9f, scale = 1.5f, blur = 13f)),
+        text("unfold", R.string.text_motion_unfold, flow(9f, stretch = -1f, bounce = 0.35f)),
+        text("twist", R.string.motion_twirl, flow(9f, y = 90f, turn = -38f, bounce = 0.35f)),
+        text("random", R.string.keyframe_easing_random, flow(8f, y = 45f, blur = 9f, random = true)),
+        text("center", R.string.border_center, flow(7f, y = 55f, blur = 6f, order = 2)),
+        text("focus", R.string.motion_focus, flow(10f, scale = 0.22f, blur = 24f)),
         Motion("text-type", R.string.text_motion_type, Easing.Linear, fx = listOf(reveal(0, 0f))),
-        Motion("text-tracking", R.string.text_motion_tracking, Cinema, listOf(Fade), listOf(tracking(1.2f))),
-        Motion("text-cinema", R.string.text_motion_cinema, Cinema, listOf(Fade, scaled(1.12f, 1.12f)), listOf(tracking(0.6f), BlurFx)),
+        text("tracking", R.string.text_motion_tracking, flow(10f, gather = 0.75f, blur = 5f, order = 2)),
+        Motion("text-cinema", R.string.text_motion_cinema, Cinema, listOf(scaled(1.14f, 1.14f)), listOf(flow(10f, gather = 0.28f, blur = 18f, random = true))),
+        text("elastic", R.string.motion_elastic_bounce, flow(8f, y = 120f, bounce = 1f)),
+        text("swing", R.string.motion_swing, flow(8f, y = -50f, turn = 42f, bounce = 0.9f)),
+        text("stretch", R.string.text_motion_stretch, flow(8f, y = 40f, stretch = 1.6f, bounce = 0.55f)),
+        text("word-pop", R.string.text_motion_word_pop, flow(2.5f, scale = -1f, unit = 1, bounce = 0.6f)),
+        text("wave", R.string.motion_wave, flow(5f, y = 70f, bounce = 0.85f)),
+        text("whip", R.string.text_motion_whip, flow(9f, x = 320f, blur = 22f)),
+        text("gather", R.string.text_motion_gather, flow(9f, y = -60f, gather = 1.3f, turn = 75f, blur = 8f, random = true)),
+        text("pieces", R.string.text_motion_pieces, flow(10f, y = 60f, scale = -1f, unit = 3, turn = 50f, bounce = 0.3f, random = true)),
+        text("back", R.string.text_motion_back, flow(9f, y = 125f, mask = true, order = 1)),
+        text("word-slide", R.string.text_motion_word_slide, flow(3f, x = 110f, unit = 1, blur = 14f, scale = -0.15f)),
     )
+    val Space: List<Motion> = listOf(
+        space("flip", R.string.text_motion_flip, flow(9f, tiltX = -92f, hinge = 2, thick = 9f, bounce = 0.3f)),
+        space("fall", R.string.text_motion_fall, flow(9f, tiltX = 95f, hinge = 1, thick = 9f, bounce = 0.75f)),
+        space("turn", R.string.text_motion_turn, flow(9f, tiltY = -95f, thick = 11f, bounce = 0.2f)),
+        space("spin", R.string.motion_spin, flow(10f, tiltY = 360f, depth = -260f, thick = 13f)),
+        space("fly", R.string.text_motion_fly, flow(10f, depth = 620f, tiltX = 25f, blur = 7f)),
+        space("arrive", R.string.text_motion_arrive, flow(10f, depth = -2600f, tiltY = 40f, thick = 10f)),
+        space("tumble", R.string.text_motion_tumble, flow(9f, y = -90f, tiltX = 150f, tiltY = 80f, turn = 45f, depth = 260f, thick = 10f, bounce = 0.35f, random = true)),
+        space("door", R.string.text_motion_door, flow(3f, tiltY = 105f, unit = 1, thick = 9f, depth = -120f, bounce = 0.25f)),
+        space("roll", R.string.text_motion_roll, flow(1.8f, y = 85f, tiltX = -100f, unit = 2, depth = -90f, thick = 8f)),
+        space("orbit", R.string.text_motion_orbit, flow(10f, tiltY = 78f, depth = -320f, thick = 14f, whole = true, order = 2)),
+        space("cascade", R.string.text_motion_cascade, flow(8f, y = 110f, tiltX = -75f, depth = -380f, thick = 9f, bounce = 0.4f)),
+        space("split", R.string.text_motion_split, flow(8f, gather = 0.9f, tiltY = 110f, depth = 180f, thick = 10f, order = 2)),
+    )
+    val All: List<Motion> = Flat + Space
 }
 
 object Animations {

@@ -342,6 +342,7 @@ internal fun EditorState.openTool(id: String, importLink: (() -> Unit)?) {
         "puppet" -> if (!openPuppetPins()) hint(R.string.puppet_need_layer)
         "camera3d" -> addCamera3d()
         "clarity" -> selected?.takeIf { it.mediaFill != null }?.let { clarityAsk = it.id; addOpen = false } ?: hint(R.string.clarity_need_layer)
+        "overlays" -> { addOpen = false; overlaysOpen = true }
         "textmotion" -> if (selected?.kind == "text") { addOpen = false; textMotions = true } else hint(R.string.text_motion_need)
         "track" -> if (selected?.canTrack == true) { addOpen = false; startTracking() } else hint(R.string.ai_select_video_layer)
         "adjustment" -> addAdjustmentLayer()

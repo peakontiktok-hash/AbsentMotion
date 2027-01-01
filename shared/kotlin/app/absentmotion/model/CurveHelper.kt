@@ -16,17 +16,17 @@ data class CurveJoin(val start: Float?, val end: Float?) {
 
 private const val JOIN_LIMIT = 0.35f
 
-private fun bezier(x1: Float, y1: Float, x2: Float, y2: Float) =
+internal fun bezier(x1: Float, y1: Float, x2: Float, y2: Float) =
     Easing("cubicBezier", listOf(x1, y1, x2, y2).map { (it * 1000).let { v -> kotlin.math.round(v) } / 1000f })
 
 private fun Keyframe.numbers(): FloatArray? = v.trim().split(' ', ',').filter { it.isNotEmpty() }.map { it.toFloatOrNull()?.takeIf { f -> f.isFinite() } ?: return null }.toFloatArray().takeIf { it.isNotEmpty() }
 
-private class KeySpan(val change: FloatArray, val span: Float, val easing: Easing) {
+internal class KeySpan(val change: FloatArray, val span: Float, val easing: Easing) {
     val size: Float = sqrt(change.sumOf { (it * it).toDouble() }).toFloat()
     val still: Boolean get() = size < 1e-6f
 }
 
-private fun List<Keyframe>.stretch(end: Int): KeySpan? {
+internal fun List<Keyframe>.stretch(end: Int): KeySpan? {
     if (end < 1 || end > lastIndex) return null
     val a = this[end - 1].numbers()
     val b = this[end].numbers()
@@ -47,7 +47,7 @@ internal fun Easing.edgeSlope(atEnd: Boolean): Float {
     return (y / max(x, 1e-3f)).coerceIn(-40f, 40f)
 }
 
-private fun carried(from: KeySpan, to: KeySpan, slope: Float): Float? {
+internal fun carried(from: KeySpan, to: KeySpan, slope: Float): Float? {
     if (from.still || to.still || from.change.size != to.change.size) return null
     val along = from.change.indices.sumOf { (from.change[it] * to.change[it]).toDouble() }.toFloat() / (to.size * to.size)
     return slope * along * to.span / from.span

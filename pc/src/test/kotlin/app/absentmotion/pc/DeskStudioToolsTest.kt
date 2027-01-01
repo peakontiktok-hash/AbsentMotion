@@ -4,6 +4,14 @@ import android.net.Uri
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.*
+import app.absentmotion.editor.axesOf
+import app.absentmotion.editor.standing
+import app.absentmotion.editor.stackCamera
+import app.absentmotion.editor.withCameraStack
+import app.absentmotion.editor.StackNames
+import app.absentmotion.editor.overlayPreview
+import app.absentmotion.model.withLetterColor
+import app.absentmotion.model.Overlays
 import app.absentmotion.editor.CameraTrackSpot
 import app.absentmotion.editor.CameraTrackResult
 import app.absentmotion.R
@@ -146,7 +154,7 @@ class DeskStudioToolsTest {
         ui.onNodeWithTag("curve-helper").performClick()
         settle(2)
         shot("graph-helper")
-        ui.onNodeWithTag("curve-tip-Through").performClick()
+        ui.onNodeWithTag("curve-apply-next").performClick()
         settle(2)
         keys().joins(2).let { assertTrue("${it.start} ${it.end}", it.startsSmooth && it.endsSmooth) }
         shot("graph-helper-flow")
@@ -156,6 +164,79 @@ class DeskStudioToolsTest {
     }
 
     private val words = """<scene width="640" height="360" fps="30" totalTime="3000" bgcolor="#ff101828"><text id="1" startTime="0" endTime="3000" fillType="color" size="24" wrapWidth="600" align="center"><transform><location value="320,180,0"/></transform><fillColor value="#ffffffff"/><content>Smooth motion</content></text></scene>"""
+
+    @Test fun coloringSomeLettersChangesOnlyThem() = desk("letters", words) {
+        val file = File("build/letters.png").absoluteFile
+        ui.runOnIdle { editor.selectedId = 1; editor.editSelected { it.withLetterColor(0, 6, 0xFFFF2020.toInt()) } }
+        assertTrue(work { app.engine.stillPng(editor.scene, 500, 640, 360, file) })
+        val seen = ImageIO.read(file)
+        ImageIO.write(seen, "png", dir.resolve("letter-colors.png"))
+        fun count(from: Int, to: Int, match: (Color) -> Boolean) = (0 until 360).sumOf { y -> (from until to).count { x -> match(Color(seen.getRGB(x, y))) } }
+        val red = { c: Color -> c.red > 180 && c.green < 90 }
+        val white = { c: Color -> c.red > 200 && c.green > 200 }
+        assertTrue(count(0, 320, red) > 200)
+        assertTrue(count(330, 640, white) > 200)
+        assertEquals(0, count(400, 640, red))
+    }
+
+    @Test fun overlaysShowAPreviewAndLandOnTheTimeline() = desk("overlays", moving) {
+        val blank = ArrayList<String>()
+        val sheet = BufferedImage(6 * 200, 5 * 130, BufferedImage.TYPE_INT_RGB)
+        val g = sheet.createGraphics()
+        Overlays.All.forEachIndexed { i, overlay ->
+            val file = File("build/overlay.png").absoluteFile
+            assertTrue(overlay.id, work { app.engine.stillPng(editor.overlayPreview(overlay)!!, 1400, 192, 108, file) })
+            val picture = ImageIO.read(file)
+            g.drawImage(picture, i % 6 * 200, i / 6 * 130, null)
+            g.drawString(overlay.id, i % 6 * 200 + 4, i / 6 * 130 + 122)
+            val tones = (0 until 108 step 3).flatMap { y -> (0 until 192 step 3).map { x -> Color(picture.getRGB(x, y)).let { it.red + it.green + it.blue } } }
+            if (tones.max() - tones.min() < 24) blank += overlay.id
+        }
+        ImageIO.write(sheet, "png", dir.resolve("overlays.png"))
+        ui.runOnIdle { editor.openTool("overlays", null) }
+        settle(6)
+        shot("overlay-sheet")
+        val before = editor.scene.layers.size
+        ui.onNodeWithTag("overlay-leak-amber").performClick()
+        settle(2)
+        assertEquals(before + 1, editor.scene.layers.size)
+        assertEquals("screen", editor.scene.layers.last().node["blending"])
+        assertEquals(emptyList<String>(), blank)
+    }
+
+    private val camera = """<scene width="1280" height="720" fps="30" totalTime="3000" bgcolor="#ff202020"><shape id="3" startTime="0" endTime="3000" fillType="color" s=".rect"><transform><location value="500,420,300"/></transform><fillColor value="#ff2fc0ff"/><property name="size" type="vec2" value="90,90"/></shape><shape id="4" startTime="0" endTime="3000" fillType="color" s=".rect"><transform><location value="860,420,-200"/></transform><fillColor value="#ffffb020"/><property name="size" type="vec2" value="90,90"/></shape><camera id="9" label="Camera 1" startTime="0" endTime="3000" type="perspective" space="solid"><transform><location value="640,360,-1108"><kf t="0.0" v="640,360,-1108"/><kf t="0.4" v="900,300,-900"/><kf t="1.0" v="500,420,-700"/></location><rotation value="0"/><tilt value="0,0"><kf t="0.0" v="0,0"/><kf t="0.4" v="4,-14"/><kf t="1.0" v="-3,10"/></tilt></transform><fov value="60"/></camera></scene>"""
+
+    @Test fun theCameraStackKeepsTheShotAndMovesSmoothly() = desk("camera-stack", camera) {
+        val before = editor.scene
+        val times = listOf(0, 600, 1200, 2100, 2999)
+        fun Scene.view(t: Int) = layer(9)!!.let { standing(it, t).toList() + axesOf(it, t).flatMap { a -> a.toList() } }
+        val plain = before.withCameraStack(9, StackNames("a", "b", "c"), flow = false, drift = false)!!.first
+        for (t in times) for ((a, b) in before.view(t).zip(plain.view(t))) assertEquals("at $t", a, b, 0.05f)
+        val flowing = before.withCameraStack(9, StackNames("a", "b", "c"), flow = true, drift = false)!!.first
+        for (t in listOf(0, 2999)) for ((a, b) in before.view(t).zip(flowing.view(t))) assertEquals("flowing at $t", a, b, 1.5f)
+        fun Scene.jolt(): Double {
+            val path = (0..90).map { view(it * 33) }
+            val speed = path.zipWithNext { a, b -> hypot(hypot((b[0] - a[0]).toDouble(), (b[1] - a[1]).toDouble()), (b[2] - a[2]).toDouble()) }
+            return speed.zipWithNext { a, b -> kotlin.math.abs(b - a) }.max()
+        }
+        println("SAID video camera jolt: ${before.jolt()} before, ${flowing.jolt()} stacked")
+        assertTrue(flowing.jolt() < before.jolt() * 0.6)
+        ui.runOnIdle { editor.selectedId = 9; editor.toggleSpaceView() }
+        settle(8)
+        shot("space-depth")
+        ui.onNodeWithTag("lens-window").performClick()
+        settle(3)
+        assertTrue(editor.cameraFollow)
+        val seen = editor.spaceView
+        ui.runOnIdle { editor.frame = 40 }
+        settle(4)
+        assertTrue(seen != editor.spaceView)
+        shot("space-follow")
+        ui.runOnIdle { assertTrue(editor.stackCamera(9, flow = true, drift = true)) }
+        settle(4)
+        assertEquals(6, editor.scene.layers.size)
+        shot("camera-stack")
+    }
 
     @Test fun everyTextAnimationRevealsTheText() = desk("words-all", words) {
         val wrong = ArrayList<String>()
@@ -168,11 +249,11 @@ class DeskStudioToolsTest {
             }
             fun ink(i: BufferedImage) = (0 until 180).sumOf { y -> (0 until 320).sumOf { x -> ((i.getRGB(x, y) and 255) - 40).coerceAtLeast(0) } }
             val rest = render(start, 2000)
-            val times = listOf(33, 250, 450, 700, 1000, 1400)
+            val times = listOf(33, 300, 600, 900, 1300, 2100)
             val sheet = BufferedImage(times.size * 322, TextMotions.All.size * 184, BufferedImage.TYPE_INT_RGB)
             val g = sheet.createGraphics()
             TextMotions.All.forEachIndexed { row, motion ->
-                val shots = times.map { render(start.withAnimation(1, MotionSlot.In, motion.id, 1200), it) }
+                val shots = times.map { render(start.withAnimation(1, MotionSlot.In, motion.id, 1800), it) }
                 shots.forEachIndexed { x, shot -> g.drawImage(shot, x * 322, row * 184, null) }
                 g.color = Color.YELLOW
                 g.drawString(motion.id, 4, row * 184 + 14)
@@ -182,8 +263,7 @@ class DeskStudioToolsTest {
                 if (kotlin.math.abs(ink(shots.last()) / full - 1) > 0.02) wrong += "${motion.id} ends at ${ink(shots.last()) / full}"
                 if (ink(shots[2]) <= ink(shots[0])) wrong += "${motion.id} does not progress"
             }
-            ImageIO.write(sheet.getSubimage(0, 0, sheet.width, 8 * 184), "png", dir.resolve("text-motions-1.png"))
-            ImageIO.write(sheet.getSubimage(0, 8 * 184, sheet.width, 8 * 184), "png", dir.resolve("text-motions-2.png"))
+            TextMotions.All.indices.chunked(10).forEachIndexed { i, rows -> ImageIO.write(sheet.getSubimage(0, rows.first() * 184, sheet.width, rows.size * 184), "png", dir.resolve("text-motions-${i + 1}.png")) }
         }
         assertEquals(emptyList<String>(), wrong)
     }

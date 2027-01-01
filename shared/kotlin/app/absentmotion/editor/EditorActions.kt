@@ -44,7 +44,8 @@ import app.absentmotion.model.withEffectsPasted
 import app.absentmotion.model.withEffectProperty
 import app.absentmotion.model.keyframes
 import app.absentmotion.model.stretchAt
-import app.absentmotion.model.glided
+import app.absentmotion.model.CurvePlan
+import app.absentmotion.model.flowed
 import app.absentmotion.model.withKeyframes
 import app.absentmotion.model.ShapeDef
 import app.absentmotion.model.XmlNode
@@ -453,9 +454,24 @@ fun EditorState.pasteCurveToAll() {
     editKeyValue { it.withEasingEverywhere(ref, curve) }
 }
 
+fun EditorState.applyCurvePlan(end: Int, plan: CurvePlan, both: Boolean) {
+    val ref = keyTarget?.ref ?: return
+    editKeyValue { layer ->
+        layer.element(ref)?.let { element ->
+            layer.withElement(ref, element.withKeyframes(element.keyframes.mapIndexed { i, key ->
+                when {
+                    i == end -> key.copy(e = plan.now.toString())
+                    both && i == end + 1 && plan.next != null -> key.copy(e = plan.next.toString())
+                    else -> key
+                }
+            }))
+        } ?: layer
+    }
+}
+
 fun EditorState.smoothPath() {
     val ref = keyTarget?.ref ?: return
-    editKeyValue { layer -> layer.element(ref)?.let { layer.withElement(ref, it.withKeyframes(it.keyframes.glided())) } ?: layer }
+    editKeyValue { layer -> layer.element(ref)?.let { layer.withElement(ref, it.withKeyframes(it.keyframes.flowed((layer.endTime - layer.startTime) / 1000f))) } ?: layer }
 }
 
 internal fun Scene.centred(layer: Layer, timeMs: Int): Layer {

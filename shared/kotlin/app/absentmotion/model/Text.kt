@@ -11,7 +11,49 @@ val Layer.textAlign: String get() = node["align"] ?: "left"
 val Layer.onTextPath: Boolean get() = kind == "text" && effects.any { it["id"] == "absent.textpath" && it["hidden"] != "true" }
 private val ControlLineBreaks = Regex("[\u000B\u000C\u0085]")
 fun String.withPlainLineBreaks() = replace(ControlLineBreaks, "\n")
-fun Layer.withContent(value: String) = copy(node = node.withChild("content", XmlNode("content", text = value.withPlainLineBreaks())))
+fun Layer.withContent(value: String): Layer {
+    val next = value.withPlainLineBreaks()
+    val inks = letterColors
+    return copy(node = node.withChild("content", XmlNode("content", text = next)).let { if (inks.isEmpty()) it else it.with("letterColors", inks.followed(content, next).written()) })
+}
+
+data class LetterColor(val from: Int, val to: Int, val argb: Int)
+
+private val LetterColorPart = Regex("(\\d+)-(\\d+):(#[0-9a-fA-F]{8})")
+val Layer.letterColors: List<LetterColor> get() = node["letterColors"]?.let { LetterColorPart.findAll(it) }?.mapNotNull { m ->
+    val (from, to, color) = m.destructured
+    parseColor(color)?.let { LetterColor(from.toIntOrNull() ?: return@mapNotNull null, to.toIntOrNull() ?: return@mapNotNull null, it) }?.takeIf { it.to > it.from }
+}?.toList().orEmpty()
+
+private fun List<LetterColor>.written(): String? = filter { it.to > it.from }.sortedBy { it.from }.fold(ArrayList<LetterColor>()) { out, next ->
+    val last = out.lastOrNull()
+    if (last != null && last.to == next.from && last.argb == next.argb) out[out.lastIndex] = last.copy(to = next.to) else out += next
+    out
+}.takeIf { it.isNotEmpty() }?.joinToString(";") { "${it.from}-${it.to}:${formatColor(it.argb)}" }
+
+internal fun List<LetterColor>.followed(before: String, after: String): List<LetterColor> {
+    val a = before.codePoints().toArray()
+    val b = after.codePoints().toArray()
+    var head = 0
+    while (head < minOf(a.size, b.size) && a[head] == b[head]) head++
+    var tail = 0
+    while (tail < minOf(a.size, b.size) - head && a[a.size - 1 - tail] == b[b.size - 1 - tail]) tail++
+    val end = a.size - tail
+    val grown = b.size - a.size
+    return mapNotNull { ink ->
+        val from = if (ink.from < head || ink.from < end && ink.from == head && end > head) minOf(ink.from, head) else if (ink.from >= end) ink.from + grown else end + grown
+        val to = if (ink.to < head) ink.to else if (ink.to >= end) ink.to + grown else head
+        LetterColor(from, to, ink.argb).takeIf { it.to > it.from }
+    }
+}
+
+fun Layer.letterColorAt(letter: Int): Int = letterColors.lastOrNull { letter in it.from until it.to }?.argb ?: fillColor
+
+fun Layer.withLetterColor(from: Int, to: Int, argb: Int): Layer {
+    if (to <= from) return this
+    val kept = letterColors.flatMap { listOf(it.copy(to = minOf(it.to, from)), it.copy(from = maxOf(it.from, to))) }.filter { it.to > it.from }
+    return copy(node = node.with("letterColors", (if (argb == fillColor) kept else kept + LetterColor(from, to, argb)).written()))
+}
 fun Layer.withFont(value: String) = copy(node = node.with("font", value))
 fun Layer.withTextSize(value: Float) = copy(node = node.with("size", formatFloats(floatArrayOf(value))))
 fun Layer.withWrapWidth(value: Int) = copy(node = node.with("wrapWidth", "${value.coerceAtLeast(1)}"))

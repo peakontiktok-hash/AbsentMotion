@@ -7167,3 +7167,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
+
+## Anime background remover
+
+ISNet trained on anime characters by SkyTNT, https://github.com/SkyTNT/anime-segmentation, Apache License 2.0. Converted to ncnn with half precision weights. The app downloads it only when the anime background remover is chosen.
+
+## Graph helper training data
+
+The graph helper is a small neural network trained for this project on joint paths from the CMU Graphics Lab Motion Capture Database, https://mocap.cs.cmu.edu, in the BVH conversion by Bruce Hahne. The data is free for any use. The database was created with funding from NSF EIA-0196217. None of the recordings are part of the app.
+
+## Preview picture of the Topaz-style enhancer
+
+Crop of "Kiki Paints Over the Waves" by Tyson Tan, the splash picture of Krita, https://krita.org/en/about/mascot/, used under Creative Commons Attribution-ShareAlike (https://creativecommons.org/licenses/by-sa/4.0/). Changes: cropped, made small and compressed for the before picture, then enhanced with this app's own model for the after picture. Both pictures are shared under the same licence.

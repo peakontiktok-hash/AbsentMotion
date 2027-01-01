@@ -10943,6 +10943,12 @@
       "组件"
      ]
     },
+    "blurBy": {
+     "label": "模糊"
+    },
+    "bounce": {
+     "label": "弹跳"
+    },
     "curve": {
      "label": "形状",
      "options": [
@@ -10953,6 +10959,9 @@
       "渐降",
       "圆形"
      ]
+    },
+    "depth": {
+     "label": "深度"
     },
     "easeIn": {
      "label": "缓入"
@@ -10970,8 +10979,36 @@
       "标准"
      ]
     },
+    "flow": {
+     "label": "流量"
+    },
+    "gather": {
+     "label": "扩散"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "中心",
+      "上",
+      "下"
+     ]
+    },
+    "lens": {
+     "label": "透视"
+    },
+    "mask": {
+     "label": "蒙版"
+    },
     "offset": {
      "label": "相位"
+    },
+    "order": {
+     "label": "顺序",
+     "options": [
+      "从起点",
+      "从终点",
+      "从中心"
+     ]
     },
     "overlap": {
      "label": "重叠"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "种子"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "平滑度"
     },
@@ -11006,6 +11046,15 @@
       "经典",
       "标准"
      ]
+    },
+    "thickness": {
+     "label": "粗细"
+    },
+    "tiltX": {
+     "label": "X轴旋转"
+    },
+    "tiltY": {
+     "label": "Y轴旋转"
     },
     "tint": {
      "label": "着色"

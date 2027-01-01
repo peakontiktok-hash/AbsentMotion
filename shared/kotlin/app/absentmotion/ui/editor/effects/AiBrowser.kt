@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
@@ -446,7 +447,7 @@ internal fun AiCutoutDialog(tools: AiTools, scene: Scene) {
             }
         },
         confirmButton = {
-            val needDownload = tools.cutoutQuality == CutoutQuality.Best && !bestInstalled
+            val needDownload = tools.cutoutQuality == CutoutQuality.Best && !bestInstalled || tools.cutoutQuality == CutoutQuality.Anime && !app.absentmotion.ai.AiModel.CutoutAnime.installed(context)
             DialogPill(stringResource(if (needDownload) R.string.ai_download_and_start else R.string.start)) { tools.apply(AiAction.Background, confirmed = true) }
         },
         dismissButton = { DialogPill(stringResource(R.string.cancel), primary = false, editor = true) { tools.cutoutSetup = null } },
@@ -468,7 +469,7 @@ private fun CutoutQualityChoice(tools: AiTools, size: String, bestInstalled: Boo
                 .clickable { tools.cutoutQuality = primary }.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RadioButton(true, null, colors = RadioButtonDefaults.colors(selectedColor = Am.Accent, unselectedColor = Am.OnDark))
+            RadioButton(selected == primary, null, colors = RadioButtonDefaults.colors(selectedColor = Am.Accent, unselectedColor = Am.OnDark))
             if (risk != null && primary == CutoutQuality.Best) Icon(ExportIcons.Warning, null, Modifier.padding(start = 6.dp).size(16.dp), tint = Am.Warning)
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(stringResource(primary.title), color = Am.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -478,7 +479,7 @@ private fun CutoutQualityChoice(tools: AiTools, size: String, bestInstalled: Boo
         Row(
             Modifier.clip(RoundedCornerShape(10.dp)).background(Am.PanelInset)
                 .clickable {
-                    if (!showSecondary) showSecondary = true
+                    if (!showSecondary && selected != CutoutQuality.Anime) showSecondary = true
                     else tools.ask(risk.takeIf { other == CutoutQuality.Best }) { tools.cutoutQuality = other }
                 }
                 .padding(horizontal = 10.dp, vertical = 7.dp),
@@ -488,6 +489,17 @@ private fun CutoutQualityChoice(tools: AiTools, size: String, bestInstalled: Boo
                 stringResource(other.title) + if (other == CutoutQuality.Best && !bestInstalled) " ($size)" else "",
                 color = Am.Caption, fontSize = 12.sp,
             )
+        }
+        Row(
+            Modifier.testTag("cutout-anime").fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Am.FieldHi)
+                .selectable(selected == CutoutQuality.Anime, role = Role.RadioButton) { tools.cutoutQuality = CutoutQuality.Anime }.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected == CutoutQuality.Anime, null, colors = RadioButtonDefaults.colors(selectedColor = Am.Accent, unselectedColor = Am.OnDark))
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(stringResource(CutoutQuality.Anime.title), color = if (selected == CutoutQuality.Anime) Am.Accent else Am.OnDark, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(CutoutQuality.Anime.hint, formatBytes(app.absentmotion.ai.AiModel.CutoutAnime.bytes)), color = Am.Caption, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 3)
+            }
         }
         if (showSecondary) {
             Row(
@@ -532,9 +544,10 @@ internal fun AiEnhanceDialog(tools: AiTools, scene: Scene, tuned: Boolean = fals
         AiDevice.benchmark(context, options.model)?.let { rate -> aiEstimate(phone, gmac, rate).let { estimate = if (image) app.absentmotion.ai.imageEstimateText(it) else it.text; cannot = it.verdict == AiVerdict.Cannot } }
     }
     AppDialog(onDismissRequest = { tools.enhanceSetup = null },
-        title = { Text(stringResource(R.string.ai_enhance), color = Am.OnDark) },
+        title = { Text(stringResource(if (tuned) R.string.clarity_title else R.string.ai_enhance), color = Am.OnDark) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (tuned) BeforeAfter()
                 Pills(listOf(false, true), options.cartoon, true, { stringResource(if (it) R.string.ai_enhance_anime else R.string.ai_enhance_realistic) }) { tools.enhance = options.copy(cartoon = it) }
                 Text(stringResource(if (options.cartoon) R.string.ai_enhance_anime_hint else R.string.ai_enhance_realistic_hint), Modifier.padding(top = 4.dp, bottom = 8.dp).heightIn(min = (40f * androidx.compose.ui.platform.LocalDensity.current.fontScale).dp), color = Am.Caption, fontSize = 12.sp, lineHeight = 16.sp)
                 if ((image || options.tune != null) && app.absentmotion.platform.PlatformFeatures.desktop) {
@@ -563,9 +576,8 @@ internal fun AiEnhanceDialog(tools: AiTools, scene: Scene, tuned: Boolean = fals
                         }
                     }
                 }
-                Text(stringResource(R.string.clarity_title), Modifier.padding(top = 10.dp), color = Am.OnDark, fontSize = 14.sp)
-                Pills(if (tuned) listOf(1, 2) else listOf(0, 1, 2), clarityIndex(options.tune), true, { stringResource(ClarityNames[it]) }) { i -> tools.enhance = clarityPicked(i, options.tune).let { options.copy(tune = it, max = options.max && (image || it != null)) } }
-                ClarityRows(options.tune, image, Am.OnDark, Am.Caption) { tools.enhance = options.copy(tune = it) }
+                if (tuned) Pills(listOf(1, 2), clarityIndex(options.tune), true, { stringResource(ClarityNames[it]) }) { i -> tools.enhance = clarityPicked(i, options.tune).let { options.copy(tune = it, max = options.max && (image || it != null)) } }
+                if (tuned) ClarityRows(options.tune, image, Am.OnDark, Am.Caption) { tools.enhance = options.copy(tune = it) }
                 if (!image && options.tune == null) Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     if (options.mode == EnhanceMode.Sharpen) EnhanceSwitch(stringResource(R.string.ai_enhance_quick), options.quick) { tools.enhance = options.copy(quick = it) }
                 }

@@ -532,6 +532,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
                 SpaceTools(state, scope)
                 SpaceWalkLoop(state)
             }
+            if (state.spaceView != null) SpaceWindows(state, Modifier.align(Alignment.TopEnd).padding(top = 76.dp))
             else CanvasZoomHud(state, Modifier.align(Alignment.TopStart))
             if (state.spaceView != null && SpaceWalk.on) SpaceWalkPad(Modifier.align(Alignment.BottomEnd))
             if (state.offersSpaceView && !editingText) SpaceSwitch(state, Modifier.align(Alignment.BottomStart))
@@ -549,6 +550,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
         state.layerPoints?.let { points -> (model.world ?: FlatPlane.takeIf { points.scene })?.takeUnless { state.playing }?.let { LayerPointsOverlay(points, it, scale, Offset(dx, dy)) } }
         if (state.drawing == null && !editingText) ColliderOverlay(state, scale, Offset(dx, dy))
         if (state.settings.safeZones) SafeZoneOverlay(scene.width, scene.height, scale, Offset(dx, dy))
+        if (state.spaceView != null && SpaceDepth.on && !state.playing && state.drawing == null) Canvas(Modifier.fillMaxSize().clipToBounds()) { drawSpaceDepth(state, scale, Offset(dx, dy)) }
         if (state.gizmoShown) Canvas(Modifier.fillMaxSize()) { drawGizmo(state, scale, Offset(dx, dy)) }
         if (state.spaceView != null && state.snapGuides.isNotEmpty()) Canvas(Modifier.fillMaxSize()) { drawSpaceGuides(state, scale, Offset(dx, dy), if (refPx > 0f) refPx else size.width / 1080f) }
         if (editingText && frame != null) Canvas(Modifier.fillMaxSize()) { drawTextFrame(state.selected, frame, scale, Offset(dx, dy)) }
@@ -925,6 +927,9 @@ private fun SpaceHud(state: EditorState, modifier: Modifier) {
                 Text(stringResource(label), color = if (state.spaceView == view) Am.Accent else Color.White, fontSize = 12.sp, maxLines = 1)
             }
         }
+        if (state.hasSpaceCamera) Box(Modifier.testTag("space-from-camera").height(32.dp).clickable { state.cameraFollow = !state.cameraFollow }.padding(horizontal = 8.dp), Alignment.Center) {
+            Text(stringResource(R.string.camera_window), color = if (state.cameraFollow) Am.Accent else Color.White, fontSize = 12.sp, maxLines = 1)
+        }
         Box(Modifier.size(32.dp).clickable { state.toggleSpaceView() }, Alignment.Center) {
             Icon(ChromeIcons.Close, stringResource(R.string.action_close), Modifier.size(18.dp), tint = Color.White)
         }
@@ -942,6 +947,7 @@ private fun SpaceTools(state: EditorState, scope: kotlinx.coroutines.CoroutineSc
             Triple(SpaceTool.Size, PanelIcons.TabSize, R.string.panel_size),
         )) SpaceToolButton(icon, stringResource(name), state.spaceTool == tool) { state.spaceTool = tool }
         SpaceToolButton(PanelIcons.Walk, stringResource(R.string.walk_mode), SpaceWalk.on) { SpaceWalk.turn(!SpaceWalk.on) }
+        SpaceToolButton(PanelIcons.Guide, stringResource(R.string.space_depth), SpaceDepth.on) { SpaceDepth.on = !SpaceDepth.on }
         SpaceToolButton(PanelIcons.Magnet, stringResource(R.string.preview_3d_snap), state.settings.spaceSnap) { state.settings.spaceSnap = !state.settings.spaceSnap }
         SpaceToolButton(PanelIcons.Floor, stringResource(R.string.preview_3d_floor), false, state.standsInSpace) { scope.launch { state.placeOnFloor() } }
         SpaceToolButton(PanelIcons.Camera, stringResource(R.string.preview_3d_from_camera), false, state.hasSpaceCamera) { state.seeFromCamera() }

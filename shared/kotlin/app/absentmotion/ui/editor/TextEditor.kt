@@ -61,6 +61,16 @@ import app.absentmotion.ui.theme.withUiFont
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
+import app.absentmotion.model.content
+import app.absentmotion.model.withLetterColor
+import app.absentmotion.model.letterColors
+import app.absentmotion.model.letterColorAt
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import app.absentmotion.ui.HoldName
 
 private val TextControl get() = Am.Button
@@ -73,8 +83,10 @@ internal class TextEditUi {
     var fieldFocused by mutableStateOf(false)
     var restoreIme = true
     var modalRestore = false
+    var picked by mutableStateOf(TextRange.Zero)
 
     fun reset() {
+        picked = TextRange.Zero
         imeShown = false
         fieldFocused = false
         restoreIme = true
@@ -84,6 +96,23 @@ internal class TextEditUi {
     fun refocus(keyboard: androidx.compose.ui.platform.SoftwareKeyboardController?) {
         runCatching { focus.requestFocus() }
         keyboard?.show()
+    }
+}
+
+private fun TextEditUi.letters(layer: Layer): IntRange? {
+    val text = layer.content
+    if (picked.collapsed || picked.max > text.length) return null
+    val from = text.codePointCount(0, picked.min)
+    return from until from + text.codePointCount(picked.min, picked.max)
+}
+
+private fun inked(text: String, layer: Layer) = buildAnnotatedString {
+    append(text)
+    val count = text.codePointCount(0, text.length)
+    for (ink in layer.letterColors) {
+        val from = ink.from.coerceAtMost(count)
+        val to = ink.to.coerceAtMost(count)
+        if (to > from) addStyle(SpanStyle(color = Color(ink.argb)), text.offsetByCodePoints(0, from), text.offsetByCodePoints(0, to))
     }
 }
 
@@ -185,7 +214,9 @@ internal fun TextEditor(state: EditorState, ui: TextEditUi = remember { TextEdit
                             tint = if (popup == "size") Am.Accent else Am.OnDark)
                     }
                     Box(Modifier.padding(1.5.dp).width(38.dp).fillMaxHeight().background(TextControl).tutorialGuard().buttonLabel(stringResource(R.string.color)).clickable { popup = if (popup == "color") "" else "color" }, contentAlignment = Alignment.Center) {
-                        ColourSwatch(layer.fillColor, 24.dp)
+                        val letters = ui.letters(layer)
+                        if (letters != null) Box(Modifier.size(32.dp).testTag("text-letter-color").border(2.dp, Am.Accent, CircleShape))
+                        ColourSwatch(if (letters != null) layer.letterColorAt(letters.first) else layer.fillColor, 24.dp)
                         HoldName(stringResource(R.string.color))
                     }
                     FontIconButton(TextIcons.Tick, stringResource(R.string.done), Modifier.tutorialTarget("text_done"), tint = Am.Accent,
@@ -229,7 +260,12 @@ internal fun TextEditor(state: EditorState, ui: TextEditUi = remember { TextEdit
                             onViewAll = { ui.restoreIme = ui.imeShown; keyboard?.hide(); ui.browser = true })
                         FontStyleRows(state, layer, library)
                     }
-                    "color" -> ColorPicker(state, layer, Modifier.align(Alignment.TopEnd).padding(top = 42.dp).size(304.dp, 128.dp).background(Am.Panel))
+                    "color" -> {
+                        val letters = ui.letters(layer)
+                        val place = Modifier.align(Alignment.TopEnd).padding(top = 42.dp).size(304.dp, 128.dp).background(Am.Panel)
+                        if (letters == null) ColorPicker(state, layer, place)
+                        else ColorPicker(state, layer, place, layer.letterColorAt(letters.first)) { c, key -> state.editSelected(key) { it.withLetterColor(letters.first, letters.last + 1, c) } }
+                    }
                 }
             }
         }
@@ -256,6 +292,7 @@ private fun TextContent(state: EditorState, layer: Layer, ui: TextEditUi, modifi
         BasicTextField(value, { typed ->
             val next = typed.copy(text = typed.text.withPlainLineBreaks())
             value = next
+            ui.picked = next.selection
             if (next.text != sent) {
                 sent = next.text
                 state.editSelected("text-content") { it.withContent(next.text) }
@@ -263,6 +300,7 @@ private fun TextContent(state: EditorState, layer: Layer, ui: TextEditUi, modifi
         },
             Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp).onFocusChanged { ui.fieldFocused = it.isFocused }.focusRequester(ui.focus),
             textStyle = TextStyle(color = Am.OnDark, fontSize = 18.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Content).withUiFont(), cursorBrush = SolidColor(Am.Accent),
+            visualTransformation = { plain -> TransformedText(inked(plain.text, layer), OffsetMapping.Identity) },
             decorationBox = { inner -> if (value.text.isEmpty()) Text(stringResource(R.string.enter_your_text_here), color = Am.OnDark.copy(alpha = .19f), fontSize = 18.sp); inner() })
     }
 }

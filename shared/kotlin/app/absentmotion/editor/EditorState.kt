@@ -333,6 +333,8 @@ class EditorState(
     var userPanel by mutableStateOf<String?>(null)
     var splitLayer by mutableStateOf<Long?>(null)
     var textMotions by mutableStateOf(false)
+    var curveGuide by mutableStateOf(false)
+    var overlaysOpen by mutableStateOf(false)
     var clarityAsk by mutableStateOf<Long?>(null)
     var smoothSlowmoLayer by mutableStateOf<Long?>(null)
     var cutoutFix by mutableStateOf<Long?>(null)
@@ -443,6 +445,7 @@ class EditorState(
         } else {
             spaceView = null
             cameraLocked = false
+            cameraFollow = false
             viewBeforeSpace?.let { (zoom, pan) -> canvasZoom = zoom; canvasPan = pan }
             viewBeforeSpace = null
         }
@@ -453,7 +456,10 @@ class EditorState(
 
     var cameraLocked by mutableStateOf(false)
 
+    var cameraFollow by mutableStateOf(false)
+
     fun turnSpace(change: (SpaceView) -> SpaceView) {
+        cameraFollow = false
         showSpace(change)
         if (cameraLocked) moveCameraToView("camera-view")
     }

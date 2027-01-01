@@ -27,6 +27,8 @@ internal const val CUTOUT_SMALL_PARAM = "absent-cutout-s-512.param"
 
 internal class ModelFile(val name: String, val url: String, val bytes: Long, val sha256: String, val wrong: Int = R.string.ai_model_download_wrong, val follow: Boolean = true)
 
+internal const val CUTOUT_ANIME_PARAM = "anime-cutout-1024.param"
+private const val FORK_MODELS = "https://raw.githubusercontent.com/peakontiktok-hash/AbsentMotion/models/"
 internal const val MODEL_RELEASE = "$HOME_PAGE/releases/download/ai-models-1/"
 internal const val MODEL_RELEASE_3 = "$HOME_PAGE/releases/download/ai-models-3/"
 internal const val MODEL_RELEASE_5 = "$HOME_PAGE/releases/download/ai-models-5/"
@@ -85,6 +87,9 @@ internal enum class AiModel(val folder: String, @StringRes val title: Int, val l
     CutoutSmall("cutout-s1", R.string.cutout_standard, "AbsentMotion cut-out small (Apache-2.0)", 43.0, listOf(
         hosted(CUTOUT_SMALL_PARAM, 15_590, "90f29adf857c2c206eb139389e80907c6873a5a89dc238efdfc5e1c11ceebf8b", MODEL_RELEASE_9),
         hosted("absent-cutout-s.bin", 16_815_884, "7f7faf281eb7e1f6e5382856f809ac9e7f082000d5d101cb553af5b3f58e51a2", MODEL_RELEASE_9))),
+    CutoutAnime("cutout-anime-1", R.string.ai_model_cutout_anime, "anime-segmentation ISNet (Apache-2.0)", 305.0, listOf(
+        hosted(CUTOUT_ANIME_PARAM, 27_808, "6d1bfa2da6e9a6d16ba1a59e5313176f3da88b58ee2c04d635c73f1983bbe9bd", FORK_MODELS),
+        hosted("anime-cutout.bin", 88_038_860, "e45de6d2dc2603a3150f94437ef63e789fb589b3b7bfe46d0f659f27f73b5017", FORK_MODELS))),
     Noise("deepfilternet3", R.string.ai_model_noise, "DPDFNet (Apache-2.0)", 0.35, listOf(
         hosted("dpdfnet2_48khz_hr.param", 34_409, "1f3b7a165ade5af678ff16617a252cd30a7a81ad0d184bd194050852277edd5c", MODEL_RELEASE_9),
         hosted("dpdfnet2_48khz_hr.bin", 10_327_188, "fb1e77583c6e1aa4e384345c431838068f6cf55f33ada51bef5446451e756e65", MODEL_RELEASE_9))),

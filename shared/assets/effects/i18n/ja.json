@@ -10943,6 +10943,12 @@
       "コンポーネント"
      ]
     },
+    "blurBy": {
+     "label": "ぼかし"
+    },
+    "bounce": {
+     "label": "バウンス"
+    },
     "curve": {
      "label": "形状",
      "options": [
@@ -10953,6 +10959,9 @@
       "ランプダウン",
       "丸"
      ]
+    },
+    "depth": {
+     "label": "奥行き"
     },
     "easeIn": {
      "label": "イーズイン"
@@ -10970,8 +10979,36 @@
       "スタンダード"
      ]
     },
+    "flow": {
+     "label": "流量"
+    },
+    "gather": {
+     "label": "広がり"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "中心",
+      "上",
+      "下"
+     ]
+    },
+    "lens": {
+     "label": "パースペクティブ"
+    },
+    "mask": {
+     "label": "マスク"
+    },
     "offset": {
      "label": "位相"
+    },
+    "order": {
+     "label": "順序",
+     "options": [
+      "先頭から",
+      "末尾から",
+      "中心から"
+     ]
     },
     "overlap": {
      "label": "重なり"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "シード"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "滑らかさ"
     },
@@ -11006,6 +11046,15 @@
       "クラシック",
       "標準"
      ]
+    },
+    "thickness": {
+     "label": "太さ"
+    },
+    "tiltX": {
+     "label": "X回転"
+    },
+    "tiltY": {
+     "label": "Y回転"
     },
     "tint": {
      "label": "色合い"

@@ -10943,6 +10943,12 @@
       "各部分"
      ]
     },
+    "blurBy": {
+     "label": "模糊"
+    },
+    "bounce": {
+     "label": "彈跳"
+    },
     "curve": {
      "label": "形狀",
      "options": [
@@ -10953,6 +10959,9 @@
       "漸弱",
       "圓形"
      ]
+    },
+    "depth": {
+     "label": "深度"
     },
     "easeIn": {
      "label": "緩入"
@@ -10970,8 +10979,36 @@
       "標準"
      ]
     },
+    "flow": {
+     "label": "流量"
+    },
+    "gather": {
+     "label": "擴散"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "中心",
+      "上",
+      "下"
+     ]
+    },
+    "lens": {
+     "label": "透視"
+    },
+    "mask": {
+     "label": "遮罩"
+    },
     "offset": {
      "label": "相位"
+    },
+    "order": {
+     "label": "順序",
+     "options": [
+      "從起點",
+      "從終點",
+      "從中心"
+     ]
     },
     "overlap": {
      "label": "重疊"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "種子"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "平滑度"
     },
@@ -11006,6 +11046,15 @@
       "經典",
       "標準"
      ]
+    },
+    "thickness": {
+     "label": "厚度"
+    },
+    "tiltX": {
+     "label": "X軸旋轉"
+    },
+    "tiltY": {
+     "label": "Y軸旋轉"
     },
     "tint": {
      "label": "染色"

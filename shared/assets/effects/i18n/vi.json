@@ -10943,6 +10943,12 @@
       "Thành phần"
      ]
     },
+    "blurBy": {
+     "label": "Độ nhòe"
+    },
+    "bounce": {
+     "label": "Nảy"
+    },
     "curve": {
      "label": "Hình dạng",
      "options": [
@@ -10953,6 +10959,9 @@
       "Giảm dần",
       "Tròn"
      ]
+    },
+    "depth": {
+     "label": "Độ sâu"
     },
     "easeIn": {
      "label": "Vào mượt"
@@ -10970,8 +10979,36 @@
       "Tiêu chuẩn"
      ]
     },
+    "flow": {
+     "label": "Lưu lượng"
+    },
+    "gather": {
+     "label": "Độ lan"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "Tâm",
+      "Trên",
+      "Dưới"
+     ]
+    },
+    "lens": {
+     "label": "Phối cảnh"
+    },
+    "mask": {
+     "label": "Mặt nạ"
+    },
     "offset": {
      "label": "Pha"
+    },
+    "order": {
+     "label": "Thứ tự",
+     "options": [
+      "Từ đầu",
+      "Từ cuối",
+      "Từ tâm"
+     ]
     },
     "overlap": {
      "label": "Chồng lấp"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "Hạt giống"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "Độ mượt"
     },
@@ -11006,6 +11046,15 @@
       "Cổ điển",
       "Tiêu chuẩn"
      ]
+    },
+    "thickness": {
+     "label": "Độ dày"
+    },
+    "tiltX": {
+     "label": "Xoay X"
+    },
+    "tiltY": {
+     "label": "Xoay Y"
     },
     "tint": {
      "label": "Nhuộm màu"

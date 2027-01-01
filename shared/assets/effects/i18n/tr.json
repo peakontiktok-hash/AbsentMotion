@@ -10943,6 +10943,12 @@
       "Bileşen"
      ]
     },
+    "blurBy": {
+     "label": "Bulanıklaştırma"
+    },
+    "bounce": {
+     "label": "Zıplama"
+    },
     "curve": {
      "label": "Şekil",
      "options": [
@@ -10953,6 +10959,9 @@
       "Alçalan",
       "Yuvarlak"
      ]
+    },
+    "depth": {
+     "label": "Derinlik"
     },
     "easeIn": {
      "label": "Yumuşak Giriş"
@@ -10970,8 +10979,36 @@
       "Standart"
      ]
     },
+    "flow": {
+     "label": "Akış"
+    },
+    "gather": {
+     "label": "Yayılım"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "Merkez",
+      "Üst",
+      "Alt"
+     ]
+    },
+    "lens": {
+     "label": "Perspektif"
+    },
+    "mask": {
+     "label": "Maske"
+    },
     "offset": {
      "label": "Faz"
+    },
+    "order": {
+     "label": "Sıra",
+     "options": [
+      "Baştan",
+      "Sondan",
+      "Merkezden"
+     ]
     },
     "overlap": {
      "label": "Örtüşme"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "Tohum"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "Yumuşaklık"
     },
@@ -11006,6 +11046,15 @@
       "Klasik",
       "Standart"
      ]
+    },
+    "thickness": {
+     "label": "Kalınlık"
+    },
+    "tiltX": {
+     "label": "X dönüşü"
+    },
+    "tiltY": {
+     "label": "Y dönüşü"
     },
     "tint": {
      "label": "Renk tonu"

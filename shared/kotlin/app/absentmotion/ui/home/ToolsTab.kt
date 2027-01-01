@@ -163,7 +163,7 @@ internal val DefaultProjectToolOrder = DefaultToolOrder.toMutableList().apply {
     add("puppet")
     add("models")
     addAll(listOf("camera3d", "adjustment", "sounds", "pins", "fonts", "track"))
-    if (app.absentmotion.platform.PlatformFeatures.studioTools) addAll(listOf("camtrack", "limbs", "clarity", "textmotion"))
+    if (app.absentmotion.platform.PlatformFeatures.studioTools) addAll(listOf("camtrack", "limbs", "clarity", "textmotion", "overlays"))
 }.toList()
 
 internal val DefaultHiddenTools = setOf("gif", "merge", "enhance", "convert", "importer")
@@ -208,6 +208,7 @@ internal fun toolInfo(id: String): ToolInfo = when (id) {
     "limbs" -> ToolInfo(PanelIcons.Walk, R.string.limb_title, R.string.limb_about, 17)
     "clarity" -> ToolInfo(PanelIcons.Spark, R.string.clarity_title, R.string.clarity_tool_about, 0)
     "textmotion" -> ToolInfo(PanelIcons.Animate, R.string.text_motion_title, R.string.text_motion_about, 0)
+    "overlays" -> ToolInfo(PanelIcons.Effects, R.string.overlay_title, R.string.overlay_about, 0)
     "fonts" -> ToolInfo(app.absentmotion.ui.editor.TextIcons.Import, R.string.font_importer, R.string.font_importer_about, 16)
     else -> ToolInfo(HomeIcons.Devices, R.string.tools_send, R.string.tools_send_about, 7)
 }

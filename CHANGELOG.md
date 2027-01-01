@@ -21,11 +21,17 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 - 3D model layers show X, Y and Z position and rotation in Move & Transform. The menu entry for it is now remembered separately for 3D models.
 - Puppet Pin, Rigid Mesh: a pin carries the end of a thin shape instead of pulling out a point, the pins are no longer covered by the resize dots, and dragging beside a pin no longer moves the layer.
 - 3D view: Walk, a new button. Drag to look around, move with W A S D or the arrow keys, Q and E for down and up, Shift to go faster. Touch screens get a stick and two buttons.
-- Clarity in Enhance, and as a new tool. It removes noise and compression blocks, sharpens, removes halos and keeps detail steady from frame to frame in videos. Auto measures the picture and picks the values; Custom shows a slider for each. With it, Max quality also works for videos on a computer.
-- Graph: Helper, a new button in the curve editor. It says where the speed jumps, offers curves that flow from and into the neighbouring keyframes, match another property or hit the playhead, and can smooth all keyframes at once.
+- Topaz-style, a new tool of its own next to Enhance, with a before and after picture you can slide. It removes noise and compression blocks, sharpens, removes halos, enlarges and keeps detail steady from frame to frame in videos. Auto measures the picture and picks the values; Custom shows them all.
+- Graph: Helper, a new button in the curve editor. A small neural network trained on recorded human movement predicts the graph for this move and the one after it. The suggestion is drawn in yellow behind your graph, with the handle positions, and one button applies it. Smooth all does it for the whole property.
+- Graph presets show the logo moving with each graph.
 - Character Split, a new tool. Put the dots on the joints of a character and get head, body, arms, hands, legs and feet as layers with their pivots on the joints, each attached to the next.
 - 3D Camera Track, a new tool. It finds how the camera moved in a video, adds that camera with keyframes and places null layers on the points you tap.
-- Text Animations: 16 letter, word and line animations in Animation for text layers, and as a new tool. They are normal text effects with keyframes, so every value can be changed.
+- Text Animations: 26 letter, word and line animations and 12 in 3D, in Animation for text layers, and as a new tool. Each letter eases or springs by itself. They use Text Transform with new values: Flow, Bounce, Order, Rotation X and Y, Depth, Spread, Thickness, Hinge, Perspective, Blur, Mask and Text Size.
+- Text: select letters in the text field and pick a color to color only them.
+- 3D view: depth guides. Every layer has a line to the floor and a mark on it, the camera shows its view and its path, a small window shows what the camera sees, and a map shows the scene from above. Camera follows the real camera.
+- Camera stack, a new button for cameras. It splits a camera into parent nulls for its path and its turns, and can smooth the movement and add a gentle drift.
+- Overlays, a new tool: 25 light leaks, film, weather, anime and screen looks that are normal layers with effects.
+- Remove background: Anime and drawings, a model for drawn characters, and a cleaner result for all pictures: the subject is solid and leftovers of the background are dropped.
 - Track motion is now also in + > Tools.
 - Remove background, for pictures: a second, closer look at the subject and a full-resolution edge step keep hair and fur, with less of the old background around the edge. It takes about three times as long.
 - Auto captions in Burmese, with an optional small speech model that is offered only for Burmese (about 75 MB). Contributed by [kaleedbg-cloud](https://github.com/kaleedbg-cloud) (#236).

@@ -95,12 +95,12 @@ private fun EditorState.numbered(base: String): String {
     return "$base ${(used.maxOrNull() ?: 0) + 1}"
 }
 
-private fun EditorState.newLayerAttrs(label: String): LinkedHashMap<String, String> = linkedMapOf(
+internal fun EditorState.newLayerAttrs(label: String): LinkedHashMap<String, String> = linkedMapOf(
     "id" to "${Layer.newId()}", "label" to label,
     "startTime" to "${scene.frameStart(frame)}", "endTime" to "${scene.endTimeFor(frame, settings.defaultLayerDuration * 1000)}",
 )
 
-private fun EditorState.addAndSelect(node: XmlNode) {
+internal fun EditorState.addAndSelect(node: XmlNode) {
     val layer = Layer(node)
     edit { it.add(layer) }
     selectedId = layer.id

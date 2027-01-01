@@ -10943,6 +10943,12 @@
       "Komponen"
      ]
     },
+    "blurBy": {
+     "label": "Kabur"
+    },
+    "bounce": {
+     "label": "Lantunan"
+    },
     "curve": {
      "label": "Bentuk",
      "options": [
@@ -10953,6 +10959,9 @@
       "Cerun Turun",
       "Bulat"
      ]
+    },
+    "depth": {
+     "label": "Kedalaman"
     },
     "easeIn": {
      "label": "Ease Masuk"
@@ -10970,8 +10979,36 @@
       "Standard"
      ]
     },
+    "flow": {
+     "label": "Aliran"
+    },
+    "gather": {
+     "label": "Sebaran"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "Pusat",
+      "Atas",
+      "Bawah"
+     ]
+    },
+    "lens": {
+     "label": "Perspektif"
+    },
+    "mask": {
+     "label": "Topeng"
+    },
     "offset": {
      "label": "Fasa"
+    },
+    "order": {
+     "label": "Susunan",
+     "options": [
+      "Dari Mula",
+      "Dari Tamat",
+      "Dari Tengah"
+     ]
     },
     "overlap": {
      "label": "Pertindihan"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "Benih"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "Kehalusan"
     },
@@ -11006,6 +11046,15 @@
       "Klasik",
       "Standard"
      ]
+    },
+    "thickness": {
+     "label": "Ketebalan"
+    },
+    "tiltX": {
+     "label": "Putaran X"
+    },
+    "tiltY": {
+     "label": "Putaran Y"
     },
     "tint": {
      "label": "Warna"

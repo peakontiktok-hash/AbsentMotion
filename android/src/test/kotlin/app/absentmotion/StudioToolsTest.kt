@@ -20,6 +20,13 @@ import app.absentmotion.model.MotionSlot
 import app.absentmotion.model.Scene
 import app.absentmotion.model.TextMotions
 import app.absentmotion.model.curveTips
+import app.absentmotion.model.fillColor
+import app.absentmotion.model.withContent
+import app.absentmotion.model.withLetterColor
+import app.absentmotion.model.letterColors
+import app.absentmotion.model.LetterColor
+import app.absentmotion.model.flowed
+import app.absentmotion.model.curvePlan
 import app.absentmotion.model.glided
 import app.absentmotion.model.joins
 import app.absentmotion.model.keyframes
@@ -61,6 +68,34 @@ class StudioToolsTest {
         for (i in 1..3) all.joins(i).let { assertTrue("$i: ${it.start} ${it.end}", it.startsSmooth && it.endsSmooth) }
         assertEquals(path.map { it.v }, all.map { it.v })
         assertTrue(path.curveTips(2, 0.4f, listOf("Scale" to Easing.parse("cubicBezier 0.2 0.1 0.3 1.0"))).any { it.idea == CurveIdea.Match && it.from == "Scale" })
+    }
+
+    @Test fun theTrainedHelperPlansThisGraphAndTheNext() {
+        val one = listOf(Keyframe(0f, "0,0"), Keyframe(1f, "300,0")).curvePlan(1, 1f)!!
+        assertEquals(null, one.next)
+        assertEquals(0.361f, one.now.p[0], 0.01f)
+        assertEquals(0f, one.now.p[1], 0.001f)
+        assertEquals(1f, one.now.p[3], 0.001f)
+        val line = listOf(Keyframe(0f, "0,0"), Keyframe(0.3f, "100,0", "cubicBezier 0.4 0.0 0.7 0.8"), Keyframe(0.6f, "220,10"), Keyframe(1f, "300,60"))
+        val plan = line.curvePlan(2, 2f)!!
+        val applied = line.toMutableList().also { it[2] = it[2].copy(e = plan.now.toString()); it[3] = it[3].copy(e = plan.next.toString()) }
+        for (i in 2..3) applied.joins(i).let { assertTrue("$i: ${it.start} ${it.end}", it.startsSmooth && it.endsSmooth) }
+        val turned = listOf(Keyframe(0f, "0"), Keyframe(0.5f, "100"), Keyframe(1f, "0")).flowed(2f)
+        assertEquals(1f, Easing.parse(turned[1].e).p[3], 0.001f)
+        val all = line.flowed(2f)
+        for (i in 1..3) all.joins(i).let { assertTrue("$i: ${it.start} ${it.end}", it.startsSmooth && it.endsSmooth) }
+        assertEquals(line.map { it.v }, all.map { it.v })
+    }
+
+    @Test fun letterColorsFollowTheText() {
+        val red = 0xFFFF0000.toInt()
+        val start = Scene.parse("""<scene width="100" height="100" fps="30" totalTime="1000"><text id="1" startTime="0" endTime="1000"><content>Hello you</content></text></scene>""").layer(1)!!
+        val colored = start.withLetterColor(6, 9, red)
+        assertEquals(listOf(LetterColor(6, 9, red)), colored.letterColors)
+        assertEquals(listOf(LetterColor(10, 13, red)), colored.withContent("Hey, Hello you".drop(0)).letterColors.map { it.copy(from = it.from - 1, to = it.to - 1) })
+        assertEquals(listOf(LetterColor(3, 6, red)), colored.withContent("Hi you").letterColors)
+        assertEquals(emptyList<LetterColor>(), colored.withContent("Hello").letterColors)
+        assertEquals(listOf(LetterColor(6, 7, red), LetterColor(8, 9, red)), colored.withLetterColor(7, 8, colored.fillColor).letterColors)
     }
 
     @Test fun clarityIsSavedWithTheEnhanceOptions() {
@@ -169,7 +204,8 @@ class StudioToolsTest {
 
     @Test fun textAnimationsAreEditableEffects() {
         val scene = Scene.parse("""<scene width="1080" height="1080" fps="30" totalTime="3000"><text id="1" startTime="0" endTime="3000" size="90"><content>Hello you</content><transform><location value="540,540,0"/></transform></text></scene>""")
-        assertEquals(16, TextMotions.All.size)
+        assertEquals(38, TextMotions.All.size)
+        assertEquals(TextMotions.All.size, TextMotions.All.map { it.id }.toSet().size)
         assertTrue(TextMotions.All.none { it.id in Animations.InOut.map { m -> m.id } })
         for (motion in TextMotions.All) {
             for (fx in motion.fx) {

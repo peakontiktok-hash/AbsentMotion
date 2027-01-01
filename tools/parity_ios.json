@@ -111,11 +111,11 @@
     },
     "ui/editor/HistoryNotes.kt": {
       "swift": ["Editor/HistoryNotes.swift"],
-      "hash": "3b4a112eb856"
+      "hash": "9bfe6dd287b9"
     },
     "ui/editor/LayerTools.kt": {
       "swift": ["Panels/LayerTools.swift", "Panels/LayerPanel.swift"],
-      "hash": "029cfe2641aa"
+      "hash": "ab774d8ddd53"
     },
     "ui/editor/LevelMeter.kt": {
       "swift": ["Editor/PlayBar.swift"],
@@ -159,7 +159,7 @@
     },
     "ui/editor/MotionSheets.kt": {
       "swift": ["Editor/MotionSheets.swift"],
-      "hash": "6d5f54a6c904"
+      "hash": "6eec62a9453b"
     },
     "ui/editor/PasteStylePanel.kt": {
       "swift": ["Editor/PasteStylePanel.swift"],
@@ -183,7 +183,7 @@
     },
     "ui/editor/Preview.kt": {
       "swift": ["Editor/Preview.swift"],
-      "hash": "f66b1be530ce"
+      "hash": "59cb9d2319f1"
     },
     "ui/editor/PreviewMode.kt": {
       "swift": ["Editor/PlayBar.swift", "Editor/Preview.swift"],
@@ -235,7 +235,7 @@
     },
     "ui/editor/TextEditor.kt": {
       "swift": ["Editor/TextEditor.swift"],
-      "hash": "d7c2d15c5fb2"
+      "hash": "68368c5a3a3d"
     },
     "ui/editor/Timeline.kt": {
       "swift": ["Editor/Timeline.swift", "Editor/TimelineMenu.swift"],
@@ -310,7 +310,7 @@
     },
     "ui/editor/effects/AiBrowser.kt": {
       "swift": ["Effects/AiBrowser.swift", "Effects/AiSetupDialogs.swift"],
-      "hash": "b7a51d6930f7"
+      "hash": "8ef1e8fa3021"
     },
     "ui/editor/effects/AiMarkRow.kt": {
       "swift": ["Panels/EffectsPanel.swift"],
@@ -386,7 +386,7 @@
     },
     "ui/editor/panels/EasingPanel.kt": {
       "swift": ["Panels/EasingPanel.swift"],
-      "hash": "d9c1c03d3290"
+      "hash": "be5a5f3c80f6"
     },
     "ui/editor/panels/EdgePanel.kt": {
       "swift": ["Panels/SmallPanels.swift"],
@@ -549,7 +549,7 @@
     },
     "ui/home/EnhanceImageScreen.kt": {
       "swift": ["Tools/EnhanceImageScreen.swift"],
-      "hash": "8a0597958f83"
+      "hash": "88e99099d5f6"
     },
     "ui/home/ExtractAudioScreen.kt": {
       "swift": ["Tools/ExtractAudioScreen.swift"],
@@ -725,7 +725,7 @@
     "ui/editor/panels/CurveHelperStrip.kt": {
       "swift": [],
       "reason": "the graph helper is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "bd7d875e08e2"
+      "hash": "93ee212998c5"
     },
     "ui/home/CameraTrackScreen.kt": {
       "swift": [],
@@ -736,6 +736,26 @@
       "swift": [],
       "reason": "Character Split is not built on iPhone yet; tools/parity.json lists it as missing",
       "hash": "6837026ec8da"
+    },
+    "ui/editor/CameraStackSheet.kt": {
+      "swift": [],
+      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "c18ae86897d0"
+    },
+    "ui/editor/OverlaySheet.kt": {
+      "swift": [],
+      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "b6cbd9c49822"
+    },
+    "ui/editor/SpaceDepth.kt": {
+      "swift": [],
+      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "390dcc3587ae"
+    },
+    "ui/editor/effects/BeforeAfter.kt": {
+      "swift": [],
+      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "03f95b1ae87d"
     }
   },
   "strings": {
@@ -758,14 +778,14 @@
     "notification of an Android background service; iOS has none": ["downloader_notify_done", "downloader_notify_failed", "export_notify_channel", "import_notify_done", "import_notify_failed", "import_notify_title"],
     "Android permissions that iOS does not have (nearby devices, storage, one camera notice)": ["send_camera", "send_nearby", "send_nearby_blocked", "storage_permission_explain"],
     "Android reads, checks and writes media with its own codec classes; the iPhone and computer classes have their own messages": ["export_error_audio_encoder", "export_error_cannot_encode", "export_error_mp3", "export_error_mp3_settings", "export_note_software", "media_error_decode_frame", "media_error_import_frame", "media_error_interp_import", "media_error_interp_render", "media_error_interp_source", "media_error_interp_wrong_frame"],
-    "backup_saved": "the iPhone says where the backup is in the Files app (backup_saved_in_app)",
-    "engine_error_gpu_capture": "message of the Android graphics check at start",
-    "help_unavailable": "Android opens the help in a browser it may not have; the iPhone always has Safari",
+    "backup_saved": ["t", "h", "e", " ", "i", "P", "h", "o", "n", "e", " ", "s", "a", "y", "s", " ", "w", "h", "e", "r", "e", " ", "t", "h", "e", " ", "b", "a", "c", "k", "u", "p", " ", "i", "s", " ", "i", "n", " ", "t", "h", "e", " ", "F", "i", "l", "e", "s", " ", "a", "p", "p", " ", "(", "b", "a", "c", "k", "u", "p", "_", "s", "a", "v", "e", "d", "_", "i", "n", "_", "a", "p", "p", ")"],
+    "engine_error_gpu_capture": ["m", "e", "s", "s", "a", "g", "e", " ", "o", "f", " ", "t", "h", "e", " ", "A", "n", "d", "r", "o", "i", "d", " ", "g", "r", "a", "p", "h", "i", "c", "s", " ", "c", "h", "e", "c", "k", " ", "a", "t", " ", "s", "t", "a", "r", "t"],
+    "help_unavailable": ["A", "n", "d", "r", "o", "i", "d", " ", "o", "p", "e", "n", "s", " ", "t", "h", "e", " ", "h", "e", "l", "p", " ", "i", "n", " ", "a", " ", "b", "r", "o", "w", "s", "e", "r", " ", "i", "t", " ", "m", "a", "y", " ", "n", "o", "t", " ", "h", "a", "v", "e", ";", " ", "t", "h", "e", " ", "i", "P", "h", "o", "n", "e", " ", "a", "l", "w", "a", "y", "s", " ", "h", "a", "s", " ", "S", "a", "f", "a", "r", "i"],
     "Android folder picker for cloud storage; iPhone links folders through the Files picker, which has cloud folders itself": ["media_drive_add_folder", "media_drive_cannot_open"],
     "Android text-to-speech engines; the iPhone lists its own voices by name": ["platform_error_tts_unavailable", "platform_error_voice", "platform_voice_name"],
-    "project_link_open_with": "lets Android choose between two installed apps for the same link; the iPhone app is not registered for that website",
+    "project_link_open_with": ["l", "e", "t", "s", " ", "A", "n", "d", "r", "o", "i", "d", " ", "c", "h", "o", "o", "s", "e", " ", "b", "e", "t", "w", "e", "e", "n", " ", "t", "w", "o", " ", "i", "n", "s", "t", "a", "l", "l", "e", "d", " ", "a", "p", "p", "s", " ", "f", "o", "r", " ", "t", "h", "e", " ", "s", "a", "m", "e", " ", "l", "i", "n", "k", ";", " ", "t", "h", "e", " ", "i", "P", "h", "o", "n", "e", " ", "a", "p", "p", " ", "i", "s", " ", "n", "o", "t", " ", "r", "e", "g", "i", "s", "t", "e", "r", "e", "d", " ", "f", "o", "r", " ", "t", "h", "a", "t", " ", "w", "e", "b", "s", "i", "t", "e"],
     "the iPhone camera is the system camera with its own texts, flash and switch; the self-timer is added to it in Core/Native.swift": ["camera_access", "camera_allow", "camera_auto", "camera_close", "camera_discard_text", "camera_discard_title", "camera_error_photo", "camera_error_save_photo", "camera_error_save_video", "camera_error_start_recording", "camera_flash", "camera_keep_recording", "camera_off", "camera_on", "camera_permission_explain", "camera_photo", "camera_switch", "camera_take_photo", "camera_video", "no_camera_was_found_on_this", "no_sound_microphone_access_is_off"],
-    "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view": ["camera_track_add", "camera_track_done", "camera_track_pan", "camera_track_pick", "camera_track_running", "clarity_auto_hint", "clarity_compression", "clarity_halo", "clarity_manual_hint", "clarity_noise", "curve_helper", "curve_note_both", "curve_note_end", "curve_note_single", "curve_note_smooth", "curve_note_start", "curve_smooth_all", "limb_done", "limb_hint", "limb_no_tips", "walk_mode"]
+    "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view": ["camera_stack_add_drift", "camera_stack_build", "camera_stack_flow", "camera_stack_no", "camera_stack_text", "camera_track_add", "camera_track_done", "camera_track_pan", "camera_track_pick", "camera_track_running", "camera_window", "clarity_auto_hint", "clarity_compression", "clarity_halo", "clarity_manual_hint", "clarity_noise", "curve_apply", "curve_apply_next", "curve_helper", "curve_smooth_all", "limb_done", "limb_hint", "limb_no_tips", "overlay_more", "space_depth", "text_motion_space", "top_map", "topaz_after", "topaz_before", "topaz_credit", "walk_mode"]
   },
   "empty": {
     "captionCpuLevel": "picks an ARM instruction level for Android; iPhones use one build",
@@ -792,6 +812,8 @@
     "pointAdjust": "read by the shared preview gestures",
     "snapGuides": "drawn by the shared preview",
     "clarityAsk": "set by the Clarity tool, which the iPhone does not list yet",
-    "textMotions": "set by the Text Animations tool, which the iPhone does not list yet"
+    "textMotions": "set by the Text Animations tool, which the iPhone does not list yet",
+    "cameraFollow": "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view",
+    "overlaysOpen": "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view"
   }
 }

@@ -10943,6 +10943,12 @@
       "Onderdeel"
      ]
     },
+    "blurBy": {
+     "label": "Vervaging"
+    },
+    "bounce": {
+     "label": "Stuiteren"
+    },
     "curve": {
      "label": "Vorm",
      "options": [
@@ -10953,6 +10959,9 @@
       "Aflopend",
       "Rond"
      ]
+    },
+    "depth": {
+     "label": "Diepte"
     },
     "easeIn": {
      "label": "Ease-in"
@@ -10970,8 +10979,36 @@
       "Standaard"
      ]
     },
+    "flow": {
+     "label": "Stroom"
+    },
+    "gather": {
+     "label": "Spreiding"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "Midden",
+      "Boven",
+      "Onder"
+     ]
+    },
+    "lens": {
+     "label": "Perspectief"
+    },
+    "mask": {
+     "label": "Masker"
+    },
     "offset": {
      "label": "Fase"
+    },
+    "order": {
+     "label": "Volgorde",
+     "options": [
+      "Vanaf begin",
+      "Vanaf einde",
+      "Vanuit midden"
+     ]
     },
     "overlap": {
      "label": "Overlap"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "Seed"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "Vloeiendheid"
     },
@@ -11006,6 +11046,15 @@
       "Klassiek",
       "Standaard"
      ]
+    },
+    "thickness": {
+     "label": "Dikte"
+    },
+    "tiltX": {
+     "label": "Rotatie X"
+    },
+    "tiltY": {
+     "label": "Rotatie Y"
     },
     "tint": {
      "label": "Tint"

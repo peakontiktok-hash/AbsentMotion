@@ -10943,6 +10943,12 @@
       "Componentă"
      ]
     },
+    "blurBy": {
+     "label": "Estompare"
+    },
+    "bounce": {
+     "label": "Săritură"
+    },
     "curve": {
      "label": "Formă",
      "options": [
@@ -10953,6 +10959,9 @@
       "Rampă jos",
       "Rotund"
      ]
+    },
+    "depth": {
+     "label": "Adâncime"
     },
     "easeIn": {
      "label": "Lin la început"
@@ -10970,8 +10979,36 @@
       "Standard"
      ]
     },
+    "flow": {
+     "label": "Flux"
+    },
+    "gather": {
+     "label": "Răspândire"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "Centru",
+      "Sus",
+      "Jos"
+     ]
+    },
+    "lens": {
+     "label": "Perspectivă"
+    },
+    "mask": {
+     "label": "Mască"
+    },
     "offset": {
      "label": "Fază"
+    },
+    "order": {
+     "label": "Ordine",
+     "options": [
+      "De la început",
+      "Din final",
+      "Din centru"
+     ]
     },
     "overlap": {
      "label": "Suprapunere"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "Sămânță"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "Netezime"
     },
@@ -11006,6 +11046,15 @@
       "Clasic",
       "Standard"
      ]
+    },
+    "thickness": {
+     "label": "Grosime"
+    },
+    "tiltX": {
+     "label": "Rotire X"
+    },
+    "tiltY": {
+     "label": "Rotire Y"
     },
     "tint": {
      "label": "Tentă"

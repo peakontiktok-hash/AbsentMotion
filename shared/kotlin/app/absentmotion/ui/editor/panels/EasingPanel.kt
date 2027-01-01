@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -225,6 +226,9 @@ private fun Graph(state: EditorState, easing: Easing, overshoot: Boolean, loopCo
     val progress = state.keyTarget?.ref?.let { state.keyLayer?.stretchProgress(it) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val geo = geoOf(size, easing, overshoot)
+    val guide = curveGuide(state, easing)
+    val shown = guide?.takeIf { state.curveGuide }
+    val guideSamples = remember(shown?.plan?.now) { shown?.let { NativeEngine.ease(it.plan.now.toString(), FloatArray(SAMPLES) { at -> at / (SAMPLES - 1f) }) } }
 
     val liveGeo by rememberUpdatedState(geo)
     val liveHandles by rememberUpdatedState(handles)
@@ -237,7 +241,7 @@ private fun Graph(state: EditorState, easing: Easing, overshoot: Boolean, loopCo
                     .then(app.absentmotion.platform.dragPastEdge())
                     .pointerInput(Unit) { easingGraphGestures(state, { liveGeo }, { liveHandles }, { liveOvershoot }) },
             ) {
-                if (geo != null) scale(geo.k, geo.k, Offset.Zero) { drawGraph(geo, samples, handles, progress, easing.type == "random" && "reverse" !in easing.prefixes) }
+                if (geo != null) scale(geo.k, geo.k, Offset.Zero) { if (shown != null && guideSamples != null) drawCurveGuide(geo, shown.plan.now, guideSamples); drawGraph(geo, samples, handles, progress, easing.type == "random" && "reverse" !in easing.prefixes) }
             }
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(98.px), verticalAlignment = Alignment.CenterVertically) {
                 StretchButton(state, -1)
@@ -246,8 +250,9 @@ private fun Graph(state: EditorState, easing: Easing, overshoot: Boolean, loopCo
                 }
                 StretchButton(state, 1)
             }
-            CurveHelper(state, easing)
+            if (guide != null) CurveHelperButton(state)
         }
+        if (shown != null) CurveGuideBar(state, shown)
         if (easing.type == "cyclic") {
             if (loopControls) CyclicBar(state, easing) else CyclicRow(easing, openLoopControls)
         }
@@ -427,6 +432,7 @@ internal fun DrawScope.drawGraph(g: Geo, samples: FloatArray, handles: List<Easi
 
 @Composable
 private fun Presets(state: EditorState, easing: Easing, family: Int, modifier: Modifier) {
+    val clock = app.absentmotion.ui.editor.rememberClock()
     Column(modifier.background(Am.Field)) {
         EasingCatalog.families[family].forEachIndexed { i, preset ->
             val lit = EasingCatalog.matches(preset.easing, easing.copy(prefixes = emptyList())) ||
@@ -440,7 +446,14 @@ private fun Presets(state: EditorState, easing: Easing, family: Int, modifier: M
                 Alignment.Center,
             ) {
                 val icon = if (preset.easing.type == "linear") Easing("cubicBezier", listOf(0.25f, 0.25f, 0.75f, 0.75f)) else preset.easing
-                CurveThumb(icon, if (lit) Am.Accent else Am.OnDark)
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
+                    val ride = (maxHeight * 0.3f).coerceIn(8.dp, 15.dp)
+                    val thumb = minOf(68.px, maxHeight - ride - 5.dp)
+                    Column(Modifier.fillMaxSize().padding(vertical = 1.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+                        CurveThumb(icon, if (lit) Am.Accent else Am.OnDark, Modifier.size(thumb))
+                        GraphRide(preset.easing, clock, Modifier.testTag("graph-ride").fillMaxWidth().padding(horizontal = 2.dp).height(ride))
+                    }
+                }
                 HoldName(name)
             }
         }

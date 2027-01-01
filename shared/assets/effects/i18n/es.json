@@ -10943,6 +10943,12 @@
       "Componente"
      ]
     },
+    "blurBy": {
+     "label": "Desenfoque"
+    },
+    "bounce": {
+     "label": "Rebote"
+    },
     "curve": {
      "label": "Forma",
      "options": [
@@ -10953,6 +10959,9 @@
       "Rampa descendente",
       "Redondeado"
      ]
+    },
+    "depth": {
+     "label": "Profundidad"
     },
     "easeIn": {
      "label": "Suavizado de entrada"
@@ -10970,8 +10979,36 @@
       "Estándar"
      ]
     },
+    "flow": {
+     "label": "Flujo"
+    },
+    "gather": {
+     "label": "Dispersión"
+    },
+    "hinge": {
+     "label": "Hinge",
+     "options": [
+      "Centro",
+      "Arriba",
+      "Abajo"
+     ]
+    },
+    "lens": {
+     "label": "Perspectiva"
+    },
+    "mask": {
+     "label": "Máscara"
+    },
     "offset": {
      "label": "Fase"
+    },
+    "order": {
+     "label": "Orden",
+     "options": [
+      "Desde el inicio",
+      "Desde el final",
+      "Desde el centro"
+     ]
     },
     "overlap": {
      "label": "Superposición"
@@ -10991,6 +11028,9 @@
     "seed": {
      "label": "Semilla"
     },
+    "sized": {
+     "label": "Text Size"
+    },
     "smoothness": {
      "label": "Suavidad"
     },
@@ -11006,6 +11046,15 @@
       "Clásico",
       "Estándar"
      ]
+    },
+    "thickness": {
+     "label": "Grosor"
+    },
+    "tiltX": {
+     "label": "Rotación X"
+    },
+    "tiltY": {
+     "label": "Rotación Y"
     },
     "tint": {
      "label": "Tinte"

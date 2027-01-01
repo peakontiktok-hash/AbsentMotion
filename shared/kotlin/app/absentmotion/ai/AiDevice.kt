@@ -234,8 +234,8 @@ internal object AiDevice {
                     val side = smooth?.padding ?: PROBE_SIDE
                     val input = probePicture(side)
                     val right = when {
-                        model == AiModel.Cutout || model == AiModel.CutoutSmall -> Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).let { probe ->
-                            try { probe.eraseColor(0xFF808080.toInt()); net.cutout(probe, if (model == AiModel.Cutout) CUTOUT_SIDE else CUTOUT_SMALL_SIDE) } finally { probe.recycle() }
+                        model == AiModel.Cutout || model == AiModel.CutoutSmall || model == AiModel.CutoutAnime -> Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).let { probe ->
+                            try { probe.eraseColor(0xFF808080.toInt()); net.cutout(probe, if (model == AiModel.CutoutAnime) CUTOUT_LARGE_SIDE else if (model == AiModel.Cutout) CUTOUT_SIDE else CUTOUT_SMALL_SIDE) } finally { probe.recycle() }
                             true
                         }
                         smooth != null -> probeLooksRight(input, net.interpolate(input, input, side, side, 0.5f, smooth.padding))

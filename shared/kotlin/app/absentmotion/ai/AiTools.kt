@@ -411,10 +411,12 @@ class AiTools(private val context: Context, private val state: EditorState, priv
                                 val limit = state.engine.maxPictureSize()
                                 bestOrStandard(quality,
                                     install = {
-                                        if (!AiModel.Cutout.installed(context)) report(0f, AppText.get(R.string.ai_downloading_model))
-                                        BestCutout.install(context) { fraction -> progress = fraction.coerceIn(0f, 1f) }
+                                        val anime = quality == CutoutQuality.Anime
+                                        if (!(if (anime) AiModel.CutoutAnime else AiModel.Cutout).installed(context)) report(0f, AppText.get(R.string.ai_downloading_model))
+                                        if (anime) BestCutout.installAnime(context) { fraction -> progress = fraction.coerceIn(0f, 1f) }
+                                        else BestCutout.install(context) { fraction -> progress = fraction.coerceIn(0f, 1f) }
                                     },
-                                    best = { BestCutout.run(context, source, original, limit, cutout, report) },
+                                    best = { if (quality == CutoutQuality.Anime) BestCutout.runAnime(context, source, original, limit, cutout, report) else BestCutout.run(context, source, original, limit, cutout, report) },
                                     standard = {
                                         smallOrStandard(
                                             install = {

@@ -168,6 +168,7 @@ fun LayerTools(state: EditorState, modifier: Modifier = Modifier, side: Boolean 
     val still = state.selectedId?.let { state.scene.layer(it) }
     var properties by remember(state.selectedId) { mutableStateOf(false) }
     var moving by remember(state.selectedId) { mutableStateOf(false) }
+    var stacking by remember(state.selectedId) { mutableStateOf(false) }
     var captions by remember(state.selectedId) { mutableStateOf(false) }
     var controls by remember(state.selectedId) { mutableStateOf(false) }
     val context = LocalContext.current
@@ -213,13 +214,14 @@ fun LayerTools(state: EditorState, modifier: Modifier = Modifier, side: Boolean 
         Spacer(Modifier.height(28.px))
         val kind = still?.kind
         if (kind == "camera" && moving) state.selectedId?.let { CameraMovesSheet(state, it) { moving = false } }
+        if (kind == "camera" && stacking) state.selectedId?.let { CameraStackSheet(state, it) { stacking = false } }
         val editorScope = LocalEditorScope.current
         var shooting by remember { mutableStateOf(false) }
         val storage = app.absentmotion.platform.rememberStorageAccess()
         val outside = stringResource(R.string.screenshot_outside)
         val saved = stringResource(R.string.screenshot_saved)
         val failed = stringResource(R.string.screenshot_failed)
-        val acts = TileActs({ properties = true }, { moving = true }, { captions = true }, { ai.apply(AiAction.Reverse) }) {
+        val acts = TileActs({ properties = true }, { moving = true }, { stacking = true }, { captions = true }, { ai.apply(AiAction.Reverse) }) {
             fun shoot() {
                 shooting = true
                 editorScope.launch {
@@ -354,7 +356,7 @@ internal class Tool(@StringRes val label: Int, val icon: ImageVector, val iconY:
 
 internal class Tile(val tool: Tool, val enabled: Boolean = true, val active: Boolean = false, val onClick: () -> Unit)
 
-internal class TileActs(val properties: () -> Unit, val cameraMoves: () -> Unit, val captions: () -> Unit, val reverse: () -> Unit, val screenshot: () -> Unit)
+internal class TileActs(val properties: () -> Unit, val cameraMoves: () -> Unit, val cameraStack: () -> Unit, val captions: () -> Unit, val reverse: () -> Unit, val screenshot: () -> Unit)
 
 internal fun toolRows(state: EditorState, still: app.absentmotion.model.Layer?, acts: TileActs): List<List<Tile>> {
     val kind = still?.kind
@@ -380,7 +382,7 @@ internal fun toolRows(state: EditorState, still: app.absentmotion.model.Layer?, 
         }
         "camera" -> listOf(
             listOf(Tile(CameraOptions) { state.panel = EditorPanel.Camera }, transform, effects),
-            listOf(presets, Tile(CameraMoves) { state.playing = false; acts.cameraMoves() }),
+            listOf(presets, Tile(CameraMoves) { state.playing = false; acts.cameraMoves() }, Tile(CameraStackTool) { state.playing = false; acts.cameraStack() }),
         )
         "model" -> listOf(
             listOf(Tile(ModelOptions) { state.panel = EditorPanel.Model }, blending),
@@ -447,6 +449,7 @@ private val EditDrawing = Tool(R.string.layer_tool_edit_drawing, PanelIcons.Edit
 private val DrawOnLayer = Tool(R.string.layer_tool_draw_on_layer, ChromeIcons.Freehand, 19.4f)
 private val CameraOptions = Tool(R.string.layer_tool_camera_options, PanelIcons.Camera, 19.4f)
 private val CameraMoves = Tool(R.string.camera_moves, PanelIcons.Animate, 19.4f)
+private val CameraStackTool = Tool(R.string.camera_stack, PanelIcons.Link, 19.4f)
 private val ModelOptions = Tool(R.string.layer_tool_model_options, PanelIcons.TabTilt, 19.4f)
 private val LightOptions = Tool(R.string.light_options, PanelIcons.Brightness, 19.4f)
 private val ThreeDLayer = Tool(R.string.three_d_layer, PanelIcons.TabTilt, 19.4f)
