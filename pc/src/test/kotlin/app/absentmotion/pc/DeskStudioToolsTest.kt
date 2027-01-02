@@ -17,6 +17,18 @@ import app.absentmotion.model.Overlays
 import app.absentmotion.editor.CameraTrackSpot
 import app.absentmotion.editor.CameraTrackResult
 import app.absentmotion.R
+import app.absentmotion.room.RoomCrypto
+import app.absentmotion.model.RemapMove
+import app.absentmotion.library.sealPart
+import app.absentmotion.library.openPart
+import app.absentmotion.library.isParcel
+import app.absentmotion.assist.AssistKit
+import app.absentmotion.model.VideoTiming
+import app.absentmotion.library.parcelKey
+import app.absentmotion.assist.AssistStep
+import app.absentmotion.ui.export.qrPicture
+import app.absentmotion.library.projectQrLinks
+import app.absentmotion.library.projectFileLink
 import app.absentmotion.ai.AiEnhance
 import app.absentmotion.ai.AiModel
 import app.absentmotion.ai.BestCutout
@@ -450,18 +462,18 @@ class DeskStudioToolsTest {
     }
 
     @Test fun theShowcaseInTheInstructionsReallyBuilds() = desk("showcase", """<scene width="960" height="540" fps="30" totalTime="5000" bgcolor="#ff000000"/>""") {
-        val kit = work { app.absentmotion.assist.AssistKit.of(editor.settings.context) }
+        val kit = work { AssistKit.of(editor.settings.context) }
         val all = org.json.JSONObject(root.resolve("shared/assets/assist/agent.json").readText()).toString().let { org.json.JSONObject(it) }
         val prompt = all.keys().asSequence().map { all.get(it).toString() }.maxBy { it.length }
         val example = prompt.substringAfter("first call:\n").substringBefore("\n\nSafety")
-        val made = kit.hands.run(editor.scene, app.absentmotion.assist.AssistStep.read(org.json.JSONArray(example)), emptySet())
+        val made = kit.hands.run(editor.scene, AssistStep.read(org.json.JSONArray(example)), emptySet())
         assertTrue("${made.skipped.map { it.json }}", made.skipped.isEmpty())
         assertTrue("${made.scene.layers.size}", made.scene.layers.size >= 9 && made.scene.layers.count { it.node["parent"] != null } >= 3)
         val more = """[{"do":"shape","shape":"Star","x":0.3,"y":0.5,"w":0.1,"as":"a"},{"do":"duplicate","on":"a","times":4,"dx":0.1,"dr":15},{"do":"stagger","on":"shapes","by":0.05},{"do":"order","on":"a","to":"top"},
             {"do":"shape","shape":"Circle","x":0.5,"y":0.5,"w":0.5,"as":"hole"},{"do":"mask","on":"a","inside":"hole"},{"do":"shape","shape":"Heart","x":0.5,"y":0.2,"w":0.1,"start":0,"end":4,"as":"h"},{"do":"trim","on":"h","start":1,"end":3},
             {"do":"key","on":"h","prop":"position","keys":[[1,[480,100]],[2,[480,400]]]},{"do":"graph","on":"h","prop":"position","ease":"auto","energy":0.8},{"do":"unkey","on":"h","prop":"position"},
             {"do":"style","on":"h","stroke":{"color":"#000000","width":6}},{"do":"shape","shape":"Ring","x":0.2,"y":0.2,"w":0.1,"as":"r"},{"do":"group","on":["h","r"],"name":"Pair","as":"pair"},{"do":"ungroup","on":"pair"}]"""
-        val next = kit.hands.run(made.scene, app.absentmotion.assist.AssistStep.read(org.json.JSONArray(more)), emptySet())
+        val next = kit.hands.run(made.scene, AssistStep.read(org.json.JSONArray(more)), emptySet())
         assertTrue("${next.skipped.map { it.json }}", next.skipped.isEmpty())
         fun draw(scene: Scene, at: Int) = work { DesktopEngine(root.resolve("shared/assets"), root).use { engine -> engine.setScene(scene, root); engine.render(at, 480, 270) } }.let { p -> BufferedImage(480, 270, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } }
         val sheet = BufferedImage(960, 540, BufferedImage.TYPE_INT_RGB)
@@ -485,33 +497,33 @@ class DeskStudioToolsTest {
             ui.runOnIdle { editor.looksOpen = false; editor.selectedId = 1; editor.frame = 30 }
             settle(3)
             val before = editor.scene.layer(1)!!
-            ui.runOnIdle { editor.remapHere(app.absentmotion.model.RemapMove.Freeze, 500) }
+            ui.runOnIdle { editor.remapHere(RemapMove.Freeze, 500) }
             settle(3)
             val after = editor.scene.layer(1)!!
             assertEquals(before.endTime + 500, after.endTime)
-            val timing = app.absentmotion.model.VideoTiming(after)
+            val timing = VideoTiming(after)
             assertEquals(timing.mediaMs(1000.0), timing.mediaMs(1450.0), 2.0)
             assertEquals(1900.0, timing.mediaMs(2400.0), 20.0)
-            ui.runOnIdle { editor.panel = app.absentmotion.editor.EditorPanel.Speed }
+            ui.runOnIdle { editor.panel = EditorPanel.Speed }
             settle(4)
             shot("remap-panel")
         }
     }
 
     @Test fun aProjectTravelsInsideAQrCode() {
-        val key = app.absentmotion.room.RoomCrypto.bytes(32)
+        val key = RoomCrypto.bytes(32)
         val link = "https://absentmotion.example.workers.dev/p/" + "0123456789abcdef".repeat(2) + "#" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(key)
-        val (pixels, w, h) = app.absentmotion.ui.export.qrPicture(link)
-        assertEquals(listOf(link), app.absentmotion.library.projectQrLinks(pixels, w, h))
-        val uri = app.absentmotion.library.projectFileLink(link)!!
-        assertTrue(app.absentmotion.library.isParcel(uri))
-        assertTrue(app.absentmotion.library.projectFileLink("https://example.com/p/x#abc") == null)
-        assertTrue(app.absentmotion.library.projectFileLink(link.dropLast(3)) == null)
+        val (pixels, w, h) = qrPicture(link)
+        assertEquals(listOf(link), projectQrLinks(pixels, w, h))
+        val uri = projectFileLink(link)!!
+        assertTrue(isParcel(uri))
+        assertTrue(projectFileLink("https://example.com/p/x#abc") == null)
+        assertTrue(projectFileLink(link.dropLast(3)) == null)
         val plain = ByteArray(5000) { (it * 7).toByte() }
-        val sealed = app.absentmotion.library.sealPart(key, plain, 1, 3)
-        assertTrue(plain.contentEquals(app.absentmotion.library.openPart(app.absentmotion.library.parcelKey(uri.rawFragment)!!, sealed, 1, 3)))
-        assertTrue(app.absentmotion.library.openPart(key, sealed, 2, 3) == null)
-        assertTrue(app.absentmotion.library.openPart(key, sealed.also { it[40] = (it[40] + 1).toByte() }, 1, 3) == null)
+        val sealed = sealPart(key, plain, 1, 3)
+        assertTrue(plain.contentEquals(openPart(parcelKey(uri.rawFragment)!!, sealed, 1, 3)))
+        assertTrue(openPart(key, sealed, 2, 3) == null)
+        assertTrue(openPart(key, sealed.also { it[40] = (it[40] + 1).toByte() }, 1, 3) == null)
     }
 
     @Test fun aLiveVideoIsEnhancedWithClarity() {

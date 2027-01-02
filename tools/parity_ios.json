@@ -242,6 +242,11 @@
       "swift": ["Editor/AddPopup.swift", "Panels/EditShapePanel.swift"],
       "hash": "670b3fd9d4bf"
     },
+    "ui/editor/SidePanel.kt": {
+      "swift": [],
+      "reason": "The movable chat and assistant windows are not built on iPhone yet",
+      "hash": "60450e4c3b57"
+    },
     "ui/editor/SoundShelfGrid.kt": {
       "swift": ["Editor/AudioTab.swift"],
       "hash": "b03d9b68ed10"
@@ -343,6 +348,11 @@
     "ui/editor/desk/ShortcutMenu.kt": {
       "swift": ["Core/DeskMenu.swift"],
       "hash": "22f701f9136b"
+    },
+    "ui/editor/desk/ShortcutSheet.kt": {
+      "swift": [],
+      "reason": "Keyboard shortcuts are a computer feature",
+      "hash": "f5a63fe51d8a"
     },
     "ui/editor/effects/AddedEffectDialogs.kt": {
       "swift": ["Effects/AddedEffects.swift"],
@@ -542,6 +552,11 @@
     "ui/export/ExportScreen.kt": {
       "swift": ["Export/ExportScreen.swift"],
       "hash": "e06248734020"
+    },
+    "ui/export/QrShare.kt": {
+      "swift": [],
+      "reason": "Absent QR is not built on iPhone yet",
+      "hash": "8b7f8c1d4c1d"
     },
     "ui/export/SmoothingHelp.kt": {
       "swift": ["Export/ExportScreen.swift"],
@@ -845,6 +860,7 @@
     "pour": "the bucket is not built on iPhone yet",
     "lookWords": "the look maker is not built on iPhone yet",
     "looksOpen": "the look maker is not built on iPhone yet",
-    "topic": "the topic chips are not built on iPhone yet"
+    "topic": "the topic chips are not built on iPhone yet",
+    "chatOpen": "the chat window; editing together is not built on iPhone yet"
   }
 }

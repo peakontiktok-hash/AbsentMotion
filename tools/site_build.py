@@ -381,7 +381,7 @@ class Site:
             words = chord.split()
             mods = [w for w in words if w in ("cmd", "ctrl", "alt", "shift")]
             rest = [w for w in words if w not in mods]
-            if len(rest) > 1 or rest and rest[0] not in KEY_NAMES and rest[0] not in MOUSE and not re.fullmatch(r"[A-Z0-9]", rest[0]):
+            if len(rest) > 1 or rest and rest[0] not in KEY_NAMES and rest[0] not in MOUSE and not re.fullmatch(r"[A-Z0-9]|F[1-9]|F1[0-2]", rest[0]):
                 self.fail(where, "unknown keys " + chord.strip())
                 return escape(spec)
             key = rest[0] if rest else None
