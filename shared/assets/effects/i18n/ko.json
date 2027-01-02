@@ -3757,6 +3757,54 @@
     }
    }
   },
+  "footage": {
+   "description": "Draws moving footage such as light leaks, light rays, bokeh, dust, smoke, rain, embers or film burns over black. Set the blending of the layer to Screen to lay it over a video.",
+   "name": "Overlay Footage",
+   "params": {
+    "amount": {
+     "label": "양"
+    },
+    "angle": {
+     "label": "각도"
+    },
+    "color1": {
+     "label": "Color 1"
+    },
+    "color2": {
+     "label": "Color 2"
+    },
+    "kind": {
+     "label": "Kind",
+     "options": [
+      "Light Leak",
+      "Light rays",
+      "Bokeh",
+      "Dust and Scratches",
+      "Smoke",
+      "Rain",
+      "Snow",
+      "Embers",
+      "Film burn",
+      "Prism",
+      "Flare Streak",
+      "Water Light",
+      "Halftone",
+      "Speed Lines",
+      "VHS Tape",
+      "Sparkles"
+     ]
+    },
+    "seed": {
+     "label": "시드"
+    },
+    "speed": {
+     "label": "속도"
+    },
+    "zoom": {
+     "label": "크기"
+    }
+   }
+  },
   "fourcolor": {
    "aliases": [
     "4색 그라데이션"

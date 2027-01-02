@@ -4541,4 +4541,8 @@
     <string name="export_enhance_hint">Sharpen redraws detail at the chosen size. Upscale draws the video at half size and lets AI build it up to the chosen size. Much slower than a normal export.</string>
     <string name="export_enhance_get">Download the AI model (%1$s)</string>
     <string name="export_enhance_loading">Getting the AI model</string>
+    <string name="overlay_prism">Prism</string>
+    <string name="overlay_streak">Flare streaks</string>
+    <string name="overlay_water">Water light</string>
+    <string name="overlay_smoke">Smoke</string>
 </resources>

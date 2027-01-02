@@ -200,7 +200,7 @@ private fun TopicRow(topics: List<Pair<String, String>>, chosen: String?, pick: 
 internal fun OverlayImportScreen(state: EditorState, onBuiltIn: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val settings = app.absentmotion.platform.LocalAppSettings.current
+    val settings = state.settings
     val search = remember { OverlaySearch(context, scope, { text, page -> app.absentmotion.media.searchOverlays(text, page, settings.pexelsKey) }) { addOverlayToTimeline(context, state, it) } }
     OverlayImportView(search, settings.pexelsKey, { settings.pexelsKey = it; search.refresh() }, { url -> app.absentmotion.media.overlayPicture(url)?.let { withContext(Dispatchers.Default) { decodeCommunityThumb(it) } } }, onBuiltIn) { state.addOpen = false; onClose() }
 }
