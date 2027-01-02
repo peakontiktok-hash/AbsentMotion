@@ -118,7 +118,7 @@ jobs:
               if ($idle -ge 24) { & "$jdk\bin\jstack.exe" $run.ProcessId | Out-File -Encoding utf8 "$at\build\stuck.txt"; Stop-Process -Force -Id $run.ProcessId; $idle = 0 }
             }
           }
-          ./gradlew.bat --no-daemon test --continue --tests '*DeskWorkToolsTest.oneLayer*' --tests '*DeskAssistTest.theAssistantLooks*'
+          ./gradlew.bat --no-daemon test --continue --tests '*DeskRigidPuppetTest*' --tests '*DeskNewToolsTest*' --tests '*DeskAssistTest*' --tests '*RoomTalkTest*' --tests '*DeskRigTest*' --tests '*DeskWorkToolsTest*' --tests '*CurveSenseTest*' --tests '*SongMarksTest*' --tests '*DeskBeatsTest*' --tests '*DeskStudioToolsTest*' --tests '*MotionSheetTest*' --tests '*CameraRoundTest*' --tests '*DeskModelPanelsTest*' --tests '*DeskPuppetGroupTest*' --tests '*ToolDragTest*' --tests '*DeskEffectControlsTest*' --tests '*DeskBonesTest*' --tests '*ToolsAddMoreTest*' --tests '*ToolsDeskUiTest*' --tests '*DeskRecordTest.aRecording*'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Show the failed tests and small pictures
         if: ${{ !cancelled() }}

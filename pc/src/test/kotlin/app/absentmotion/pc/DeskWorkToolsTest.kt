@@ -266,18 +266,6 @@ class DeskWorkToolsTest {
         shot("morph-editor")
         val steps = listOf(0, 600, 800, 1000, 1200, 1400, 1900).map { still(editor.scene, it, 320, 180) }
         sheet("morph", listOf(start) + steps)
-        fun words(name: String, scene: Scene, t: Int, w: Int = 320, h: Int = 180) { val p = still(scene, t, w, h); println("video morph $name"); for (y in 0 until 18) println("video m " + (0 until 64).joinToString("") { x -> Color(p.getRGB((x * w + w / 2) / 64, (y * h + h / 2) / 18)).let { c -> if (c.red > 150 && c.green > 130) "Y" else if (c.red > 130) "R" else if (c.blue > 150) "B" else "." } }) }
-        val base = editor.scene
-        fun turned(change: (app.absentmotion.model.Layer) -> app.absentmotion.model.Layer) = base.remove(2).update(id!!, change = change)
-        fun part(l: app.absentmotion.model.Layer, name: String, change: (app.absentmotion.model.XmlNode) -> app.absentmotion.model.XmlNode?) = l.copy(node = l.node.copy(children = l.node.children.mapNotNull { if (it.name == name) change(it) else it }))
-        println("video morph node " + base.layer(id!!)!!.node.children.first { it.name == "effect" }.children.joinToString { "${it["name"]}=${it["value"]}" })
-        words("as-is 0", turned { it }, 0); words("as-is 1900", turned { it }, 1900); words("full size", turned { it }, 1900, 640, 360)
-        words("bare", turned { part(it, "effect") { null } }, 0)
-        words("bare moved", turned { part(it, "effect") { null }.withTransform("location", 0f, 180f, 0f) }, 0)
-        words("free", turned { part(it, "scene") { s -> s.with("precompose", null) } }, 1900)
-        words("no frame", turned { part(it, "scene") { s -> s.copy(children = s.children.filter { c -> c["id"] != "3" }) } }, 1900)
-        words("moved", turned { it.withTransform("location", 0f, 180f, 0f) }, 1900)
-        words("no blur", turned { part(it, "effect") { e -> e.copy(children = e.children.map { c -> if (c["name"] == "blur") c.with("value", "0") else c }) } }, 1900)
         fun ink(p: BufferedImage, x: Int, y: Int) = Color(p.getRGB(x, y))
         assertTrue("${ink(steps[0], 75, 90)}", ink(steps[0], 75, 90).let { it.red > 200 && it.blue < 90 })
         assertTrue("${ink(steps.last(), 224, 90)}", ink(steps.last(), 224, 90).let { it.red > 200 && it.green < 110 })

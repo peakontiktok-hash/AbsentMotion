@@ -115,7 +115,7 @@ internal class OverlayShelf(private val folder: File, private val packed: (Strin
     private val topics: Map<String, OverlayPage> by lazy {
         runCatching {
             val all = JSONObject(String(packed("overlays/catalog.json")!!, Charsets.UTF_8))
-            all.keys().asSequence().associateWith { parseArchive(all.getJSONObject(it).toString()) }
+            all.keys().asSequence().associateWith { topic -> all.getJSONObject(topic).let { parseArchive(it.toString()).copy(more = it.optBoolean("more")) } }
         }.getOrDefault(emptyMap())
     }
 
