@@ -4,9 +4,9 @@ The small server behind "Edit together" and the optional cloud answers of the as
 
 ## Set it up
 
-1. Open this link and sign in to Cloudflare: https://deploy.workers.cloudflare.com/?url=https://github.com/peakontiktok-hash/AbsentMotion/tree/puppet-pins-3d-catalog/cloud
-2. Press **Deploy**.
-3. Copy the address that ends in `workers.dev` and paste it into the app, in Edit together or in the assistant under Cloud answers.
+1. In Cloudflare open Workers & Pages, create a Worker and connect this repository.
+2. In the Worker open Settings, Build. Set the production branch to `puppet-pins-3d-catalog` and the root directory to `/cloud`. Leave the deploy command as `npx wrangler deploy`.
+3. Start a build. When it is green, copy the address that ends in `workers.dev` from the Domains tab and paste it into the app, in Edit together or in the assistant under Cloud answers.
 
 Or from a computer with Node.js: `npm install`, then `npx wrangler deploy` in this folder.
 
