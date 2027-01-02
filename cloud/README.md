@@ -16,7 +16,8 @@ Optional: only let people with a code use your server. In Cloudflare open the Wo
 
 - Rooms: encrypted data, the number of people, message sizes, times and network addresses. It cannot read projects, chat, names, pictures or cursors, because the keys are made on the devices and never sent to it.
 - Assistant: the question, the names of the layers and matching effect names, after email addresses, phone numbers, card numbers, passwords and keys are hidden. Cloudflare's AI models need to read this to answer.
-- It writes nothing to storage and its logs are switched off. Messages are passed on from memory and then gone.
+- Talking to the AI: what you type, the names and times of layers, and small pictures of the frame when the AI looks at it. They go to the AI model on Cloudflare and are not kept.
+- To share the free amount fairly it counts requests per person for a day. The count is stored under a scrambled form of the network address and deleted after 24 hours. Nothing else is written to storage, and its logs are switched off. Messages are passed on from memory and then gone.
 
 ## Protection
 

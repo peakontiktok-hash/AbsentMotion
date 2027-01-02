@@ -1,6 +1,10 @@
 import { DurableObject } from "cloudflare:workers";
+import AGENT from "./agent.js";
 
 const MAX_BODY = 32 * 1024;
+const MAX_TALK = 1800 * 1024;
+const MAX_PICTURES = 4;
+const DAY_CALLS = 150;
 const MAX_PEOPLE = 8;
 const MAX_FRAME = 600 * 1024;
 const MAX_ROOM_BYTES = 3 * 1024 * 1024 * 1024;
@@ -116,6 +120,89 @@ async function assist(request, env) {
   return json({ error: limit ? "used" : "busy" }, limit ? 429 : 503);
 }
 
+const TOOL_NAMES = new Set(AGENT.tools.map((t) => t.function.name));
+const PICTURE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const cut = (value, most) => String(value ?? "").slice(0, most);
+
+export function readTalk(list) {
+  if (!Array.isArray(list) || list.length < 1 || list.length > 80) return null;
+  let left = 220_000;
+  let pictures = 0;
+  const out = [];
+  for (const m of list) {
+    if (!m || typeof m !== "object") return null;
+    if (m.role === "user") {
+      if (typeof m.content === "string") { const text = cut(m.content, 24_000); left -= text.length; out.push({ role: "user", content: text }); continue; }
+      if (!Array.isArray(m.content)) return null;
+      const parts = [];
+      for (const p of m.content.slice(0, 12)) {
+        if (p?.type === "text") { const text = cut(p.text, 24_000); left -= text.length; parts.push({ type: "text", text }); }
+        else if (p?.type === "image_url" && typeof p.image_url?.url === "string" && p.image_url.url.length < 600_000 && PICTURE.test(p.image_url.url) && ++pictures <= MAX_PICTURES) parts.push({ type: "image_url", image_url: { url: p.image_url.url } });
+      }
+      if (!parts.length) return null;
+      out.push({ role: "user", content: parts });
+    } else if (m.role === "assistant") {
+      const text = cut(m.content, 12_000);
+      left -= text.length;
+      const calls = (Array.isArray(m.tool_calls) ? m.tool_calls : []).slice(0, 12).filter((c) => TOOL_NAMES.has(c?.function?.name)).map((c) => {
+        const args = cut(c.function.arguments, 20_000);
+        left -= args.length;
+        return { id: cut(c.id, 64), type: "function", function: { name: c.function.name, arguments: args } };
+      });
+      out.push(calls.length ? { role: "assistant", content: text, tool_calls: calls } : { role: "assistant", content: text });
+    } else if (m.role === "tool") {
+      const text = cut(m.content, 24_000);
+      left -= text.length;
+      out.push({ role: "tool", tool_call_id: cut(m.tool_call_id, 64), content: text });
+    } else return null;
+  }
+  return left < 0 ? null : out;
+}
+
+export function readReply(result) {
+  const message = result?.choices?.[0]?.message ?? result ?? {};
+  const raw = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+  const calls = [];
+  for (const c of raw.slice(0, 8)) {
+    const name = c?.function?.name ?? c?.name;
+    if (!TOOL_NAMES.has(name)) continue;
+    let args = c?.function?.arguments ?? c?.arguments ?? {};
+    if (typeof args === "string") try { args = JSON.parse(args || "{}"); } catch { continue; }
+    if (!args || typeof args !== "object" || Array.isArray(args)) args = {};
+    calls.push({ id: cut(c.id || `call_${calls.length}_${crypto.randomUUID().slice(0, 8)}`, 64), name, args });
+  }
+  const text = message.content ?? message.response ?? "";
+  const say = (typeof text === "string" ? text : Array.isArray(text) ? text.map((p) => p?.text ?? "").join("") : "").replace(/<think>[\s\S]*?<\/think>/g, "").trim().slice(0, 6000);
+  return say || calls.length ? { say, calls } : null;
+}
+
+async function agent(request, env) {
+  if (!(await allowed(request, env))) return json({ error: "code" }, 401);
+  if (await slowDown(env.AGENT_LIMIT, request, "agent")) return json({ error: "slow" }, 429);
+  if (Number(request.headers.get("content-length") || 0) > MAX_TALK) return json({ error: "big" }, 413);
+  const raw = await request.text();
+  if (raw.length > MAX_TALK) return json({ error: "big" }, 413);
+  let body;
+  try { body = JSON.parse(raw); } catch { return json({ error: "bad" }, 400); }
+  const talk = readTalk(body?.messages);
+  if (!talk) return json({ error: "bad" }, 400);
+  if (env.METER) {
+    const who = await digest(`day:${request.headers.get("cf-connecting-ip") || "none"}`);
+    const left = await env.METER.get(env.METER.idFromName(who)).spend(DAY_CALLS);
+    if (left < 0) return json({ error: "share" }, 429);
+  }
+  let limit = false;
+  for (const model of String(env.AGENT_MODELS || "@cf/google/gemma-4-26b-a4b-it").split(",").map((m) => m.trim()).filter(Boolean)) {
+    try {
+      const reply = readReply(await env.AI.run(model, { messages: [{ role: "system", content: AGENT.prompt }, ...talk], tools: AGENT.tools, tool_choice: "auto", max_tokens: 2600, max_completion_tokens: 2600, temperature: 0.4 }));
+      if (reply) return json(reply);
+    } catch (e) {
+      if (/neuron|4006|daily|allocation/i.test(String(e?.message))) limit = true;
+    }
+  }
+  return json({ error: limit ? "used" : "busy" }, limit ? 429 : 503);
+}
+
 async function room(request, env, id) {
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return json({ error: "bad" }, 426);
   if (request.headers.has("origin")) return json({ error: "bad" }, 403);
@@ -128,8 +215,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.protocol !== "https:" && !env.LOCAL) return json({ error: "https" }, 400);
-    if (url.pathname === "/" && request.method === "GET") return json({ app: "absent-cloud", version: 1, code: Boolean(env.ACCESS_CODE) });
+    if (url.pathname === "/" && request.method === "GET") return json({ app: "absent-cloud", version: 2, agent: true, code: Boolean(env.ACCESS_CODE) });
     if (url.pathname === "/assist" && request.method === "POST") return assist(request, env);
+    if (url.pathname === "/agent" && request.method === "POST") return agent(request, env);
     const match = url.pathname.match(/^\/room\/([^/]+)$/);
     if (match && ROOM.test(match[1]) && request.method === "GET") return room(request, env, match[1]);
     return json({ error: "none" }, 404);
@@ -232,5 +320,19 @@ export class Room extends DurableObject {
 
   async webSocketError(ws) {
     await this.webSocketClose(ws);
+  }
+}
+
+export class Meter extends DurableObject {
+  async spend(most) {
+    const used = ((await this.ctx.storage.get("n")) || 0) + 1;
+    if (used === 1) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+    if (used > most) return -1;
+    await this.ctx.storage.put("n", used);
+    return most - used;
+  }
+
+  async alarm() {
+    await this.ctx.storage.deleteAll();
   }
 }
