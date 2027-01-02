@@ -1124,6 +1124,8 @@ internal class LiveMediaIndex {
 
     fun localUri(hash: String): String? = synchronized(lock) { localByHash[hash.lowercase()] }
 
+    fun wired(uri: String): Boolean = synchronized(lock) { uri in wireByLocal }
+
     fun item(hash: String): LiveMediaItem? = synchronized(lock) { itemByHash[hash.lowercase()] }
 
     fun toWireScene(scene: Scene): Scene = synchronized(lock) {

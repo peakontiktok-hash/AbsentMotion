@@ -110,7 +110,7 @@ fun EditorScreen(state: EditorState, onExit: () -> Unit) {
                 }
             }
         }) {
-            EditorBody(state, onExit)
+            EditorWithPanels(state) { EditorBody(state, onExit) }
             if (!state.lookOnly) {
                 ToolTicks(state)
                 StylePasteHost(state)
@@ -129,7 +129,6 @@ fun EditorScreen(state: EditorState, onExit: () -> Unit) {
             if (state.cameraOpen) app.absentmotion.ui.editor.panels.NativeOverlayLayer { EditorCamera(state, scope) }
             if (state.captionsOpen) app.absentmotion.ui.editor.panels.NativeOverlayLayer { CaptionsSheet(state) { state.captionsOpen = false } }
             if (state.recordOpen) app.absentmotion.ui.editor.panels.NativeOverlayLayer { RecordSheet(state, { state.recordOpen = false }) }
-            if (state.assistOpen && !state.lookOnly) AgentPanel(state, Modifier.align(if (deskLayout || LocalWide.current) Alignment.CenterEnd else Alignment.BottomCenter)) { state.assistOpen = false }
             if (deskLayout) SourcePickBar(state, Modifier.align(Alignment.BottomCenter).padding(16.dp).widthIn(max = 560.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
         }
     }

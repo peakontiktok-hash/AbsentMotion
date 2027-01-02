@@ -76,7 +76,11 @@ internal class AgentHands(private val context: Context, private val state: Edito
             })).also { o -> if (scene.layers.size > 60) o.put("more_layers", scene.layers.size - 60); if (state.inGroup) o.put("inside_group", state.groupNames.joinToString(" / ") { clean(it, 40) }) }
     }
 
-    override suspend fun use(call: AgentCall): AgentAnswer {
+    private fun limit(name: String) = when (name) { "look" -> 30_000L; "listen", "study" -> 60_000L; "add", "edit" -> 120_000L; "search" -> 30_000L; else -> 20_000L }
+
+    override suspend fun use(call: AgentCall): AgentAnswer = kotlinx.coroutines.withTimeoutOrNull(limit(call.name)) { work(call) } ?: fail("this took too long and was stopped; go on without it")
+
+    private suspend fun work(call: AgentCall): AgentAnswer {
         val a = call.args
         fun id() = (a.opt("id") as? Number)?.toLong() ?: a.optString("id").removePrefix("#").toLongOrNull()
         return when (call.name) {
@@ -138,6 +142,10 @@ internal class AgentHands(private val context: Context, private val state: Edito
         return JSONObject().put("id", l.id).put("name", clean(l.label, 60)).put("kind", kindOf(l)).put("x", r(l.location[0] / scene.width)).put("y", r(l.location[1] / scene.height)).put("z", r(l.location.getOrElse(2) { 0f }))
             .put("transform", JSONObject().also { o -> l.node.child("transform")?.children?.forEach { if (it.name != "location") o.put(it.name, value(it)) else if (it.keyframes.isNotEmpty()) o.put("position_in_pixels", value(it)) } })
             .put("effects", JSONArray(l.effects.take(20).map { e -> JSONObject().put("id", e["id"]).put("name", kit.effects.find(e["id"].orEmpty())?.name.orEmpty()).put("values", JSONObject().also { o -> e.children.filter { it.name == "property" }.take(24).forEach { p -> o.put(p["name"].orEmpty(), value(p)) } }) }))
+            .put("can_set", JSONObject().also { o ->
+                fun walk(node: app.absentmotion.model.XmlNode, path: String, deep: Int) { for (c in node.children) if (c.name != "effect" && c.name != "transform" && c.name != "scene" && c.name != "media" && o.length() < 24) { val at = if (path.isEmpty()) c.name else "$path/${c.name}"; if (c.name == "property") c["value"]?.let { o.put(c["name"].orEmpty(), it.take(40)) } else if (c["value"] != null) o.put(at, c["value"].orEmpty().take(40)) else if (deep < 2) walk(c, at, deep + 1) } }
+                walk(l.node, "", 0)
+            })
             .also { o -> l.nested?.let { inner -> o.put("inside", JSONArray(inner.layers.take(30).map { JSONObject().put("id", it.id).put("name", clean(it.label, 40)).put("kind", kindOf(it)) })) } }
     }
 
@@ -180,34 +188,102 @@ internal class AgentHands(private val context: Context, private val state: Edito
         return out
     }
 
+    val used = HashSet<String>()
+
+    override fun missing(text: String): List<String> {
+        val t = " " + text.lowercase().replace(Regex("[^a-z0-9' ]"), " ").replace(Regex(" +"), " ") + " "
+        fun asked(vararg words: String) = words.any { w -> Regex("(?<!no )(?<!without )(?<!not )(?<!don't use )(?<!dont use )(?<!not use )\\b$w").containsMatchIn(t) }
+        fun did(vararg kinds: String) = kinds.any { it in used }
+        val big = asked("showcase", "show me what", "show off", "what you can do", "what it can do", "go crazy", "everything you can")
+        return buildList {
+            if (asked("null") && !did("null", "parent", "hit")) add("nulls that move other layers (null, parent)")
+            if (asked("zoom") && !did("hit", "camera", "null", "key")) add("zooms (key scale on a null, hit zoom or camera)")
+            if (asked("camera") && !did("camera", "key")) add("a camera move (camera)")
+            if (asked("keyframe", "graph", "easing", "animat") && !did("key", "graph", "animate", "hit")) add("keyframes with graphs (key, graph)")
+            if ((asked("effect", "glow", "blur") || big) && !did("effect", "adjust", "tune", "hit")) add("effects (effect, adjust)")
+            if (asked("cut ", "cuts", "split") && !did("split", "cutscenes", "trim")) add("cuts (split, cutscenes)")
+            if (asked("overlay") && !did("overlay")) add("overlays (overlay)")
+            if (asked("transition") && !did("transition", "morph")) add("transitions (transition)")
+            if (asked("morph") && !did("morph")) add("a morph (morph)")
+            if (asked("light", "lamp") && !did("light")) add("a light (light)")
+            if (asked("mask", "matte") && !did("mask")) add("a mask (mask)")
+            if (asked("speed", "velocity", "slow mo", "slowmo", "time remap") && !did("speed")) add("speed changes (speed)")
+            if (asked("shake") && !did("hit", "effect", "animate")) add("shake (hit shake)")
+            if (asked("color correct", "colour correct", "color grad", " cc ") && !did("adjust", "effect", "match")) add("color correction (adjust named CC)")
+            if (big) {
+                if (!did("null", "parent", "hit")) add("nulls")
+                if (!did("key")) add("your own keyframes")
+                if (!did("hit")) add("impacts (hit)")
+                if (!did("overlay", "light", "background")) add("overlays or light")
+            }
+        }.distinct().take(5)
+    }
+
     private suspend fun edit(a: JSONObject): AgentAnswer {
-        val raw = matched(a.optJSONArray("steps") ?: return fail("steps is missing")) ?: return fail("match needs a reference picture from the person and something in the project")
-        (0 until raw.length()).map { raw.optJSONObject(it) }.firstOrNull { it?.optString("do") == "morph" }?.let { step ->
-            fun id(name: String) = step.optString(name).removePrefix("#").toLongOrNull()
-            val first = id("from") ?: return fail("morph needs from and to as layer ids")
-            val before0 = state.scene
-            val at = (step.opt("at") as? Number)?.toFloat()?.let { (it * 1000).roundToInt() } ?: state.morphMoment(first)
-            val made = state.addMorph(context, kit.effects, first, id("to"), null, at, ((step.opt("seconds") as? Number)?.toFloat()?.coerceIn(0.1f, 20f) ?: 1f).times(1000).roundToInt()) ?: return fail("these layers cannot be morphed")
-            before += before0 to state.scene
-            changes++
-            return AgentAnswer(JSONObject().put("ok", true).put("added_layers", JSONArray().put(made)).put("note", "only the morph was done; send other steps in a new edit call"))
+        val given = a.optJSONArray("steps") ?: runCatching { JSONArray(a.optString("steps")) }.getOrNull() ?: return fail("steps is missing")
+        val raw = matched(given) ?: return fail("match needs a reference picture from the person and something in the project")
+        val parts = ArrayList<Pair<Boolean, JSONArray>>()
+        for (i in 0 until raw.length()) {
+            val step = raw.optJSONObject(i) ?: continue
+            val alone = step.optString("do") in setOf("morph", "cutscenes")
+            if (alone || parts.isEmpty() || parts.last().first) parts += alone to JSONArray()
+            parts.last().second.put(step)
         }
-        val steps = AssistStep.read(raw)
-        if (steps.isEmpty()) return fail("none of these steps exist")
         val old = state.scene
-        val result = kit.hands.run(old, steps, state.chosenForAssist, state.timeMs)
-        if (result.done > 0) {
-            state.edit { result.scene }
-            before += old to state.scene
-            changes++
+        var done = 0
+        var known = 0
+        val made = ArrayList<Long>()
+        val skipped = ArrayList<JSONObject>()
+        for ((alone, steps) in parts) {
+            if (alone) {
+                known++
+                val step = steps.getJSONObject(0)
+                val problem = if (step.optString("do") == "morph") morph(step, made) else cutScenes(step, made)
+                if (problem == null) { done++; used += step.optString("do") } else skipped += JSONObject().put("step", step.toString().take(160)).put("why", problem)
+                continue
+            }
+            val read = AssistStep.read(steps)
+            known += read.size
+            if (read.isEmpty()) continue
+            val now = state.scene
+            val result = kit.hands.run(now, read, state.chosenForAssist, state.timeMs)
+            if (result.done > 0) { state.edit { result.scene }; done += result.done; made += result.made }
+            read.filter { it !in result.skipped }.forEach { used += it.kind; if (it.kind == "key" && (it.json.optString("prop").contains(':') || it.json.optString("prop").contains('.'))) used += "effect" }
+            result.skipped.forEach { s -> skipped += JSONObject().put("step", s.json.toString().take(160)).put("why", why(s)) }
         }
-        return AgentAnswer(JSONObject().put("ok", result.done > 0).put("done", result.done).put("added_layers", JSONArray(result.made)).put("skipped", JSONArray(result.skipped.take(12).map { s -> JSONObject().put("step", s.json.toString().take(160)).put("why", why(s)) }))
-            .also { if (raw.length() > steps.size) it.put("unknown_steps", raw.length() - steps.size) })
+        if (known == 0) return fail("none of these steps exist")
+        if (done > 0) { before += old to state.scene; changes++ }
+        return AgentAnswer(JSONObject().put("ok", done > 0).put("done", done).put("added_layers", JSONArray(made.distinct().mapNotNull { id -> state.scene.layer(id)?.let { JSONObject().put("id", id).put("name", clean(it.label, 40)) } }.take(60))).put("skipped", JSONArray(skipped.take(12)))
+            .also { if (raw.length() > known) it.put("unknown_steps", raw.length() - known) })
+    }
+
+    private suspend fun morph(step: JSONObject, made: MutableList<Long>): String? {
+        fun id(name: String) = step.optString(name).let { t -> t.removePrefix("#").toLongOrNull() ?: state.scene.layers.firstOrNull { it.label.equals(t, true) }?.id }
+        val first = id("from") ?: return "morph needs from and to as layer ids"
+        val at = (step.opt("at") as? Number)?.toFloat()?.let { (it * 1000).roundToInt() } ?: state.morphMoment(first, id("to"))
+        val style = MorphStyle.entries.firstOrNull { it.name.equals(step.optString("style"), true) } ?: MorphStyle.Smooth
+        made += state.addMorph(context, kit.effects, first, id("to") ?: return "morph needs to as a layer id", null, at, ((step.opt("seconds") as? Number)?.toFloat()?.coerceIn(0.1f, 20f) ?: 1f).times(1000).roundToInt(), style) ?: return "these layers cannot be morphed"
+        return null
+    }
+
+    private suspend fun cutScenes(step: JSONObject, made: MutableList<Long>): String? {
+        val layer = step.optString("on").removePrefix("#").toLongOrNull()?.let(state.scene::layer) ?: state.chosenForAssist.firstNotNullOfOrNull(state.scene::layer) ?: state.scene.layers.firstOrNull { it.mediaFill?.video == true }
+        if (layer?.mediaFill?.video != true) return "no video layer"
+        val known = state.scene.layers.mapTo(HashSet()) { it.id }
+        val count = state.cutScenes(context, layer.id, 0.5f) {}
+        if (count == 0) return "no scene changes found"
+        made += state.scene.layers.map { it.id }.filter { it !in known }
+        return null
     }
 
     private fun why(step: AssistStep): String = when (step.kind) {
         "light" -> "the lamp could not be added"
         "split" -> "these times are outside the layer"
+        "key", "graph", "unkey" -> "prop is not on this layer, the times are outside it, or a value has the wrong shape; read the layer first"
+        "parent", "null" -> "no such layer, or it would be its own parent"
+        "speed" -> "only videos, sounds, text and nulls have speed"
+        "mask" -> "needs on (the picture) and inside (the shape that cuts it)"
+        "hit" -> "needs at with times inside the project and a known kind"
         "effect", "uneffect", "tune" -> if (kit.hands.effect(step.id) == null) "no effect with this id" else "no fitting layer for \"on\", or the layer is locked"
         "overlay" -> "no overlay with this id"
         "animate" -> if (Animations.find(step.id) == null) "no motion with this id" else "no fitting layer"

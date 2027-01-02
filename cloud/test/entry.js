@@ -1,6 +1,6 @@
-import worker, { Room, Meter, readAnswer } from "../src/index.js";
+import worker, { Room, Meter, Shelf, Parcel, Depot, readAnswer } from "../src/index.js";
 
-export { Room, Meter };
+export { Room, Meter, Shelf, Parcel, Depot };
 export const AI = {
   async run(model, input) {
     if (input.tools) {

@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.*
+import app.absentmotion.editor.remapHere
 import app.absentmotion.editor.axesOf
 import app.absentmotion.editor.standing
 import app.absentmotion.editor.stackCamera
@@ -388,7 +389,16 @@ class DeskStudioToolsTest {
             settle(4)
             shot("character-sheet")
             ui.onNodeWithTag("rig-cut").performScrollTo().performClick()
-            ui.waitUntil(timeoutMillis = 60_000) { ui.waitForIdle(); Thread.sleep(50); ui.onAllNodesWithTag("limb-joints").fetchSemanticsNodes().isNotEmpty() }
+            ui.waitUntil(timeoutMillis = 60_000) { ui.waitForIdle(); Thread.sleep(50); ui.onAllNodesWithTag("limb-paint").fetchSemanticsNodes().isNotEmpty() }
+            settle(4)
+            shot("limb-draw-start")
+            for ((name, from, to) in listOf(Triple("Head", 0.1f, 0.16f), Triple("Torso", 0.32f, 0.46f), Triple("ThighL", 0.62f, 0.68f))) {
+                ui.onNodeWithTag("limb-pick-$name").performScrollTo().performClick()
+                ui.onNodeWithTag("limb-paint").performMouseInput { val side = if (name == "ThighL") -height * 0.05f else 0f; moveTo(Offset(width / 2f + side, height * from)); press(); moveTo(Offset(width / 2f + side, height * (from + to) / 2)); moveTo(Offset(width / 2f + side, height * to)); release() }
+                settle(3)
+            }
+            shot("limb-draw")
+            ui.onNodeWithText(Strings.get(R.string.limb_joints)).performClick()
             settle(4)
             shot("limb-screen")
             ui.onNodeWithText(Strings.get(R.string.limb_fix)).performClick()
@@ -412,8 +422,12 @@ class DeskStudioToolsTest {
             val spot = (hand.second * picture.small).toInt() * picture.smallWidth + (hand.first * picture.small).toInt()
             assertTrue("${before0[spot]} ${after0[spot]}", before0[spot].toInt() != Limb.Torso.ordinal && after0[spot].toInt() == Limb.Torso.ordinal)
             assertTrue((before0.indices).count { before0[it] != after0[it] } < before0.size / 20)
+            fun line(limb: Limb, a: Joint, b: Joint, from: Float, to: Float) = LimbStroke(limb, 4f, true, listOf(from, to).map { k -> pose.getValue(a).let { p0 -> pose.getValue(b).let { p1 -> p0.first + (p1.first - p0.first) * k to p0.second + (p1.second - p0.second) * k } } })
+            val drawnFiles = work { saveLimbs(context, picture, pose, emptySet(), File("build/limb-drawn"), listOf(line(Limb.Head, Joint.Neck, Joint.Crown, 0.3f, 0.8f), line(Limb.Torso, Joint.Neck, Joint.HipL, 0.3f, 0.9f), line(Limb.ThighL, Joint.HipL, Joint.KneeL, 0.3f, 0.9f), line(Limb.ThighR, Joint.HipR, Joint.KneeR, 0.3f, 0.9f), line(Limb.UpperArmR, Joint.ShoulderR, Joint.ElbowR, 0.4f, 0.9f)), true) {} }
+            assertEquals(listOf(Limb.Head, Limb.ThighL, Limb.ThighR, Limb.Torso, Limb.UpperArmR), drawnFiles.map { it.limb }.sortedBy { it.name })
+            assertEquals(Limb.Torso, drawnFiles.first { it.limb == Limb.UpperArmR }.on)
             val files = work { saveLimbs(context, picture, pose, limbParts(true), File("build/limb-files")) {} }
-            assertEquals(Limb.entries.size, files.size)
+            assertEquals(limbParts(true).size, files.size)
             work { kotlinx.coroutines.withContext(Dispatchers.Main) { editor.addLimbs(context, 1, files) } }
             settle(3)
             val scene = editor.scene
@@ -433,6 +447,71 @@ class DeskStudioToolsTest {
             ImageIO.write(render(), "png", dir.resolve("limb-posed.png"))
             shot("limb-editor")
         }
+    }
+
+    @Test fun theShowcaseInTheInstructionsReallyBuilds() = desk("showcase", """<scene width="960" height="540" fps="30" totalTime="5000" bgcolor="#ff000000"/>""") {
+        val kit = work { app.absentmotion.assist.AssistKit.of(editor.settings.context) }
+        val all = org.json.JSONObject(root.resolve("shared/assets/assist/agent.json").readText()).toString().let { org.json.JSONObject(it) }
+        val prompt = all.keys().asSequence().map { all.get(it).toString() }.maxBy { it.length }
+        val example = prompt.substringAfter("first call:\n").substringBefore("\n\nSafety")
+        val made = kit.hands.run(editor.scene, app.absentmotion.assist.AssistStep.read(org.json.JSONArray(example)), emptySet())
+        assertTrue("${made.skipped.map { it.json }}", made.skipped.isEmpty())
+        assertTrue("${made.scene.layers.size}", made.scene.layers.size >= 9 && made.scene.layers.count { it.node["parent"] != null } >= 3)
+        val more = """[{"do":"shape","shape":"Star","x":0.3,"y":0.5,"w":0.1,"as":"a"},{"do":"duplicate","on":"a","times":4,"dx":0.1,"dr":15},{"do":"stagger","on":"shapes","by":0.05},{"do":"order","on":"a","to":"top"},
+            {"do":"shape","shape":"Circle","x":0.5,"y":0.5,"w":0.5,"as":"hole"},{"do":"mask","on":"a","inside":"hole"},{"do":"shape","shape":"Heart","x":0.5,"y":0.2,"w":0.1,"start":0,"end":4,"as":"h"},{"do":"trim","on":"h","start":1,"end":3},
+            {"do":"key","on":"h","prop":"position","keys":[[1,[480,100]],[2,[480,400]]]},{"do":"graph","on":"h","prop":"position","ease":"auto","energy":0.8},{"do":"unkey","on":"h","prop":"position"},
+            {"do":"style","on":"h","stroke":{"color":"#000000","width":6}},{"do":"shape","shape":"Ring","x":0.2,"y":0.2,"w":0.1,"as":"r"},{"do":"group","on":["h","r"],"name":"Pair","as":"pair"},{"do":"ungroup","on":"pair"}]"""
+        val next = kit.hands.run(made.scene, app.absentmotion.assist.AssistStep.read(org.json.JSONArray(more)), emptySet())
+        assertTrue("${next.skipped.map { it.json }}", next.skipped.isEmpty())
+        fun draw(scene: Scene, at: Int) = work { DesktopEngine(root.resolve("shared/assets"), root).use { engine -> engine.setScene(scene, root); engine.render(at, 480, 270) } }.let { p -> BufferedImage(480, 270, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } }
+        val sheet = BufferedImage(960, 540, BufferedImage.TYPE_INT_RGB)
+        listOf(300, 2400, 4350, 6500).forEachIndexed { i, at -> sheet.graphics.drawImage(draw(made.scene, at), i % 2 * 480, i / 2 * 270, null) }
+        ImageIO.write(sheet, "png", dir.resolve("showcase.png"))
+    }
+
+    @Test fun theNewWindowsOpen() {
+        val uri = clip.toURI().toString()
+        desk("windows", """<scene width="640" height="360" fps="30" totalTime="2000" bgcolor="#ff000000"><media uri="$uri" width="640" height="360" fps="30" duration="2000000" type="video/mp4"/><shape id="1" label="Clip" startTime="0" endTime="2000" fillType="media" fillVideo="$uri" outTime="2000" s=".rect"><transform><location value="320,180,0"/></transform><property name="size" type="vec2" value="320,180"/></shape></scene>""") {
+            for ((tool, name) in listOf("keys" to "keys-window", "qr" to "qr-window", "cuts" to "cuts-window")) {
+                ui.runOnIdle { editor.selectedId = 1; editor.openTool(tool, null) }
+                settle(8)
+                shot(name)
+                ui.runOnIdle { editor.studioSheet = null }
+                settle(2)
+            }
+            ui.runOnIdle { editor.openTool("colors", null) }
+            settle(20)
+            shot("colors-window")
+            ui.runOnIdle { editor.looksOpen = false; editor.selectedId = 1; editor.frame = 30 }
+            settle(3)
+            val before = editor.scene.layer(1)!!
+            ui.runOnIdle { editor.remapHere(app.absentmotion.model.RemapMove.Freeze, 500) }
+            settle(3)
+            val after = editor.scene.layer(1)!!
+            assertEquals(before.endTime + 500, after.endTime)
+            val timing = app.absentmotion.model.VideoTiming(after)
+            assertEquals(timing.mediaMs(1000.0), timing.mediaMs(1450.0), 2.0)
+            assertEquals(1900.0, timing.mediaMs(2400.0), 20.0)
+            ui.runOnIdle { editor.panel = app.absentmotion.editor.EditorPanel.Speed }
+            settle(4)
+            shot("remap-panel")
+        }
+    }
+
+    @Test fun aProjectTravelsInsideAQrCode() {
+        val key = app.absentmotion.room.RoomCrypto.bytes(32)
+        val link = "https://absentmotion.example.workers.dev/p/" + "0123456789abcdef".repeat(2) + "#" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(key)
+        val (pixels, w, h) = app.absentmotion.ui.export.qrPicture(link)
+        assertEquals(listOf(link), app.absentmotion.library.projectQrLinks(pixels, w, h))
+        val uri = app.absentmotion.library.projectFileLink(link)!!
+        assertTrue(app.absentmotion.library.isParcel(uri))
+        assertTrue(app.absentmotion.library.projectFileLink("https://example.com/p/x#abc") == null)
+        assertTrue(app.absentmotion.library.projectFileLink(link.dropLast(3)) == null)
+        val plain = ByteArray(5000) { (it * 7).toByte() }
+        val sealed = app.absentmotion.library.sealPart(key, plain, 1, 3)
+        assertTrue(plain.contentEquals(app.absentmotion.library.openPart(app.absentmotion.library.parcelKey(uri.rawFragment)!!, sealed, 1, 3)))
+        assertTrue(app.absentmotion.library.openPart(key, sealed, 2, 3) == null)
+        assertTrue(app.absentmotion.library.openPart(key, sealed.also { it[40] = (it[40] + 1).toByte() }, 1, 3) == null)
     }
 
     @Test fun aLiveVideoIsEnhancedWithClarity() {

@@ -283,18 +283,20 @@ internal fun ExportScreen(fullScene: Scene, frame: Int, engine: EngineThread, ap
     val twoPane = card && cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenWidthDp - 48 >= app.absentmotion.ui.adaptive.WideFrom.value
     val bar: @Composable () -> Unit = { ExportBar(enabled = phase == Phase.Idle, blocked = blocked, pill = card, group = group, onClick = start) }
 
+    var qr by remember { mutableStateOf(false) }
     val framing = page == ExportKind.FrameAs
     val closeFrame = { if (phase is Phase.Done) phase = Phase.Idle; closePage() }
     if (customizing) app.absentmotion.ui.home.CustomizeExportSheet(appSettings) {
         customizing = false
         if (kind !in appSettings.exportMenu.filter { it.second }.map { it.first }) kind = appSettings.exportMenu.first { it.second }.first
     }
+    if (qr) QrShareSheet(fullScene, appSettings) { qr = false }
     app.absentmotion.ui.editor.panels.NativeOverlayLayer {
     androidx.compose.runtime.CompositionLocalProvider(LocalRiskAsk provides askRisk) {
     if (DESK) DeskExport(
         scene, frame, fromProjectList, engine, if (framing) listOf(ExportKind.FrameAs) else kinds, kind, { if (it == ExportKind.FrameAs) { beforeFrame = kind; page = it }; kind = it }, hasAudio, settings, check, hasEncoder, bitrateFits, explain, { help = true }, exportName,
         warning, support is Support.SlowSoftwareOnly, suggestion, useBetter, { acknowledged = warning },
-        free, estimate, timeMs, calculating, storage, blocked, asTemplate, { asTemplate = it }, { templateInfo = true }, { BundleFields(scene, engine, appSettings, community, preset, includeAddedEffects = includeAddedEffects, onIncludeAddedEffects = { includeAddedEffects = it }) { community = it } },
+        free, estimate, timeMs, calculating, storage, blocked, asTemplate, { asTemplate = it }, { templateInfo = true }, { if (app.absentmotion.platform.PlatformFeatures.studioTools) { NavRow(stringResource(R.string.qr_title), stringResource(R.string.qr_short)) { qr = true }; Spacer(Modifier.height(12.dp)) }; BundleFields(scene, engine, appSettings, community, preset, includeAddedEffects = includeAddedEffects, onIncludeAddedEffects = { includeAddedEffects = it }) { community = it } },
         phase, heat, note, { (phase as? Phase.Running)?.job?.cancel() }, { phase = Phase.Idle }, { (phase as? Phase.Done)?.let { share(context, it) } }, start,
         if (framing) closeFrame else onClose, stringResource(if (preset != null) R.string.preset_share else if (framing) R.string.export_kind_frame_as else if (group) R.string.export_group else R.string.export_title),
         preset?.let { { modifier -> PresetStill(scene, engine, modifier) } }, group, { customizing = true }.takeIf { preset == null && !framing },
@@ -321,6 +323,7 @@ internal fun ExportScreen(fullScene: Scene, frame: Int, engine: EngineThread, ap
                         below = if (k == ExportKind.Video) { { ResolutionDropdown(s.shortSide, resolutionChoices(s, check), explain) { kind = k; settings[k] = s.copy(shortSide = it) } } } else null,
                     )
                 }
+                if (app.absentmotion.platform.PlatformFeatures.studioTools) NavRow(stringResource(R.string.qr_title), stringResource(R.string.qr_short)) { qr = true }
             }
             if (twoPane) Row(Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.weight(0.4f).fillMaxHeight()) {

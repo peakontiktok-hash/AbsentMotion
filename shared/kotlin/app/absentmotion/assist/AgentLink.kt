@@ -2,8 +2,15 @@ package app.absentmotion.assist
 
 import android.content.Context
 import app.absentmotion.room.RoomCode
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
@@ -18,6 +25,10 @@ enum class AgentTrouble { Offline, Slow, Used, Share, Busy, Key, Big }
 
 class AgentFailure(val trouble: AgentTrouble) : java.io.IOException(trouble.name)
 
+class AgentShare(val left: Int?, val most: Int, val pool: Float, val resets: Long) {
+    companion object { fun of(o: JSONObject?): AgentShare? = o?.takeIf { it.has("pool") }?.let { AgentShare(if (it.isNull("left")) null else it.optInt("left"), it.optInt("most", 250), it.optDouble("pool", 0.0).toFloat().coerceIn(0f, 1f), it.optLong("resets")) } }
+}
+
 fun interface AgentLink { suspend fun reply(messages: JSONArray): AgentReply }
 
 const val HOME_SERVER = "absentmotion.peakontiktok.workers.dev"
@@ -28,12 +39,20 @@ object AgentLinks {
     private const val GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
     private val Models = listOf("gemini-3.8-flash", "gemini-3.5-flash-lite")
 
-    fun server(address: String, code: String) = AgentLink { messages ->
+    fun server(address: String, code: String, session: String = UUID.randomUUID().toString(), share: (AgentShare) -> Unit = {}) = AgentLink { messages ->
         val host = RoomCode.cleanServer(address) ?: throw AgentFailure(AgentTrouble.Offline)
         val headers = if (code.isNotEmpty() && code.all { it in ' '..'~' }) mapOf("x-absent-code" to code) else emptyMap()
-        val json = post("https://$host/agent", JSONObject().put("messages", plain(messages)), headers)
+        val body = JSONObject().put("messages", plain(messages)).put("session", session)
+        val json = try { send("https://$host/agent", body, headers, share) } catch (e: AgentFailure) { if (e.trouble != AgentTrouble.Busy && e.trouble != AgentTrouble.Offline) throw e; kotlinx.coroutines.delay(1_200); send("https://$host/agent", body, headers, share) }
         val calls = calls(json.optJSONArray("calls"))
         AgentReply(json.optString("say"), calls, message(json.optString("say"), calls))
+    }
+
+    private suspend fun send(url: String, body: JSONObject, headers: Map<String, String>, share: (AgentShare) -> Unit): JSONObject = post(url, body, headers) { AgentShare.of(it.optJSONObject("usage") ?: it)?.let(share) }
+
+    suspend fun share(address: String): AgentShare? {
+        val host = RoomCode.cleanServer(address) ?: return null
+        return runCatching { AgentShare.of(post("https://$host/agent", null, emptyMap())) }.getOrNull()
     }
 
     fun gemini(context: Context, key: String): AgentLink {
@@ -90,38 +109,44 @@ object AgentLinks {
         }
     }
 
-    private suspend fun post(url: String, body: JSONObject, headers: Map<String, String>): JSONObject = runInterruptible(Dispatchers.IO) {
+    private suspend fun post(url: String, body: JSONObject?, headers: Map<String, String>, seen: (JSONObject) -> Unit = {}): JSONObject = coroutineScope {
         val connection = runCatching { URI(url).toURL().openConnection() as HttpsURLConnection }.getOrElse { throw AgentFailure(AgentTrouble.Offline) }
-        try {
-            connection.instanceFollowRedirects = false
-            connection.useCaches = false
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 120_000
-            connection.requestMethod = "POST"
+        val work = CoroutineScope(SupervisorJob() + Dispatchers.IO).async { exchange(connection, body, headers, seen) }
+        try { withTimeout(90_000) { work.await() } } catch (e: TimeoutCancellationException) { ensureActive(); throw AgentFailure(AgentTrouble.Busy) } finally { work.cancel(); CoroutineScope(Dispatchers.IO).launch { runCatching { connection.disconnect() } } }
+    }
+
+    private fun exchange(connection: HttpsURLConnection, body: JSONObject?, headers: Map<String, String>, seen: (JSONObject) -> Unit): JSONObject = try {
+        connection.instanceFollowRedirects = false
+        connection.useCaches = false
+        connection.connectTimeout = 12_000
+        connection.readTimeout = 85_000
+        connection.requestMethod = if (body == null) "GET" else "POST"
+        connection.setRequestProperty("User-Agent", "AbsentMotion")
+        headers.forEach(connection::setRequestProperty)
+        if (body != null) {
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
-            connection.setRequestProperty("User-Agent", "AbsentMotion")
-            headers.forEach(connection::setRequestProperty)
             val bytes = body.toString().toByteArray()
             connection.setFixedLengthStreamingMode(bytes.size)
             connection.outputStream.use { it.write(bytes) }
-            val status = connection.responseCode
-            val text = (if (status in 200..299) connection.inputStream else connection.errorStream)?.use { input ->
-                val out = java.io.ByteArrayOutputStream()
-                val buffer = ByteArray(16384)
-                while (true) { val n = input.read(buffer); if (n < 0) break; out.write(buffer, 0, n); if (out.size() > MAX_ANSWER) throw AgentFailure(AgentTrouble.Busy) }
-                out.toString("UTF-8")
-            }.orEmpty()
-            val json = runCatching { JSONObject(text) }.getOrNull()
-            if (status !in 200..299 || json == null) throw AgentFailure(when {
-                status == 401 || status == 403 || status == 400 && "API key" in text -> AgentTrouble.Key
-                json?.optString("error") == "used" -> AgentTrouble.Used
-                json?.optString("error") == "share" -> AgentTrouble.Share
-                status == 413 -> AgentTrouble.Big
-                status == 429 -> if ("PerDay" in text) AgentTrouble.Used else AgentTrouble.Slow
-                else -> AgentTrouble.Busy
-            })
-            json
-        } catch (e: AgentFailure) { throw e } catch (_: java.io.IOException) { throw AgentFailure(AgentTrouble.Offline) } finally { connection.disconnect() }
-    }
+        }
+        val status = connection.responseCode
+        val text = (if (status in 200..299) connection.inputStream else connection.errorStream)?.use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(16384)
+            while (true) { val n = input.read(buffer); if (n < 0) break; out.write(buffer, 0, n); if (out.size() > MAX_ANSWER) throw AgentFailure(AgentTrouble.Busy) }
+            out.toString("UTF-8")
+        }.orEmpty()
+        val json = runCatching { JSONObject(text) }.getOrNull()
+        if (json != null) seen(json)
+        if (status !in 200..299 || json == null) throw AgentFailure(when {
+            status == 401 || status == 403 || status == 400 && "API key" in text -> AgentTrouble.Key
+            json?.optString("error") == "used" -> AgentTrouble.Used
+            json?.optString("error") == "share" -> AgentTrouble.Share
+            status == 413 -> AgentTrouble.Big
+            status == 429 -> if ("PerDay" in text) AgentTrouble.Used else AgentTrouble.Slow
+            else -> AgentTrouble.Busy
+        })
+        json
+    } catch (e: AgentFailure) { throw e } catch (_: java.io.IOException) { throw AgentFailure(AgentTrouble.Offline) } finally { connection.disconnect() }
 }

@@ -382,6 +382,9 @@ class AppSettings(internal val context: Context) {
         get() = cloudCodeState
         set(value) { cloudCodeState = value; prefs.edit().putString("cloudCode", value).apply() }
 
+    fun panelSpot(name: String): String? = prefs.getString("panelSpot.$name", null)
+    fun panelSpot(name: String, value: String) = prefs.edit().putString("panelSpot.$name", value).apply()
+
     var roomName: String
         get() = prefs.getString("roomName", "")!!
         set(value) = prefs.edit().putString("roomName", value).apply()

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -96,6 +97,7 @@ internal fun DeskAudio(state: EditorState, library: AddLibrary) {
                 DeskFileAction(stringResource(R.string.view_all), Modifier.weight(1f)) { browsing = true }
                 DeskFileAction(stringResource(R.string.audio_record), Modifier.weight(1f)) { preview.stop(); state.recordOpen = true }
             }
+            DeskFileAction(stringResource(R.string.sound_library), Modifier.fillMaxWidth().testTag("audio-library")) { preview.stop(); state.openTool("sounds", null) }
             SearchField(query, { query = it }, Modifier.fillMaxWidth().height(36.dp).tutorialTarget("lib_audio_search").tutorialGuard(), hint = stringResource(R.string.audiotab_search_hint))
         }
         if (library.audio.isEmpty() && query.isEmpty() && app.absentmotion.platform.libraryFolders().isEmpty()) Text(stringResource(R.string.sounds_empty), Modifier.padding(12.dp), color = Am.OnDarkDim, fontSize = 13.sp)

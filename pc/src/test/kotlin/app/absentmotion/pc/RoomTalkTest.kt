@@ -72,6 +72,13 @@ class RoomTalkTest {
         override fun cursor(cursor: RoomCursor) { this.cursor = cursor }
         override fun line(line: RoomLine) { lines += line }
         override fun ended(why: RoomEnd) { end = why }
+        val fonts = HashMap<String, File>()
+        val lost = ArrayList<String>()
+        override fun font(name: String): File? = fonts[name]
+        override fun addFont(name: String, file: File) { fonts[name] = file }
+        override fun folder(uri: String): File? = File(URI(uri)).parentFile.takeIf { it.name.startsWith("model-") }
+        override fun unsent(name: String) { lost += name }
+        fun order() = root.layers.map { it.id }
         fun edit(change: (Scene) -> Scene) = history.edit(null, change(root))
         fun colors() = root.layers.associate { it.id to it.node.child("fillColor")?.get("value") }
         fun plain() = root.node.children.filter { it.name in Scene.LAYER_TAGS }.map { it.toXml() }
@@ -133,10 +140,8 @@ class RoomTalkTest {
             if (random.nextInt(3) == 0) relay.run(1)
         }
         relay.run(12)
-        clock += 6_000
-        relay.run(4)
-        assertEquals(host.plain().sorted(), lina.plain().sorted())
-        assertEquals(host.plain().sorted(), sam.plain().sorted())
+        assertEquals(host.plain(), lina.plain())
+        assertEquals(host.plain(), sam.plain())
     }
 
     @Test fun undoOnlyTakesBackYourOwnWork() {
@@ -243,6 +248,65 @@ class RoomTalkTest {
         host.root.node.mapMediaUris { it.also(hostUris::add) }
         assertTrue(hostUris.toString(), hostUris.all { it == uri })
         assertEquals("#ff777777", host.colors()[2L])
+    }
+
+    @Test fun layersStayStillWhilePeopleWorkTogether() {
+        val (relay, all) = room("Lina", "Sam")
+        val (host, lina, sam) = all
+        relay.run(10)
+        wire.clear()
+        relay.run(10)
+        assertTrue("${wire.size}", wire.isEmpty())
+        val seen = ArrayList<List<Long>>()
+        host.edit { it.reorder(1, 2) }
+        repeat(20) { i ->
+            lina.edit(tint(2, 0xFF000100.toInt() + i))
+            sam.edit(tint(3, 0xFF000200.toInt() + i))
+            relay.run(1)
+            for (m in all) seen += m.order()
+        }
+        relay.run()
+        assertEquals(listOf(2L, 3L, 1L), host.order())
+        for (m in all) assertEquals(host.plain(), m.plain())
+        assertTrue(seen.toString(), seen.dropWhile { it == listOf(1L, 2L, 3L) || it == listOf(2L, 3L, 1L) }.isEmpty())
+        val flips = all.indices.sumOf { who -> seen.filterIndexed { i, _ -> i % 3 == who }.zipWithNext().count { (a, b) -> a != b } }
+        assertTrue("$flips", flips <= 3)
+        repeat(6) { i -> host.edit(tint(1, 0xFF0A0000.toInt() + i)); lina.edit(tint(1, 0xFF0B0000.toInt() + i)); relay.run(1) }
+        relay.run()
+        assertEquals(host.plain(), lina.plain())
+        assertEquals(host.plain(), sam.plain())
+    }
+
+    private fun address(file: File) = file.toURI().toString().replaceFirst(Regex("^file:/+"), "file:///")
+
+    @Test fun fontsModelTexturesAndLaterFilesTravelToo() {
+        val from = folder("extras")
+        val font = File(from, "Mine.otf").also { it.writeBytes(Random(5).nextBytes(40_000)) }
+        val dir = File(from, "model-car").also { it.mkdirs() }
+        val model = File(dir, "car.gltf").also { it.writeBytes(Random(6).nextBytes(9_000)) }
+        File(dir, "paint.png").writeBytes(Random(7).nextBytes(300_000))
+        val gone = address(File(from, "gone.mp4"))
+        val (relay, all) = room("Lina", "Sam")
+        val (host, lina, sam) = all
+        lina.fonts["imported?name=Mine.otf"] = font
+        lina.edit { s -> Scene(s.node.copy(children = s.node.children + app.absentmotion.model.XmlNode("text", mapOf("id" to "50", "label" to "Words", "startTime" to "0", "endTime" to "4000", "font" to "imported?name=Mine.otf")))) }
+        lina.edit { s -> s.update(1) { it.copy(node = it.node.with("fillVideo", gone)) } }
+        relay.run()
+        lina.edit { s -> Scene(s.node.copy(children = s.node.children + app.absentmotion.model.XmlNode("model", mapOf("id" to "51", "label" to "Car", "startTime" to "0", "endTime" to "4000", "src" to address(model)), listOf(app.absentmotion.model.XmlNode("material", mapOf("index" to "0", "picture" to "paint.png")))))) }
+        repeat(6) { clock += 13_000; relay.run(8) }
+        for (m in listOf(host, sam)) {
+            assertTrue(m.fonts.getValue("imported?name=Mine.otf").readBytes().contentEquals(font.readBytes()))
+            val src = m.root.layer(51)!!.node["src"]!!
+            assertTrue(src, src.startsWith("file:"))
+            val here = File(URI(src))
+            assertTrue(here.readBytes().contentEquals(model.readBytes()))
+            assertTrue(File(here.parentFile, "paint.png").readBytes().contentEquals(File(dir, "paint.png").readBytes()))
+        }
+        assertEquals(listOf("gone.mp4"), lina.lost)
+        sam.edit { s -> s.update(1) { it.copy(node = it.node.with("label", "Renamed")) } }
+        relay.run()
+        assertEquals(gone, lina.root.layer(1)!!.node["fillVideo"])
+        assertEquals("Renamed", lina.root.layer(1)!!.label)
     }
 
     @Test fun guestsLeaveWhenTheHostStaysAway() {

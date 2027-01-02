@@ -26,6 +26,8 @@ import app.absentmotion.editor.EffectClipboard
 import app.absentmotion.editor.MultiSelect
 import app.absentmotion.editor.canPasteStyle
 import app.absentmotion.editor.addKeyframe
+import app.absentmotion.editor.addNull
+import app.absentmotion.editor.addText
 import app.absentmotion.editor.askUngroup
 import app.absentmotion.editor.canClip
 import app.absentmotion.editor.canUngroup
@@ -65,6 +67,7 @@ import app.absentmotion.model.speedable
 import app.absentmotion.ui.editor.DeskDrop
 import app.absentmotion.ui.editor.DeskTimelineControls
 import app.absentmotion.ui.editor.TimelineMath
+import app.absentmotion.ui.editor.openTool
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -178,7 +181,7 @@ enum class Shortcut(val group: Int, val label: Int, val defaults: List<MenuKey>,
     ColorFillPanel(R.string.desk_menu_view, R.string.edit_panel_fill_color, emptyList()),
     BorderShadowPanel(R.string.desk_menu_view, R.string.edit_panel_frame_shadow, emptyList()),
     BlendingPanel(R.string.desk_menu_view, R.string.edit_panel_opacity_blend, emptyList()),
-    SpeedPanel(R.string.desk_menu_view, R.string.edit_panel_time_remapping, emptyList()),
+    SpeedPanel(R.string.desk_menu_view, R.string.edit_panel_time_remapping, listOf(cmd(Key.T, alt = true))),
     VolumePanel(R.string.desk_menu_view, R.string.volume_volume, emptyList()),
     GraphEditor(R.string.desk_menu_view, R.string.desk_key_graph_editor, emptyList()),
     Presets(R.string.desk_menu_view, R.string.presets, emptyList()),
@@ -191,7 +194,28 @@ enum class Shortcut(val group: Int, val label: Int, val defaults: List<MenuKey>,
     ActualSize(R.string.desk_menu_view, R.string.desk_menu_actual_size, listOf(cmd(Key.Zero), cmd(Key.NumPad0)), global = true),
     CopyFrame(R.string.history_edit, R.string.desk_copy_frame, listOf(cmd(Key.C, alt = true))),
     SetRangeIn(R.string.history_edit, R.string.range_set_in, listOf(plain(Key.I))),
-    SetRangeOut(R.string.history_edit, R.string.range_set_out, listOf(plain(Key.O)));
+    SetRangeOut(R.string.history_edit, R.string.range_set_out, listOf(plain(Key.O))),
+    AddText(R.string.add_layer, R.string.add_quick_text, listOf(cmd(Key.T))),
+    AddNull(R.string.add_layer, R.string.model_layer_null, listOf(cmd(Key.Y, shift = true, alt = true))),
+    AddAdjustment(R.string.add_layer, R.string.adjustment_layer, listOf(cmd(Key.Y, alt = true))),
+    AddCamera(R.string.add_layer, R.string.camera_3d, listOf(cmd(Key.C, shift = true, alt = true))),
+    AddLight(R.string.add_layer, R.string.relight_title, listOf(cmd(Key.L, shift = true, alt = true))),
+    Captions(R.string.add_layer, R.string.add_quick_captions, emptyList()),
+    Assistant(R.string.add_tab_tools, R.string.assist_title, listOf(cmd(Key.K))),
+    Chat(R.string.add_tab_tools, R.string.room_title, listOf(cmd(Key.J))),
+    Looks(R.string.add_tab_tools, R.string.assist_tab_comp, listOf(cmd(Key.L))),
+    Overlays(R.string.add_tab_tools, R.string.overlay_title, listOf(cmd(Key.O))),
+    SceneCuts(R.string.add_tab_tools, R.string.cuts_title, listOf(cmd(Key.B, alt = true))),
+    Morph(R.string.add_tab_tools, R.string.morph_title, listOf(cmd(Key.M))),
+    SoundLibrary(R.string.add_tab_tools, R.string.sound_library, listOf(cmd(Key.U))),
+    TrackMotion(R.string.add_tab_tools, R.string.draw_title_track_motion, emptyList()),
+    CameraTrack(R.string.add_tab_tools, R.string.camera_track_title, emptyList()),
+    CharacterSplit(R.string.add_tab_tools, R.string.limb_title, emptyList()),
+    PuppetPins(R.string.add_tab_tools, R.string.puppet_tool, emptyList()),
+    Compositions(R.string.add_tab_tools, R.string.comp_title, emptyList()),
+    ModelCatalog(R.string.add_tab_tools, R.string.model_catalog, emptyList()),
+    ClarityTool(R.string.add_tab_tools, R.string.clarity_title, emptyList()),
+    ShortcutList(R.string.add_tab_tools, R.string.desk_shortcuts, listOf(plain(Key.F1)));
 
     val text: String get() = if (this == PlayPause) AppText.get(R.string.play_play) + " / " + AppText.get(R.string.play_pause) else AppText.get(label)
 }
@@ -240,6 +264,12 @@ object DeskShortcuts {
         repeat(times) { run(state, action, close) }
         return true
     }
+
+    private val Tools = mapOf(
+        Shortcut.AddAdjustment to "adjustment", Shortcut.AddCamera to "camera3d", Shortcut.AddLight to "relight", Shortcut.Looks to "compose", Shortcut.Overlays to "overlays", Shortcut.SceneCuts to "cuts", Shortcut.Morph to "morph",
+        Shortcut.SoundLibrary to "sounds", Shortcut.TrackMotion to "track", Shortcut.CameraTrack to "camtrack", Shortcut.CharacterSplit to "limbs", Shortcut.PuppetPins to "puppet", Shortcut.Compositions to "comps",
+        Shortcut.ModelCatalog to "models", Shortcut.ClarityTool to "clarity", Shortcut.ShortcutList to "keys",
+    )
 
     val pointModeKeys = setOf(Shortcut.PlayPause, Shortcut.PreviousFrame, Shortcut.NextFrame, Shortcut.Back10, Shortcut.Forward10, Shortcut.GoStart, Shortcut.GoEnd,
         Shortcut.PreviousBookmark, Shortcut.NextBookmark, Shortcut.PreviousKeyframe, Shortcut.NextKeyframe, Shortcut.AddKeyframe, Shortcut.GraphEditor,
@@ -484,6 +514,12 @@ object DeskShortcuts {
             Shortcut.MoveDown10 -> return move(0f, 10f)
             Shortcut.Save -> { state.commitTyping(); state.endGesture(); state.hint(R.string.compress_saved) }
             Shortcut.Export -> { state.playing = false; state.exportOpen = true }
+            Shortcut.AddText -> state.addText()
+            Shortcut.AddNull -> state.addNull()
+            Shortcut.Captions -> state.captionsOpen = true
+            Shortcut.Assistant -> state.assistOpen = !state.assistOpen
+            Shortcut.Chat -> { val live = app.absentmotion.room.RoomHub.live; if (live != null && live.ended == null) app.absentmotion.room.RoomHub.chatOpen = !app.absentmotion.room.RoomHub.chatOpen else app.absentmotion.room.RoomHub.panel = true }
+            in Tools -> { state.playing = false; state.openTool(Tools.getValue(action), null) }
             Shortcut.CloseProject -> close()
             else -> return false
         }

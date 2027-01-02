@@ -9,6 +9,14 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 ## [Unreleased]
 
 ### Added
+- Absent QR: packs a project with all its media, 3D models and fonts behind one QR code or link. It is locked on the device, the key is only inside the code, and it is deleted from the server after 1, 7 or 30 days. The link opens in Absent, and its page hands the project file and media to Alight Motion.
+- Scene cutter: reads a video and cuts it wherever the scene changes, or sets markers there.
+- Community colors: a shared library of color corrections to browse, like, apply and publish, with 30 to start.
+- Shortcut list: every computer shortcut in one place, searchable and changeable, with new ones for the tools.
+- Character Split: a new way to cut. Draw one line on each part and the color spreads to its outline. Works on half bodies and covered faces, with front hair, back hair and two extra parts.
+- Time Remap: Freeze, Slow down, Speed up and Rewind at the playhead. The clip and its other keyframes move along.
+- Edit together: a chat window that can be moved, sized and docked, a notice for new messages, and a movable row of people.
+- Assistant: nulls, parenting, groups, masks, graphs, cuts, speed ramps, stagger, hits and keyframes on any setting, a check that nothing you asked for was missed, a usage bar, and a stop that works at once.
 - Graph helper: draws its own graph from the real motion of your keyframes: how far, how fast, where it came from and where it goes next. It names the reason, offers several different ideas, and has an energy slider and a button for new ideas.
 - Null stack: nulls can be stacked like cameras. Both stacks now start with a ready move: float, handheld, push in, pull back, orbit, crane, whip or bounce.
 - Compositions, a new tool: new compositions with their own size, frame rate and length, precompose with the choice to leave the move and effects outside, settings, solids, and one composition used in several places that changes everywhere.
@@ -63,6 +71,9 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 - Command line: `--export-video` writes a video without the window (#226).
 
 ### Fixed
+- 3D lighting no longer draws faint copies of outlines.
+- Morph: reliable with layers that don't overlap in time, with styles and an undo.
+- Edit together: layers no longer jump up and down, fonts, 3D textures and files added later reach everyone, and editing and playback stay smooth.
 - An added effect that closes the app twice while it loads is set aside, so the app opens again. An effect with a broken shader no longer stops the rest of its pack (#225).
 - A group with a mask shows the layers beneath it through its transparent parts (#198, #226).
 - The effects library keeps smaller pictures in memory on phones with little memory (#225).

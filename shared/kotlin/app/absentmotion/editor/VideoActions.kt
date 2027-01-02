@@ -1,5 +1,6 @@
 package app.absentmotion.editor
 
+import app.absentmotion.R
 import app.absentmotion.model.*
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -111,12 +112,15 @@ fun EditorState.freezeFrame(seconds: Float) {
     edit { it.update(layer.id) { frozen } }
 }
 
-fun EditorState.turnOnRemap() = editSelected { layer ->
-    val timing = VideoTiming(layer)
-    val keys = listOf(0.0, (layer.endTime - layer.startTime).toDouble()).mapIndexed { i, local ->
-        XmlNode("kf", mapOf("t" to "$i", "v" to formatNumber((timing.mediaMs(local) / 1000).toFloat())))
-    }
-    layer.withElement(RemapRef, XmlNode("timeRemap", children = keys))
+fun EditorState.turnOnRemap() = editSelected { it.withRemapOn() }
+
+internal fun EditorState.remapHere(move: app.absentmotion.model.RemapMove, amountMs: Int) {
+    val layer = selected ?: return
+    val at = sampleMs - layer.startTime
+    if (at < 0 || sampleMs > layer.endTime) { hint(R.string.remap_outside); return }
+    val next = layer.withRemapMove(move, at, amountMs)
+    if (next.node === layer.node) { hint(R.string.remap_outside); return }
+    edit { it.update(layer.id) { next } }
 }
 
 fun EditorState.turnOffRemap() = editSelected { layer ->

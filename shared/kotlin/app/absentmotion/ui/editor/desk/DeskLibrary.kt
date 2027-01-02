@@ -129,6 +129,7 @@ internal fun DeskLibrary(state: EditorState, library: AddLibrary, tab: Int, modi
                 3 -> DeskGrid(Modifier.fillMaxSize()) {
                     item { DeskIconTile(state, stringResource(R.string.add_quick_text), ChromeIcons.TextTool, target = "lib_text") { state.addText() } }
                     item { DeskIconTile(state, stringResource(R.string.add_quick_captions), ChromeIcons.Captions, direct = false) { state.captionsOpen = true } }
+                    item { DeskIconTile(state, stringResource(R.string.font_importer), TextIcons.Import, direct = false) { state.openTool("fonts", null) } }
                 }
                 4 -> DeskObjects(state)
                 5 -> DeskTemplates(state)

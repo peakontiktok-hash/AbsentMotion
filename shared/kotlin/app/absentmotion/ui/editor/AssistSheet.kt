@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,7 +87,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
-internal enum class AssistTab(val label: Int) { Comp(R.string.assist_tab_comp), Look(R.string.assist_tab_look) }
+internal enum class AssistTab(val label: Int) { Comp(R.string.assist_tab_comp), Shared(R.string.cc_tab), Look(R.string.assist_tab_look) }
 
 private val LookNames = mapOf(
     "manga-gold" to R.string.look_manga_gold,
@@ -123,7 +124,7 @@ internal fun LooksSheet(state: EditorState, onClose: () -> Unit) {
         }
         val ready = kit
         if (ready == null) Text(stringResource(R.string.ai_loading_model), Modifier.padding(vertical = 30.dp), color = Am.OnDarkDim, fontSize = 14.sp)
-        else if (tab == AssistTab.Comp) ShelfPage(state, ready, onClose) else LookPage(state, ready, onClose)
+        else if (tab == AssistTab.Comp) ShelfPage(state, ready, onClose) else if (tab == AssistTab.Shared) GradePage(state, ready, onClose) else LookPage(state, ready, onClose)
     }
 }
 
@@ -169,31 +170,107 @@ private fun ShelfPage(state: EditorState, kit: AssistKit, onClose: () -> Unit) {
 }
 
 @Composable
-internal fun AgentPanel(state: EditorState, modifier: Modifier, onClose: () -> Unit) {
+private fun GradePage(state: EditorState, kit: AssistKit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val scene = state.scene
+    val shelf = remember { app.absentmotion.assist.GradeShelf(context, state.settings.cloudServer, kit.filter) }
+    var sort by remember { mutableStateOf("starter") }
+    var search by remember { mutableStateOf("") }
+    val wanted = debounced(search)
+    var page by remember(sort, wanted) { mutableStateOf(0) }
+    val list = remember(sort, wanted) { androidx.compose.runtime.mutableStateListOf<app.absentmotion.assist.Grade>() }
+    var more by remember(sort, wanted) { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<Int?>(null) }
+    var liked by remember { mutableStateOf(shelf.liked) }
+    var sharing by remember { mutableStateOf(false) }
+    val pictures = remember { mutableStateMapOf<String, ImageBitmap>() }
+    val seconds = (scene.totalTime / 1000f).coerceAtLeast(0.5f)
+    LaunchedEffect(sort, wanted, page) {
+        note = null
+        busy = true
+        try {
+            if (sort == "starter") { if (page == 0) { list.clear(); list += withContext(Dispatchers.Default) { shelf.starter() }.filter { g -> wanted.isBlank() || g.name.contains(wanted, true) || g.tags.any { it.contains(wanted, true) } } } }
+            else { val (got, next) = shelf.page(if (sort == "mine") "new" else sort, wanted, page); list += got.filter { g -> list.none { it.id == g.id } && (sort != "mine" || g.id in shelf.mine) }; more = next }
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { note = R.string.cc_offline } finally { busy = false }
+    }
+    LaunchedEffect(sort, wanted, page, list.size) {
+        if (scene.layers.isEmpty()) return@LaunchedEffect
+        for (grade in list.toList()) {
+            if (grade.id in pictures) continue
+            val made = withContext(Dispatchers.Default) { kit.hands.run(scene, grade.steps(seconds)).scene }
+            val file = File(context.cacheDir, "grade.png")
+            val scale = 300f / maxOf(made.width, made.height)
+            if (state.engine.stillPng(made, state.timeMs, (made.width * scale).roundToInt().coerceAtLeast(2), (made.height * scale).roundToInt().coerceAtLeast(2), file)) withContext(Dispatchers.IO) { BitmapFactory.decodeFile(file.path) }?.let { pictures[grade.id] = it.asImageBitmap() }
+        }
+    }
+    val source = state.selected
+    val own = remember(source?.node) { app.absentmotion.assist.GradeShelf.read(source, kit.effects) }
+    Text(stringResource(if (scene.layers.isEmpty()) R.string.looks_empty else R.string.cc_about), Modifier.padding(bottom = 8.dp), color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 18.sp)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), Arrangement.spacedBy(6.dp)) {
+        for ((id, name) in listOf("starter" to R.string.cc_starter, "hot" to R.string.cc_hot, "new" to R.string.cc_new, "top" to R.string.cc_top, "mine" to R.string.cc_mine)) Chip(stringResource(name), sort == id, Modifier.testTag("cc-$id")) { sort = id; sharing = false }
+        Chip(stringResource(R.string.cc_share), sharing, Modifier.testTag("cc-share")) { sharing = !sharing; note = null }
+    }
+    if (sharing) {
+        var name by remember { mutableStateOf("") }
+        var author by remember { mutableStateOf(state.settings.roomName) }
+        Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
+            if (own == null || source == null) Text(stringResource(R.string.cc_need), color = Am.OnDark, fontSize = 14.sp) else {
+                Text(stringResource(R.string.cc_share_about, source.label.take(30)), color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 18.sp)
+                TypeField(name, { name = it.take(40) }, stringResource(R.string.cc_name), Modifier.fillMaxWidth().testTag("cc-name")) {}
+                TypeField(author, { author = it.take(24) }, stringResource(R.string.cc_author), Modifier.fillMaxWidth()) {}
+                DialogPill(stringResource(R.string.cc_send), Modifier.fillMaxWidth().testTag("cc-send"), enabled = name.trim().length > 1 && !busy) {
+                    busy = true
+                    scope.launch {
+                        note = try { shelf.publish(name.trim(), author.trim(), own); sharing = false; sort = "new"; page = 0; R.string.cc_shared } catch (e: CancellationException) { throw e } catch (e: app.absentmotion.assist.GradeTrouble) { when (e.status) { 409 -> R.string.cc_same; 429 -> R.string.cc_slow; 400 -> R.string.cc_bad; else -> R.string.cc_offline } } catch (_: Exception) { R.string.cc_offline }
+                        busy = false
+                    }
+                }
+            }
+        }
+    } else SearchField(search, { search = it }, Modifier.fillMaxWidth().padding(bottom = 8.dp).height(36.dp).testTag("cc-search"), hint = stringResource(R.string.cc_search))
+    note?.let { Text(stringResource(it), Modifier.padding(bottom = 8.dp).testTag("cc-note"), color = Am.OnDark, fontSize = 14.sp, lineHeight = 19.sp) }
+    Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()).padding(bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+        if (list.isEmpty() && !busy && note == null) Text(stringResource(R.string.cc_empty), color = Am.OnDarkDim, fontSize = 14.sp)
+        for (row in list.toList().chunked(3)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            for (grade in row) Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Am.Field).testTag("cc-${grade.id}")) {
+                Box(Modifier.fillMaxWidth().height(112.dp).clickable(enabled = scene.layers.isNotEmpty(), role = Role.Button) { if (state.assist(kit, grade.steps(seconds)) > 0) { if (!grade.own) app.absentmotion.room.RoomHub.scope.launch { shelf.used(grade) }; onClose() } }, Alignment.Center) { pictures[grade.id]?.let { Image(it, null, Modifier.fillMaxWidth().height(112.dp), contentScale = ContentScale.Crop) } ?: Text("…", color = Am.OnDarkDim, fontSize = 20.sp) }
+                Text(grade.name, Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp), color = Am.OnDark, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (grade.own) Box(Modifier.height(6.dp)) else Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.cc_by, grade.author), Modifier.weight(1f), color = Am.OnDarkDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("♥ ${grade.likes + (if (grade.id in liked) 1 else 0)}", Modifier.clip(RoundedCornerShape(6.dp)).clickable(role = Role.Button) { scope.launch { runCatching { shelf.like(grade) }; liked = shelf.liked } }.padding(5.dp).testTag("cc-like-${grade.id}"), color = if (grade.id in liked) Am.Accent else Am.OnDarkDim, fontSize = 12.sp)
+                    val mine = grade.id in shelf.mine
+                    Text(if (mine) "×" else "!", Modifier.clip(RoundedCornerShape(6.dp)).clickable(role = Role.Button, onClickLabel = stringResource(if (mine) R.string.delete else R.string.cc_report)) { scope.launch { runCatching { if (mine) shelf.remove(grade) else shelf.report(grade) }; list.remove(grade); if (!mine) note = R.string.cc_reported } }.padding(5.dp), color = Am.OnDarkDim, fontSize = 12.sp)
+                }
+            }
+            repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+        }
+        if (more) DialogPill(stringResource(R.string.cc_more), Modifier.fillMaxWidth(), primary = false, editor = true, enabled = !busy) { page++ }
+    }
+}
+
+@Composable
+internal fun AgentPanel(state: EditorState, modifier: Modifier, wide: Float, tall: Float, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = LocalEditorScope.current
-    val desk = app.absentmotion.ui.adaptive.deskLayout || LocalWide.current
     LaunchedEffect(state) { if (state.agent == null) { val kit = withContext(Dispatchers.Default) { AssistKit.of(context) }; if (state.agent == null) state.agent = AgentChat(context.applicationContext, state, kit) } }
     val chat = state.agent
     val settings = state.settings
-    var move by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var setup by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf("") }
+    val text = chat?.draft.orEmpty()
     val scroll = rememberScrollState()
     val lines = chat?.lines.orEmpty()
     LaunchedEffect(lines.size, chat?.doing) { kotlinx.coroutines.delay(60); scroll.animateScrollTo(Int.MAX_VALUE) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> uris.firstOrNull()?.let { uri -> scope.launch { chat?.attach(uri.toString()) } } }
-    fun send(words: String) { val c = chat ?: return; if (c.ready && !c.busy && words.isNotBlank()) { text = ""; c.say(scope, words) } }
-    Column(modifier.then(if (desk) Modifier.padding(14.dp).offset { androidx.compose.ui.unit.IntOffset(move.x.roundToInt(), move.y.roundToInt()) }.width(370.dp).heightIn(max = 620.dp) else Modifier.fillMaxWidth().systemBarsPadding().imePadding().heightIn(max = 400.dp))
-        .clip(RoundedCornerShape(if (desk) 14.dp else 16.dp)).background(Am.Panel).border(1.dp, Am.Line, RoundedCornerShape(if (desk) 14.dp else 16.dp)).pointerInput(Unit) { detectTapGestures { } }.padding(horizontal = 14.dp).testTag("agent-panel")) {
-        Row(Modifier.fillMaxWidth().height(46.dp).pointerInput(desk) { if (desk) detectDragGestures { change, by -> change.consume(); move += by } }, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.assist_title), Modifier.weight(1f), color = Am.OnDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    fun send(words: String) { val c = chat ?: return; if (c.ready && !c.busy && words.isNotBlank()) { c.draft = ""; c.say(scope, words) } }
+    Box(modifier.testTag("agent-panel")) { Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+        PanelTop(stringResource(R.string.assist_title), state.agentSpot, wide, tall, "agent", onClose) {
             if (lines.isNotEmpty()) Chip(stringResource(R.string.agent_new), false) { chat?.clear() }
             Box(Modifier.width(6.dp))
             Chip(stringResource(R.string.agent_setup), setup, Modifier.testTag("agent-setup")) { setup = !setup }
-            BarButton(ChromeIcons.Close, stringResource(R.string.action_close), Modifier.size(38.dp), onClick = onClose)
         }
-        if (setup) Column(Modifier.heightIn(max = 330.dp).verticalScroll(rememberScrollState())) { AgentSetup(state) }
+        if (setup) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { AgentSetup(state) }
         else if (chat == null) Text(stringResource(R.string.ai_loading_model), Modifier.padding(vertical = 30.dp), color = Am.OnDarkDim, fontSize = 14.sp)
         else if (!chat.ready) Column(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.agent_intro), color = Am.OnDark, fontSize = 14.sp, lineHeight = 20.sp)
@@ -206,8 +283,12 @@ internal fun AgentPanel(state: EditorState, modifier: Modifier, onClose: () -> U
                     for (idea in Ideas) { val words = stringResource(idea); Chip(words, false, Modifier.testTag("assist-idea")) { send(words) } }
                 }
                 for (line in lines) LineCard(state, chat, line)
-                chat.doing?.let { Text("$it…", Modifier.testTag("agent-doing"), color = Am.Accent, fontSize = 13.sp) }
+                chat.doing?.let { now ->
+                    val seconds by produceState(0L, chat.since) { while (true) { value = (System.currentTimeMillis() - chat.since) / 1000; kotlinx.coroutines.delay(1_000) } }
+                    Text(if (seconds < 4) "$now…" else "$now… $seconds s", Modifier.testTag("agent-doing"), color = Am.Accent, fontSize = 13.sp)
+                }
             }
+            chat.share?.takeIf { it.pool > 0.75f && settings.geminiKey.isBlank() }?.let { Text(stringResource(R.string.agent_low, (it.pool * 100).roundToInt()), Modifier.padding(top = 6.dp), color = Am.OnDarkDim, fontSize = 12.sp, lineHeight = 16.sp) }
             chat.picture?.let { shown ->
                 Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Image(remember(shown) { shown.asImageBitmap() }, null, Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
@@ -216,12 +297,13 @@ internal fun AgentPanel(state: EditorState, modifier: Modifier, onClose: () -> U
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Chip("+", false, Modifier.testTag("agent-attach")) { picker.launch(arrayOf("image/*")) }
-                TypeField(text, { text = it.take(4000) }, stringResource(R.string.assist_hint), Modifier.weight(1f).testTag("assist-field"), lines = 3) { send(text) }
+                TypeField(text, { chat.draft = it.take(4000) }, stringResource(R.string.assist_hint), Modifier.weight(1f).testTag("assist-field"), lines = 3) { send(text) }
                 if (chat.busy) DialogPill(stringResource(R.string.agent_stop), Modifier.testTag("agent-stop"), primary = false, editor = true) { chat.stop() }
                 else DialogPill(stringResource(R.string.assist_send), Modifier.testTag("assist-send"), enabled = text.isNotBlank()) { send(text) }
             }
         }
     }
+    PanelCorner(state.agentSpot, wide, tall) }
 }
 
 @Composable
@@ -229,7 +311,15 @@ private fun AgentSetup(state: EditorState) {
     val settings = state.settings
     val links = LocalUriHandler.current
     var key by remember { mutableStateOf(settings.geminiKey) }
+    val chat = state.agent
+    LaunchedEffect(chat) { chat?.measure() }
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+        chat?.share?.let { s ->
+            Text(stringResource(R.string.agent_usage), color = Am.OnDark, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            LinearProgressIndicator(progress = { s.pool }, Modifier.fillMaxWidth().height(6.dp).testTag("agent-pool"), color = Am.Accent, trackColor = Am.Field)
+            val clock = remember(s.resets) { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(s.resets)) }
+            Text(stringResource(R.string.agent_usage_about, (s.pool * 100).roundToInt(), clock), color = Am.OnDarkDim, fontSize = 12.sp, lineHeight = 17.sp)
+        }
         Text(stringResource(R.string.agent_privacy), color = Am.OnDarkDim, fontSize = 12.sp, lineHeight = 17.sp)
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).toggleable(settings.assistCloud, role = Role.Switch) { settings.assistCloud = it }, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.agent_builtin), Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp)

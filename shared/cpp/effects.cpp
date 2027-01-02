@@ -3565,7 +3565,10 @@ sk_sp<SkImageFilter> EffectRuntime::chain(const Scene& scene, const Layer& layer
                                    : e.id == "absent.ominoglass" ? Value(e, defaults, "bevel", 0, t, 0.1f) * 100
                                    : scanLook ? 3 * std::max(Value(e, defaults, "smoothing", 0, t, 0.05f), 0.0f) * kGlowScanSmoothing * std::min(area.width(), area.height())
                                                               : Value(e, defaults, "blur", 0, t, 0);
-                const float sigma = e.id == "absent.unsharpmask"
+                const bool lampLook = e.id == "absent.lamp";
+                const bool lampMap = lampLook && Value(e, defaults, "source", 0, t, 0) > 0.5f;
+                const float sigma = lampLook ? std::min(area.width(), area.height()) * (lampMap ? 0.012f : 0.028f)
+                                    : e.id == "absent.unsharpmask"
                                         ? unsharpSigma > 0.05f ? unsharpSigma : 0
                                     : spread >= 0 ? std::max(spread, 0.02f) * kEdgeSpread * std::hypot(sceneW, sceneH)
                                     : edgeLook    ? 40 * std::pow(std::max(Value(e, defaults, "strength", 0, t, 0.1f), 0.0f), 0.8f) * std::max({sceneW, sceneH, 1.0f}) / 1080.0f
@@ -3593,7 +3596,9 @@ sk_sp<SkImageFilter> EffectRuntime::chain(const Scene& scene, const Layer& layer
                 }
                 if (d->plainBlur) {
                     names.push_back("blurred");
-                    if (e.id == "absent.mattechoker" && Value(e, defaults, "method", 0, t, 0) > 0.5f) {
+                    if (lampLook) {
+                        inputs.push_back(blurOf(SkImageFilters::Crop(SkRect::MakeWH(area.width(), area.height()), SkTileMode::kClamp, lampMap ? f : nullptr)));
+                    } else if (e.id == "absent.mattechoker" && Value(e, defaults, "method", 0, t, 0) > 0.5f) {
                         const float radius = std::max(Value(e, defaults, "blur", 0, t, 0), 0.0f);
                         const float feather = 2 * radius * Value(e, defaults, "softness", 0, t, 0);
                         auto eroded = SkImageFilters::Erode(radius, radius, f);

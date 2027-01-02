@@ -41,6 +41,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -92,7 +94,9 @@ import app.absentmotion.model.FASTEST_SPEED
 import app.absentmotion.model.Layer
 import app.absentmotion.model.Keyframe
 import app.absentmotion.model.RemapRef
+import app.absentmotion.model.RemapMove
 import app.absentmotion.model.RemapPreset
+import app.absentmotion.editor.remapHere
 import app.absentmotion.model.VideoTiming
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.finiteFloat
@@ -205,9 +209,20 @@ private fun SpeedTabs(current: Int, count: Int, modifier: Modifier, locked: Bool
 private val SpeedTabNames = listOf(R.string.speed_normal, R.string.speed_curve, R.string.speed_remap)
 
 @Composable
+private fun RemapMoves(state: EditorState, modifier: Modifier = Modifier) {
+    var amount by remember { mutableIntStateOf(500) }
+    Row(modifier.fillMaxWidth().height(34.dp), Arrangement.spacedBy(6.dp)) {
+        for ((move, name) in listOf(RemapMove.Freeze to R.string.remap_freeze, RemapMove.Slow to R.string.remap_slow, RemapMove.Fast to R.string.remap_fast, RemapMove.Rewind to R.string.remap_rewind))
+            RampChip(stringResource(name), true, modifier = Modifier.weight(1f).testTag("remap-${move.name}"), narrow = true) { state.remapHere(move, amount) }
+        RampChip(formatFixed(amount / 1000f, if (amount % 1000 == 250) 2 else 1) + "s", true, active = false, modifier = Modifier.width(52.dp).testTag("remap-amount"), narrow = true) { amount = listOf(250, 500, 1000, 2000).let { it[(it.indexOf(amount) + 1) % it.size] } }
+    }
+}
+
+@Composable
 private fun RemapTime(state: EditorState, layer: Layer, modifier: Modifier) {
     if (!layer.remapped) {
-        Column(modifier.padding(horizontal = 24.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+        Column(modifier.padding(horizontal = 15.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+            RemapMoves(state)
             Text(stringResource(R.string.remap_about), Modifier.weight(1f, fill = false), color = Am.OnDarkDim, textAlign = TextAlign.Center, autoSize = TextAutoSize.StepBased(9.sp, 13.sp, 0.5.sp))
             RampChip(stringResource(R.string.remap_turn_on), true, modifier = Modifier.height(36.dp)) { state.turnOnRemap() }
         }
@@ -225,10 +240,12 @@ private fun RemapTime(state: EditorState, layer: Layer, modifier: Modifier) {
     var picked by remember(layer.id) { mutableIntStateOf(-1) }
     val chosen = picked.takeIf { it in keys.indices }
     val playhead = (local.toFloat() / length).takeIf { length > 0 && state.sampleMs in layer.startTime..layer.endTime }
+    LaunchedEffect(state.frame) { chosen?.let { i -> if (playhead == null || abs(keys[i].t - playhead) * length > 2500f / state.scene.fps) picked = -1 } }
     fun scrub(u: Float) = state.scrubTo(layer, layer.startTime + (u * length).roundToInt())
     Column(modifier.padding(top = 6.dp), Arrangement.spacedBy(6.dp)) {
+        RemapMoves(state, Modifier.padding(horizontal = 15.dp))
         RemapGraph(state, layer, remap, keys, top, length / 1000f, chosen, playhead, Modifier.padding(horizontal = 15.dp).fillMaxWidth().weight(1f),
-            pick = { i, u -> picked = i ?: -1; scrub(u) }, scrub = ::scrub, move = { state.setRemapKeys(it, "remap-graph") }, drop = state::endGesture)
+            pick = { i, u -> picked = i ?: -1; scrub(u) }, scrub = ::scrub, move = { next -> state.setRemapKeys(next, "remap-graph"); chosen?.let { i -> next.getOrNull(i)?.let { scrub(it.t.coerceIn(0f, 1f)) } } }, drop = state::endGesture)
         Row(Modifier.padding(horizontal = 15.dp).fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
             EffectRuler(seconds, 1f / state.scene.fps, 0f, longest, true, {}, { v -> state.setNumber(RemapRef, v.coerceIn(0f, longest), "remap") }, state::endGesture,
                 Modifier.weight(1f).fillMaxHeight(), null, state.settings.vibration)

@@ -9,7 +9,7 @@ import app.absentmotion.model.valueAt
 import app.absentmotion.ui.editor.panels.withMediaFill
 import kotlin.math.max
 
-internal class LimbLayer(val limb: Limb, val name: String, val media: MediaDeclaration, val u: Float, val v: Float)
+internal class LimbLayer(val limb: Limb, val name: String, val media: MediaDeclaration, val u: Float, val v: Float, val on: Limb? = null)
 
 private fun Layer.still(): Layer = copy(node = node.copy(
     attrs = node.attrs - setOf("genIn", "genOut", "genLoop", "parent", "lock"),
@@ -39,9 +39,9 @@ internal fun Scene.withLimbs(source: Layer?, pieces: List<LimbLayer>, frame: Int
         val k = max(2 * half[0] / piece.media.width, 2 * half[1] / piece.media.height)
         scene = scene.withPivotMoved(id, when0, (piece.u - 0.5f) * piece.media.width * k, (piece.v - 0.5f) * piece.media.height * k)
     }
-    for (piece in pieces.sortedBy { generateSequence(it.limb) { l -> l.parent }.count() }) {
+    for (piece in pieces.sortedBy { generateSequence(it.limb) { l -> l.parent }.count() + (if (it.on != null) 8 else 0) }) {
         val id = ids[piece.limb] ?: continue
-        val parent = generateSequence(piece.limb.parent) { it.parent }.firstNotNullOfOrNull { ids[it] } ?: continue
+        val parent = piece.on?.let(ids::get) ?: generateSequence(piece.limb.parent) { it.parent }.firstNotNullOfOrNull { ids[it] } ?: continue
         scene = scene.parented(listOf(id), parent, when0).first
     }
     if (source != null) scene = scene.update(source.id) { it.copy(node = it.node.with("hidden", "true")) }
@@ -52,7 +52,7 @@ internal suspend fun EditorState.addLimbs(context: android.content.Context, sour
     val pieces = files.mapNotNull { file ->
         val declared = app.absentmotion.media.imageDeclaration(context, android.net.Uri.fromFile(file.file)) ?: return@mapNotNull null
         val kept = keepCopy(context, declared, always = true).takeIf { store.inMediaFolder(it.uri) } ?: return@mapNotNull null
-        LimbLayer(file.limb, file.name, kept, file.u, file.v)
+        LimbLayer(file.limb, file.name, kept, file.u, file.v, file.on)
     }
     if (pieces.isEmpty()) return
     val source = sourceId?.let(scene::layer)
@@ -65,4 +65,4 @@ internal suspend fun EditorState.addLimbs(context: android.content.Context, sour
     }
 }
 
-internal class LimbFile(val limb: Limb, val name: String, val file: java.io.File, val u: Float, val v: Float)
+internal class LimbFile(val limb: Limb, val name: String, val file: java.io.File, val u: Float, val v: Float, val on: Limb? = null)

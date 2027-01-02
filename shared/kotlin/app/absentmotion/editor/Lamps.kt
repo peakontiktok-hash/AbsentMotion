@@ -58,12 +58,16 @@ internal fun EditorState.addLamp(catalog: EffectCatalog, kind: LampKind): Long? 
     return id
 }
 
+private val Layer.movesInside: Boolean get() = !hidden && (mediaFill?.video == true || nested != null || node.child("transform")?.children?.any { c -> c.children.isNotEmpty() } == true)
+
+internal fun EditorState.movesBelow(lampId: Long): Boolean { val at = scene.layers.indexOfFirst { it.id == lampId }; return scene.layers.take(at.coerceAtLeast(0)).any { it.movesInside } }
+
 internal suspend fun EditorState.readLampDepth(context: Context, lampId: Long, progress: (Float) -> Unit): Boolean {
     val lamp = scene.layer(lampId)?.takeIf(::isLamp) ?: return false
     val at = scene.layers.indexOfFirst { it.id == lampId }
     val hidden = scene.layers.filterIndexed { i, l -> i >= at || isLamp(l) }.map { it.id }.toSet()
     val below = Scene(scene.node.copy(children = scene.node.children.map { if (it.name in Scene.LAYER_TAGS && it["id"]?.toLongOrNull() in hidden) it.with("hidden", "true") else it }))
-    val moves = below.layers.any { !it.hidden && (it.mediaFill?.video == true || it.nested != null || it.node.child("transform")?.children?.any { c -> c.children.isNotEmpty() } == true) }
+    val moves = below.layers.any { it.movesInside }
     val film = aiFile(context, if (moves) "mp4" else "png")
     try {
         val k = min(1f, 720f / maxOf(scene.width, scene.height))

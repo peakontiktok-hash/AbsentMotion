@@ -354,6 +354,8 @@ class EditorState(
     var overlaysOpen by mutableStateOf(false)
     internal var studioSheet by mutableStateOf<app.absentmotion.ui.editor.StudioSheet?>(null)
     var assistOpen by mutableStateOf(false)
+    internal val agentSpot by lazy { app.absentmotion.ui.editor.PanelSpot(settings, "agent", 0.985f, 0.5f, 370f) }
+    internal val chatSpot by lazy { app.absentmotion.ui.editor.PanelSpot(settings, "chat", 0.015f, 0.5f, 330f) }
     var looksOpen by mutableStateOf(false)
     internal var agent by mutableStateOf<AgentChat?>(null)
     internal var assistTab by mutableStateOf(app.absentmotion.ui.editor.AssistTab.Comp)

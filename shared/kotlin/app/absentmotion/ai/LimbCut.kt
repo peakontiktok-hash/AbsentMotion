@@ -14,8 +14,10 @@ enum class Limb(val from: Joint?, val to: Joint?, val parent: Limb?, val layer: 
     ThighL(Joint.HipL, Joint.KneeL, Torso, 3), ShinL(Joint.KneeL, Joint.AnkleL, ThighL, 2), FootL(Joint.AnkleL, Joint.ToeL, ShinL, 1),
     ThighR(Joint.HipR, Joint.KneeR, Torso, 3), ShinR(Joint.KneeR, Joint.AnkleR, ThighR, 2), FootR(Joint.AnkleR, Joint.ToeR, ShinR, 1),
     UpperArmL(Joint.ShoulderL, Joint.ElbowL, Torso, 6), ForearmL(Joint.ElbowL, Joint.WristL, UpperArmL, 7), HandL(Joint.WristL, Joint.HandL, ForearmL, 8),
-    UpperArmR(Joint.ShoulderR, Joint.ElbowR, Torso, 6), ForearmR(Joint.ElbowR, Joint.WristR, UpperArmR, 7), HandR(Joint.WristR, Joint.HandR, ForearmR, 8);
+    UpperArmR(Joint.ShoulderR, Joint.ElbowR, Torso, 6), ForearmR(Joint.ElbowR, Joint.WristR, UpperArmR, 7), HandR(Joint.WristR, Joint.HandR, ForearmR, 8),
+    FrontHair(null, null, Head, 9), BackHair(null, null, Head, 0), ExtraA(null, null, Torso, 10), ExtraB(null, null, Torso, 11);
 
+    val drawn: Boolean get() = this >= FrontHair
     val tip: Boolean get() = this == HandL || this == HandR || this == FootL || this == FootR
 }
 
@@ -24,7 +26,7 @@ internal val Bones: List<Pair<Joint, Joint>> = Limb.entries.mapNotNull { limb ->
 
 typealias Pose = Map<Joint, Pair<Float, Float>>
 
-internal class LimbPiece(val limb: Limb, val pixels: IntArray, val pivotX: Float, val pivotY: Float)
+internal class LimbPiece(val limb: Limb, val pixels: IntArray, val pivotX: Float, val pivotY: Float, val on: Limb? = null)
 
 private const val INK = 110
 

@@ -156,6 +156,12 @@ fun main(args: Array<String>) {
             onPreviewKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && DeskTyping.active == 0 && DeskBack.back() || DeskKeys.handle(desk, it) },
             onKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && DeskTyping.active > 0 && DeskBack.back() || app.absentmotion.desk.DeskGlobalKeys.handle(desk, it) }) {
             DeskFiles.window = window
+            androidx.compose.runtime.DisposableEffect(window) {
+                app.absentmotion.room.RoomHub.attention = {
+                    runCatching { if (!window.isActive && java.awt.Taskbar.isTaskbarSupported()) java.awt.Taskbar.getTaskbar().let { bar -> if (bar.isSupported(java.awt.Taskbar.Feature.USER_ATTENTION_WINDOW)) bar.requestWindowUserAttention(window) } }
+                }
+                onDispose { app.absentmotion.room.RoomHub.attention = null }
+            }
             LaunchedEffect(window, app.absentmotion.desk.DeskScale.percent) {
                 val factor = app.absentmotion.desk.DeskScale.percent / 100f
                 window.minimumSize = java.awt.Dimension((820 * factor).roundToInt(), (560 * factor).roundToInt())

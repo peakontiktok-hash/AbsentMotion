@@ -55,8 +55,18 @@ import app.absentmotion.editor.addPhotoDepth
 import app.absentmotion.editor.LampKind
 import app.absentmotion.editor.addLamp
 import app.absentmotion.editor.assist
+import app.absentmotion.editor.MorphStyle
 import app.absentmotion.editor.addMorph
+import app.absentmotion.editor.morph
+import app.absentmotion.editor.morphStyle
+import app.absentmotion.editor.movesBelow
+import app.absentmotion.editor.styleMorph
+import app.absentmotion.editor.timeMorph
+import app.absentmotion.editor.undoMorph
+import app.absentmotion.model.effectProperty
+import app.absentmotion.model.keyframes
 import app.absentmotion.editor.canMorph
+import app.absentmotion.editor.cutScenes
 import app.absentmotion.editor.chosenForAssist
 import app.absentmotion.editor.isLamp
 import app.absentmotion.editor.readLampDepth
@@ -83,7 +93,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.max
 
-internal enum class StudioSheet { Character, Photo, Style, Lamp, Morph }
+internal enum class StudioSheet { Character, Photo, Style, Lamp, Morph, Cuts, Keys, Qr }
 
 internal class RigResult(val layer: Layer, val media: List<MediaDeclaration>, val parts: Int)
 
@@ -150,6 +160,9 @@ internal fun StudioSheetHost(state: EditorState) {
         StudioSheet.Style -> StyleSheet(state) { state.studioSheet = null }
         StudioSheet.Lamp -> LampSheet(state) { state.studioSheet = null }
         StudioSheet.Morph -> MorphSheet(state) { state.studioSheet = null }
+        StudioSheet.Cuts -> CutsSheet(state) { state.studioSheet = null }
+        StudioSheet.Qr -> app.absentmotion.ui.export.QrShareSheet(remember { state.scene }, state.settings) { state.studioSheet = null }
+        StudioSheet.Keys -> ShortcutSheet { state.studioSheet = null }
         null -> Unit
     }
 }
@@ -311,7 +324,14 @@ private fun LampSheet(state: EditorState, onClose: () -> Unit) {
         Explain(stringResource(R.string.lamp_about))
         Heading(stringResource(R.string.lamp_add))
         for (row in LampKind.entries.chunked(2)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-            for (kind in row) DialogPill(stringResource(kind.label), Modifier.weight(1f).testTag("lamp-${kind.name}"), primary = false, editor = true, enabled = kit != null && work.busy < 0f) { kit?.let { if (state.addLamp(it.effects, kind) != null) onClose() } }
+            for (kind in row) DialogPill(stringResource(kind.label), Modifier.weight(1f).testTag("lamp-${kind.name}"), primary = false, editor = true, enabled = kit != null && work.busy < 0f) {
+                val ready = kit ?: return@DialogPill
+                work.run {
+                    val id = state.addLamp(ready.effects, kind) ?: return@run
+                    if (PlatformFeatures.ai && missing == 0L && !state.movesBelow(id)) runCatching { state.readLampDepth(context, id) { work.busy = it } }.onFailure { if (it is CancellationException) throw it }
+                    onClose()
+                }
+            }
         }
         if (lamp != null && PlatformFeatures.ai) {
             Heading(stringResource(R.string.lamp_depth))
@@ -323,35 +343,104 @@ private fun LampSheet(state: EditorState, onClose: () -> Unit) {
     } }
 }
 
+@Composable
+private fun CutsSheet(state: EditorState, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val work = Work(rememberCoroutineScope()).let { remember { it } }
+    val id = remember { state.selectedId } ?: return
+    var sensitivity by remember { mutableFloatStateOf(0.5f) }
+    var fades by remember { mutableStateOf(true) }
+    var shortest by remember { mutableFloatStateOf(0.2f) }
+    var frames by remember { mutableStateOf<List<app.absentmotion.media.CutFrame>?>(null) }
+    val found by produceState<Int?>(null, frames, sensitivity, fades, shortest) { value = frames?.let { f -> withContext(Dispatchers.Default) { state.scene.layer(id)?.let { l -> app.absentmotion.editor.sceneTimes(l, app.absentmotion.media.SceneCuts.find(f, sensitivity, fades, shortest.toDouble())).size } } } }
+    LaunchedEffect(id) { work.run { state.scene.layer(id)?.let { frames = app.absentmotion.editor.scanScenes(context, it) { p -> work.busy = p } } } }
+    fun go(marks: Boolean) = work.run {
+        val count = state.cutScenes(context, id, sensitivity, fades, shortest.toDouble(), marks) { work.busy = it }
+        if (count == 0) error(AppText.get(R.string.cuts_none))
+        onClose()
+    }
+    MotionSheet(stringResource(R.string.cuts_title), onClose) { SheetBody {
+        Explain(stringResource(R.string.cuts_about))
+        WorkLine(work)
+        found?.let { Text(if (it == 0) stringResource(R.string.cuts_none) else stringResource(R.string.cuts_found, it), Modifier.testTag("cuts-found"), color = Am.OnDark, fontSize = 16.sp, fontWeight = FontWeight.Bold) } ?: if (work.failed == null) Explain(stringResource(R.string.cuts_reading)) else Unit
+        Heading(stringResource(R.string.cuts_sensitivity))
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { for ((value, name) in listOf(0.2f to R.string.cuts_low, 0.5f to R.string.cuts_normal, 0.8f to R.string.cuts_high)) Chip(stringResource(name), sensitivity == value, Modifier.testTag("cuts-$value")) { sensitivity = value } }
+        Heading(stringResource(R.string.cuts_shortest))
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { for (s in listOf(0.1f, 0.2f, 0.5f, 1f)) Chip("$s s", shortest == s) { shortest = s } }
+        Choice(stringResource(R.string.cuts_fades), fades) { fades = it }
+        DialogPill(stringResource(R.string.cuts_go), Modifier.fillMaxWidth().testTag("cuts-go"), enabled = (found ?: 0) > 0 && work.busy < 0f) { go(false) }
+        DialogPill(stringResource(R.string.cuts_marks), Modifier.fillMaxWidth().testTag("cuts-marks"), primary = false, editor = true, enabled = (found ?: 0) > 0 && work.busy < 0f) { go(true) }
+    } }
+}
+
 private val MorphShapes = listOf("Circle", "Star", "Heart", "Triangle", "Rectangle", "Ring")
+
+@Composable
+private fun MorphStyles(chosen: MorphStyle?, pick: (MorphStyle) -> Unit) {
+    Heading(stringResource(R.string.morph_style))
+    for (row in MorphStyle.entries.chunked(3)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { for (style in row) Chip(stringResource(style.label), chosen == style, Modifier.testTag("morph-style-${style.name}")) { pick(style) } }
+}
+
+@Composable
+private fun MorphTimes(seconds: Float?, pick: (Float) -> Unit) {
+    Heading(stringResource(R.string.morph_time))
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) { for (s in listOf(0.3f, 0.6f, 1f, 1.5f, 2.5f)) Chip("$s s", seconds != null && kotlin.math.abs(seconds - s) < 0.03f, Modifier.testTag("morph-time-$s")) { pick(s) } }
+}
+
+@Composable
+private fun MorphEdit(state: EditorState, id: Long, onClose: () -> Unit) {
+    val layer = state.scene.layer(id) ?: return
+    val effect = layer.morph ?: return
+    val whole = layer.endTime - layer.startTime
+    val keys = effect.effectProperty("progress")?.keyframes.orEmpty()
+    val length = if (keys.size > 1) (keys.last().t - keys.first().t) * whole / 1000f else 1f
+    val middle = if (keys.size > 1) layer.startTime + ((keys.last().t + keys.first().t) / 2 * whole).toInt() else state.morphMoment(id)
+    Explain(stringResource(R.string.morph_edit_about))
+    MorphStyles(morphStyle(effect)) { state.styleMorph(id, it) }
+    MorphTimes(length) { state.timeMorph(id, middle, (it * 1000).toInt()) }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        DialogPill(stringResource(R.string.morph_here), Modifier.weight(1f).testTag("morph-here"), primary = false, editor = true) { state.timeMorph(id, state.timeMs, (length * 1000).toInt()) }
+        DialogPill(stringResource(R.string.morph_back), Modifier.weight(1f).testTag("morph-back"), primary = false, editor = true, enabled = layer.node["absentMorph"] != null) { state.undoMorph(id); onClose() }
+    }
+}
 
 @Composable
 private fun MorphSheet(state: EditorState, onClose: () -> Unit) {
     val context = LocalContext.current
     val work = Work(rememberCoroutineScope()).let { remember { it } }
     val kit by produceState<AssistKit?>(null) { value = withContext(Dispatchers.Default) { AssistKit.of(context) } }
+    val existing = state.selected?.takeIf { it.morph != null }?.id
+    var fresh by remember { mutableStateOf(existing == null) }
     val layers = state.scene.layers.filter { it.canMorph && !it.hidden }.asReversed()
     val chosen = remember { state.chosenForAssist.filter { id -> layers.any { it.id == id } } }
-    var from by remember { mutableStateOf(chosen.firstOrNull() ?: layers.firstOrNull()?.id) }
-    var to by remember { mutableStateOf(chosen.getOrNull(1) ?: layers.firstOrNull { it.id != from }?.id) }
+    var from by remember { mutableStateOf(chosen.firstOrNull() ?: layers.firstOrNull { it.morph == null }?.id ?: layers.firstOrNull()?.id) }
+    var to by remember { mutableStateOf(chosen.getOrNull(1) ?: layers.firstOrNull { it.id != from && it.morph == null }?.id) }
     var shape by remember { mutableStateOf(if (to == null) MorphShapes[0] else null) }
     var seconds by remember { mutableFloatStateOf(1f) }
+    var style by remember { mutableStateOf(MorphStyle.Smooth) }
     MotionSheet(stringResource(R.string.morph_title), onClose) { SheetBody {
+        if (!fresh && existing != null) {
+            MorphEdit(state, existing, onClose)
+            DialogPill(stringResource(R.string.morph_another), Modifier.fillMaxWidth().testTag("morph-another"), primary = false, editor = true) { fresh = true }
+            return@SheetBody
+        }
         Explain(stringResource(if (layers.isEmpty()) R.string.morph_need else R.string.morph_about))
         Heading(stringResource(R.string.morph_first))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) { for (l in layers) Chip(l.label.take(24), from == l.id, Modifier.testTag("morph-from-${l.id}")) { from = l.id; if (to == l.id) to = null } }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) { for (l in layers) Chip(l.label.take(24), from == l.id, Modifier.testTag("morph-from-${l.id}")) { if (to == l.id) to = from; from = l.id; if (to == null && shape == null) shape = MorphShapes[0] } }
         Heading(stringResource(R.string.morph_second))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) { for (l in layers) if (l.id != from) Chip(l.label.take(24), to == l.id && shape == null, Modifier.testTag("morph-to-${l.id}")) { to = l.id; shape = null } }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) { for (name in MorphShapes) Chip(name, shape == name, Modifier.testTag("morph-shape-$name")) { shape = name } }
-        Heading(stringResource(R.string.morph_time))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (s in listOf(0.3f, 0.6f, 1f, 1.5f, 2.5f)) Chip("$s s", seconds == s) { seconds = s } }
+        if (from != null && to != null && shape == null) DialogPill(stringResource(R.string.morph_swap), Modifier.fillMaxWidth().testTag("morph-swap"), primary = false, editor = true) { val old = from; from = to; to = old }
+        MorphStyles(style) { style = it }
+        MorphTimes(seconds) { seconds = it }
         WorkLine(work)
         DialogPill(stringResource(R.string.morph_make), Modifier.fillMaxWidth().testTag("morph-make"), enabled = kit != null && from != null && (to != null || shape != null) && work.busy < 0f) {
             val first = from ?: return@DialogPill
             val ready = kit ?: return@DialogPill
             work.run {
                 val drawn = shape?.let { name -> ready.hands.run(Scene(state.scene.node.copy(children = emptyList())), listOf(app.absentmotion.assist.AssistStep.of("do" to "shape", "shape" to name, "w" to 0.36f * minOf(1f, state.scene.height / state.scene.width.toFloat()), "color" to "#ffffff", "start" to 0))).scene.layers.firstOrNull()?.withId(-7) }
-                val made = state.addMorph(context, ready.effects, first, if (shape == null) to else null, drawn, state.morphMoment(first), (seconds * 1000).toInt())
+                val second = if (shape == null) to else null
+                val made = state.addMorph(context, ready.effects, first, second, drawn, state.morphMoment(first, second), (seconds * 1000).toInt(), style)
                 if (made == null) error(AppText.get(R.string.morph_failed))
                 onClose()
             }
@@ -359,4 +448,11 @@ private fun MorphSheet(state: EditorState, onClose: () -> Unit) {
     } }
 }
 
-internal fun EditorState.morphMoment(id: Long): Int { val l = scene.layer(id) ?: return timeMs; return if (timeMs > l.startTime + 250 && timeMs < l.endTime - 250) timeMs else (l.startTime + l.endTime) / 2 }
+internal fun EditorState.morphMoment(id: Long, second: Long? = null): Int {
+    val a = scene.layer(id) ?: return timeMs
+    val b = second?.let { scene.layer(it) }
+    val start = minOf(a.startTime, b?.startTime ?: a.startTime)
+    val end = maxOf(a.endTime, b?.endTime ?: a.endTime)
+    if (b != null && (b.startTime > a.startTime + 250 && b.startTime >= a.endTime - 500)) return b.startTime
+    return if (timeMs > start + 250 && timeMs < end - 250) timeMs else (start + end) / 2
+}

@@ -346,6 +346,10 @@ internal fun EditorState.openTool(id: String, importLink: (() -> Unit)?) {
         "photo3d" -> { addOpen = false; studioSheet = StudioSheet.Photo }
         "styleart" -> { addOpen = false; studioSheet = StudioSheet.Style }
         "morph" -> { addOpen = false; studioSheet = StudioSheet.Morph }
+        "cuts" -> if (selected?.mediaFill?.video == true) { addOpen = false; studioSheet = StudioSheet.Cuts } else hint(R.string.ai_select_video_layer)
+        "qr" -> { addOpen = false; studioSheet = StudioSheet.Qr }
+        "keys" -> { addOpen = false; studioSheet = StudioSheet.Keys }
+        "colors" -> { addOpen = false; assistTab = AssistTab.Shared; lookWords = ""; looksOpen = true }
         "relight" -> { addOpen = false; studioSheet = StudioSheet.Lamp }
         "comps" -> { addOpen = false; compSheet = app.absentmotion.editor.CompAsk.List }
         "assist" -> { addOpen = false; assistOpen = true }

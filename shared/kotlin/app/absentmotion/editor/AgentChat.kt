@@ -39,7 +39,13 @@ internal class AgentChat(private val context: Context, private val state: Editor
     var doing by mutableStateOf<String?>(null)
         private set
     var picture by mutableStateOf<Bitmap?>(null)
+    var draft by mutableStateOf("")
     val hands = AgentHands(context, state, kit)
+    var share by mutableStateOf<app.absentmotion.assist.AgentShare?>(null)
+    var since by mutableStateOf(0L)
+        private set
+    private var session = java.util.UUID.randomUUID().toString()
+    private var turn = 0
     private var job: Job? = null
     private var talk: AgentTalk? = null
     var busy by mutableStateOf(false)
@@ -50,14 +56,16 @@ internal class AgentChat(private val context: Context, private val state: Editor
         made?.invoke(kit)?.let { return it }
         val s = state.settings
         return AgentLinks.first(buildList {
-            if (s.assistCloud) add(AgentLinks.server(s.cloudServer, s.cloudCode))
             if (s.geminiKey.isNotBlank()) add(AgentLinks.gemini(context, s.geminiKey))
+            if (s.assistCloud) add(AgentLinks.server(s.cloudServer, s.cloudCode, session) { share = it })
         })
     }
 
-    fun stop() { job?.cancel(); doing = null; busy = false }
+    fun stop() { turn++; val old = job; job = null; old?.cancel(); if (busy) lines += AgentLine(false, AppText.get(R.string.agent_stopped)); doing = null; busy = false }
 
-    fun clear() { stop(); lines.clear(); talk = null; picture = null; hands.reference = null }
+    suspend fun measure() { app.absentmotion.assist.AgentLinks.share(state.settings.cloudServer)?.let { share = it } }
+
+    fun clear() { stop(); lines.clear(); talk = null; session = java.util.UUID.randomUUID().toString(); picture = null; hands.reference = null }
 
     suspend fun attach(uri: String) {
         picture = withContext(Dispatchers.IO) { decodePicture(context.contentResolver, Uri.parse(openableUri(uri)), 640, keepOutOfMemory = true) }
@@ -76,24 +84,26 @@ internal class AgentChat(private val context: Context, private val state: Editor
         val start = state.scene
         val count = hands.changes
         busy = true
+        since = System.currentTimeMillis()
+        hands.used.clear()
+        val mine = ++turn
         job = scope.launch {
             try {
                 if (shown != null) hands.reference = shown
                 val data = shown?.let { withContext(Dispatchers.Default) { hands.jpeg(it, free = false) } }
-                speaker.ask(checked.text, data, { said -> lines += AgentLine(false, kit.filter.check(said).text) }) { call -> doing = words(call) }
+                speaker.ask(checked.text, data, { said -> if (mine == turn) lines += AgentLine(false, kit.filter.check(said).text) }) { call -> if (mine == turn) { doing = words(call); since = System.currentTimeMillis() } }
                 if (lines.last().mine) lines += AgentLine(false, AppText.get(R.string.agent_done))
             } catch (e: CancellationException) {
-                lines += AgentLine(false, AppText.get(R.string.agent_stopped))
+                talk = null
                 throw e
             } catch (e: AgentFailure) {
                 val local = withContext(Dispatchers.Default) { kit.brain.answer(checked.text, state.scene, state.chosenForAssist) }
                 val helps = e.trouble != AgentTrouble.Key && hands.changes == count
-                lines += AgentLine(false, AppText.get(trouble(e.trouble)), found = if (helps) local.found.take(4) else emptyList(), steps = if (helps) local.steps else emptyList())
+                if (mine == turn) lines += AgentLine(false, AppText.get(trouble(e.trouble)) + if (hands.changes > count) "\n" + AppText.get(R.string.agent_kept) else "", found = if (helps) local.found.take(4) else emptyList(), steps = if (helps) local.steps else emptyList())
             } finally {
                 val changes = hands.changes - count
                 if (changes > 0) lines.lastOrNull { !it.mine }?.let { it.after = state.scene; it.changes = changes; it.before = start }
-                doing = null
-                busy = false
+                if (mine == turn) { doing = null; busy = false }
             }
         }
     }

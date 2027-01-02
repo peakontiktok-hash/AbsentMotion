@@ -37,6 +37,8 @@ internal class RoomLive(private val context: Context, val host: Boolean, val cod
     var mediaDone by mutableLongStateOf(0L)
     var mediaTotal by mutableLongStateOf(0L)
     var reading = false
+    var draft by mutableStateOf("")
+    var newest by mutableStateOf<RoomLine?>(null)
     var keep = false
         private set
     private val store = ProjectStore(context)
@@ -46,6 +48,8 @@ internal class RoomLive(private val context: Context, val host: Boolean, val cod
     private var state: EditorState? = null
     private var latest: Scene? = null
     private var loop: Job? = null
+    private var feed: Job? = null
+    private var reader: Job? = null
     private var tries = 0
     private val token = RoomCrypto.bytes(32).joinToString("") { "%02x".format(it) }
 
@@ -54,22 +58,23 @@ internal class RoomLive(private val context: Context, val host: Boolean, val cod
         connect()
         loop = RoomHub.scope.launch {
             while (isActive && ended == null) {
-                withContext(Dispatchers.IO) { talk.prepare() }
-                talk.tick()
+                talk.tick(media = false)
                 val now = System.currentTimeMillis()
                 cursors.entries.filter { now - it.value.at > 20_000 }.forEach { cursors.remove(it.key) }
                 delay(60)
             }
         }
+        feed = RoomHub.scope.launch(Dispatchers.IO) { while (isActive && ended == null) { talk.pump(); delay(40) } }
+        reader = RoomHub.scope.launch(Dispatchers.IO) { while (isActive && ended == null) { runCatching { talk.prepare() }; delay(150) } }
     }
 
     private suspend fun connect() {
         val socket = RoomSocket(
-            { text -> RoomHub.scope.launch { talk.text(text) } }, { from, body -> RoomHub.scope.launch { talk.data(from, body) } }, { close -> RoomHub.scope.launch { dropped(close) } },
+            { text -> talk.text(text) }, { from, body -> talk.data(from, body) }, { close -> RoomHub.scope.launch { dropped(close) } },
         )
         val headers = buildMap { if (host) put("x-absent-host", token); settings.cloudCode.takeIf { it.isNotEmpty() }?.let { put("x-absent-code", it) } }
-        withContext(Dispatchers.IO) { socket.connect(code.server, code.room, headers) }
         talk.pipe = socket
+        withContext(Dispatchers.IO) { socket.connect(code.server, code.room, headers) }
         tries = 0
     }
 
@@ -114,41 +119,73 @@ internal class RoomLive(private val context: Context, val host: Boolean, val cod
         if (!host && !keep) RoomHub.forget(context, projectId)
     }
 
+    private fun soon(block: () -> Unit) { RoomHub.scope.launch { if (ended == null) block() } }
+
+    override val calm: Boolean get() = state?.playing == true
+
+    override fun folder(uri: String): File? = if (access.allows(uri)) app.absentmotion.library.modelFolder(uri) else null
+
+    override fun font(name: String): File? = access.importedFont(name)
+
+    override fun addFont(name: String, file: File) {
+        val family = app.absentmotion.fonts.FontName.parse(name).family
+        if (!name.startsWith("imported?") || File(family).name != family || !app.absentmotion.library.safeSegment(family)) return
+        val bytes = file.takeIf { it.length() <= app.absentmotion.fonts.MAX_FONT_BYTES }?.readBytes() ?: return
+        val good = runCatching { app.absentmotion.fonts.checkedFont(bytes).first }.getOrNull() ?: return
+        val dir = File(context.filesDir, "fonts/imported").also { it.mkdirs() }
+        val target = File(dir, family)
+        if (target.exists()) return
+        target.writeBytes(good)
+        soon { state?.engine?.refreshMedia() }
+    }
+
+    override fun unsent(name: String) = soon { show(RoomLine(0, "", app.absentmotion.i18n.AppText.get(app.absentmotion.R.string.room_unsent, name), true)) }
+
+    private fun show(line: RoomLine) { lines += line; while (lines.size > 300) lines.removeAt(0) }
+
     override fun merge(change: (Scene) -> Scene) {
         val target = state
         if (target != null) { target.mergeRemote(change); latest = target.project } else latest = latest?.let(change)?.also { scene -> RoomHub.scope.launch(Dispatchers.IO) { if (state == null && ended == null) runCatching { store.save(projectId, scene) } } }
     }
 
+    private fun isFont(uri: String): Boolean { val file = runCatching { File(URI(uri)).canonicalFile }.getOrNull() ?: return false; return file.parentFile == File(context.filesDir, "fonts/imported").canonicalFile }
+
     override fun openMedia(uri: String): InputStream? = runCatching {
         when {
             uri.startsWith("content:", ignoreCase = true) -> context.contentResolver.openInputStream(Uri.parse(uri))
-            uri.startsWith("file:", ignoreCase = true) && access.allows(uri) -> File(URI(uri)).takeIf { it.isFile }?.inputStream()
+            uri.startsWith("file:", ignoreCase = true) && (access.allows(uri) || isFont(uri)) -> File(URI(uri)).takeIf { it.isFile }?.inputStream()
             else -> null
         }
     }.getOrNull()
 
-    override fun people(list: List<RoomPerson>) {
+    override fun people(list: List<RoomPerson>) = soon {
         people.clear()
         people.addAll(list)
         cursors.keys.filter { slot -> list.none { it.slot == slot } }.forEach(cursors::remove)
         knocks.removeAll { knock -> list.any { it.slot == knock.slot } }
     }
 
-    override fun knock(knock: RoomKnock) { knocks.removeAll { it.slot == knock.slot }; knocks += knock }
+    override fun knock(knock: RoomKnock) = soon { knocks.removeAll { it.slot == knock.slot }; knocks += knock; RoomHub.attention?.invoke() }
 
-    override fun waiting(check: String) { this.check = check }
+    override fun waiting(check: String) = soon { this.check = check }
 
-    override fun cursor(cursor: RoomCursor) { cursors[cursor.slot] = cursor }
+    override fun cursor(cursor: RoomCursor) = soon { cursors[cursor.slot] = cursor }
 
-    override fun line(line: RoomLine) { lines += line; while (lines.size > 300) lines.removeAt(0); if (!reading && !line.mine) unread++ }
+    override fun line(line: RoomLine) = soon { show(line); if (!reading && !line.mine) { unread++; newest = line; RoomHub.attention?.invoke() } }
 
-    override fun media(done: Long, total: Long) { mediaDone = done; mediaTotal = total }
+    override fun media(done: Long, total: Long) = soon { mediaDone = done; mediaTotal = total }
 
     override fun verify(work: () -> Boolean, then: (Boolean) -> Unit) { RoomHub.scope.launch { then(withContext(Dispatchers.IO) { runCatching(work).getOrDefault(false) }) } }
 
-    override fun ended(why: RoomEnd) {
+    override fun ended(why: RoomEnd) { RoomHub.scope.launch { close(why) } }
+
+    private fun close(why: RoomEnd) {
         ended = why
         loop?.cancel()
+        feed?.cancel()
+        reader?.cancel()
+        newest = null
+        draft = ""
         lines.clear()
         people.clear()
         cursors.clear()
@@ -170,6 +207,8 @@ internal object RoomHub {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     var live by mutableStateOf<RoomLive?>(null)
     var panel by mutableStateOf(false)
+    var chatOpen by mutableStateOf(false)
+    var attention: (() -> Unit)? = null
 
     suspend fun host(context: Context, settings: AppSettings, state: EditorState, name: String, keep: Boolean) {
         val code = RoomCode.make(settings.cloudServer) ?: throw RoomRefused(0)

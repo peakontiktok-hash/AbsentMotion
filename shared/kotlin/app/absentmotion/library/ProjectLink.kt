@@ -52,7 +52,7 @@ internal fun projectFileLink(text: String): URI? {
     if (uri.scheme == null && uri.host == null) {
         return runCatching { URI("https://$trimmed") }.getOrNull()?.takeIf(::alightPage)
     }
-    if (uri.host == null || uri.rawUserInfo != null || uri.rawFragment != null || uri.port > 65535) return null
+    if (uri.host == null || uri.rawUserInfo != null || uri.rawFragment != null && !isParcel(uri) || uri.port > 65535) return null
     return uri.takeIf { it.scheme.equals("https", true) || it.scheme.equals("http", true) && isAlightShare(it) }
 }
 
@@ -123,6 +123,11 @@ internal suspend fun <T> withProjectLinkFile(
     val alight = isAlightShare(link)
     var temporary: File? = null
     try {
+        if (isParcel(link)) {
+            val target = File.createTempFile("project-link-", ".tmp", cache).also { temporary = it }
+            fetchParcel(link, target, onProgress)
+            return use(target)
+        }
         runInterruptible(Dispatchers.IO) {
             onProgress(0L, -1L)
             val download = if (alight) alightDownload(link, http) else link

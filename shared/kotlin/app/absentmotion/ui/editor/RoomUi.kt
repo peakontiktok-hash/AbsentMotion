@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -94,12 +97,8 @@ internal fun BoxScope.RoomEditorLink(state: EditorState) {
     }
     val mine = live?.takeIf { it.projectId == state.projectId }
     if (mine != null && mine.ended == null) {
-        Row(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 52.dp, end = 10.dp).clip(RoundedCornerShape(18.dp)).background(Am.TopBar).border(1.dp, Am.FieldHi, RoundedCornerShape(18.dp))
-            .clickable(role = Role.Button) { RoomHub.panel = true }.padding(horizontal = 8.dp, vertical = 5.dp).testTag("room-chip"), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-            for (p in mine.people.take(8)) Face(p.slot, p.name)
-            if (mine.unread > 0) Text("${mine.unread}", Modifier.clip(CircleShape).background(Am.Accent).padding(horizontal = 7.dp, vertical = 2.dp), color = Am.OnAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            if (mine.mediaTotal > 0) Text("${(mine.mediaDone * 100 / mine.mediaTotal)}%", color = Am.OnDarkDim, fontSize = 12.sp)
-        }
+        PeoplePill(state, mine)
+        NewMessage(mine)
         mine.knocks.firstOrNull()?.let { KnockDialog(mine, it) }
     }
     mine?.ended?.takeIf { it != RoomEnd.Left }?.let { end ->
@@ -107,7 +106,41 @@ internal fun BoxScope.RoomEditorLink(state: EditorState) {
             text = { Text(stringResource(endText(end)) + if (!mine.host && !mine.keep) "\n\n" + stringResource(R.string.room_copy_goes) else "", color = Am.OnDark, fontSize = 14.sp, lineHeight = 20.sp) },
             confirmButton = { DialogPill(stringResource(R.string.ok)) { RoomHub.live = null } }, containerColor = Am.Field)
     }
-    if (RoomHub.panel) RoomSheet(state, mine?.takeIf { it.ended == null }) { RoomHub.panel = false }
+    LaunchedEffect(mine, RoomHub.panel) { if (RoomHub.panel && mine != null && mine.ended == null) { RoomHub.chatOpen = true; RoomHub.panel = false } }
+    if (RoomHub.panel && (mine == null || mine.ended != null)) RoomSheet(state) { RoomHub.panel = false }
+}
+
+@Composable
+private fun BoxScope.PeoplePill(state: EditorState, live: RoomLive) {
+    val spot = remember(state) { PanelSpot(state.settings, "people", 0.99f, 0.07f, 0f) }
+    var room by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    var own by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    Box(Modifier.matchParentSize().statusBarsPadding().onSizeChanged { room = it }) {
+        val freeX = (room.width - own.width).coerceAtLeast(1)
+        val freeY = (room.height - own.height).coerceAtLeast(1)
+        Row(Modifier.offset { IntOffset((spot.x * freeX).roundToInt(), (spot.y * freeY).roundToInt()) }.onSizeChanged { own = it }.clip(RoundedCornerShape(18.dp)).background(Am.TopBar).border(1.dp, if (live.unread > 0) Am.Accent else Am.FieldHi, RoundedCornerShape(18.dp))
+            .pointerInput(freeX, freeY) { detectDragGestures(onDragEnd = { spot.keep() }) { change, by -> change.consume(); spot.x = (spot.x + by.x / freeX).coerceIn(0f, 1f); spot.y = (spot.y + by.y / freeY).coerceIn(0f, 1f) } }
+            .clickable(role = Role.Button) { RoomHub.chatOpen = !RoomHub.chatOpen }.padding(horizontal = 8.dp, vertical = 5.dp).testTag("room-chip"), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            for (p in live.people.take(8)) Face(p.slot, p.name)
+            if (live.unread > 0) Text("${live.unread}", Modifier.clip(CircleShape).background(Am.Accent).padding(horizontal = 7.dp, vertical = 2.dp), color = Am.OnAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            if (live.mediaTotal > 0) Text("${(live.mediaDone * 100 / live.mediaTotal)}%", color = Am.OnDarkDim, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.NewMessage(live: RoomLive) {
+    val line = live.newest ?: return
+    LaunchedEffect(line) { kotlinx.coroutines.delay(6_000); if (live.newest === line) live.newest = null }
+    if (RoomHub.chatOpen) return
+    Row(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 58.dp, start = 16.dp, end = 16.dp).widthIn(max = 420.dp).clip(RoundedCornerShape(14.dp)).background(Am.Field).border(1.dp, roomColor(line.slot), RoundedCornerShape(14.dp))
+        .clickable(role = Role.Button) { live.newest = null; RoomHub.chatOpen = true }.padding(horizontal = 12.dp, vertical = 9.dp).testTag("room-notice"), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Face(line.slot, line.name)
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(line.name, color = roomColor(line.slot), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(line.text, color = Am.OnDark, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 @Composable
@@ -125,16 +158,29 @@ private fun KnockDialog(live: RoomLive, knock: RoomKnock) = AppDialog(
 private fun CheckNumber(number: String) = Text(number, color = Am.Accent, fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
 
 @Composable
-private fun RoomSheet(state: EditorState, live: RoomLive?, onClose: () -> Unit) {
+private fun RoomSheet(state: EditorState, onClose: () -> Unit) {
     MotionSheet(stringResource(R.string.room_title), onClose) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
-            if (live == null) StartRoom(state) else OpenRoom(live, onClose)
-        }
+        Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(bottom = 12.dp), Arrangement.spacedBy(10.dp)) { StartRoom(state, onClose) }
     }
 }
 
 @Composable
-private fun StartRoom(state: EditorState) {
+internal fun RoomPanel(state: EditorState, modifier: Modifier, wide: Float, tall: Float, onClose: () -> Unit) {
+    val live = RoomHub.live?.takeIf { it.projectId == state.projectId && it.ended == null } ?: return
+    var more by remember(live) { mutableStateOf(live.host && live.people.size < 2) }
+    Box(modifier.testTag("room-panel")) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            PanelTop(stringResource(R.string.room_chat), state.chatSpot, wide, tall, "room", onClose) {
+                Row(Modifier.clip(RoundedCornerShape(14.dp)).background(if (more) Am.Accent.copy(alpha = 0.3f) else Am.Field).clickable(role = Role.Button) { more = !more }.padding(horizontal = 6.dp, vertical = 4.dp).testTag("room-people"), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) { for (p in live.people.take(8)) Face(p.slot, p.name) }
+            }
+            OpenRoom(live, more, Modifier.weight(1f, fill = false), onClose)
+        }
+        PanelCorner(state.chatSpot, wide, tall)
+    }
+}
+
+@Composable
+private fun StartRoom(state: EditorState, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings = state.settings
@@ -155,40 +201,43 @@ private fun StartRoom(state: EditorState) {
     DialogPill(stringResource(R.string.room_start), Modifier.fillMaxWidth().testTag("room-start"), enabled = ready) {
         busy = true
         problem = null
-        scope.launch { try { RoomHub.host(context, settings, state, name.trim().ifEmpty { "Host" }, keep) } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = refusal(e) } finally { busy = false } }
+        scope.launch { try { RoomHub.host(context, settings, state, name.trim().ifEmpty { "Host" }, keep); RoomHub.chatOpen = true; onClose() } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = refusal(e) } finally { busy = false } }
     }
 }
 
 @Composable
-private fun OpenRoom(live: RoomLive, onClose: () -> Unit) {
+private fun OpenRoom(live: RoomLive, more: Boolean, modifier: Modifier, onClose: () -> Unit) {
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
-    var text by remember { mutableStateOf("") }
-    DisposableEffect(live) { live.reading = true; live.unread = 0; onDispose { live.reading = false } }
-    if (live.host) {
-        Text(stringResource(R.string.room_share), color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 18.sp)
-        Text(live.code.text, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Am.Field).padding(12.dp).testTag("room-code"), color = Am.OnDark, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
-        DialogPill(stringResource(R.string.room_copy), primary = false, editor = true) { clipboard.setText(AnnotatedString(live.code.text)) }
-    }
-    for (p in live.people) Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Face(p.slot, p.name)
-        Text(if (p.me) stringResource(R.string.room_you, p.name) else p.name, Modifier.weight(1f), color = Am.OnDark, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (live.host && !p.me) DialogPill(stringResource(R.string.room_remove), primary = false, editor = true) { live.remove(p.slot) }
-    }
+    DisposableEffect(live) { live.reading = true; live.unread = 0; live.newest = null; onDispose { live.reading = false } }
     val scroll = rememberScrollState()
     LaunchedEffect(live.lines.size) { scroll.animateScrollTo(Int.MAX_VALUE) }
-    Column(Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 240.dp).clip(RoundedCornerShape(10.dp)).background(Am.Field).verticalScroll(scroll).padding(10.dp).testTag("room-chat"), Arrangement.spacedBy(6.dp)) {
-        if (live.lines.isEmpty()) Text(stringResource(R.string.room_chat_about), color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 18.sp)
-        for (line in live.lines) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(line.name, color = roomColor(line.slot), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(line.text, color = Am.OnDark, fontSize = 14.sp, lineHeight = 18.sp)
+    Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        if (more) Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            if (live.host) {
+                Text(stringResource(R.string.room_share), color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(live.code.text, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Am.Field).padding(10.dp).testTag("room-code"), color = Am.OnDark, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                DialogPill(stringResource(R.string.room_copy), primary = false, editor = true) { clipboard.setText(AnnotatedString(live.code.text)) }
+            }
+            for (p in live.people) Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Face(p.slot, p.name)
+                Text(if (p.me) stringResource(R.string.room_you, p.name) else p.name, Modifier.weight(1f), color = Am.OnDark, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (live.host && !p.me) DialogPill(stringResource(R.string.room_remove), primary = false, editor = true) { live.remove(p.slot) }
+            }
+            DialogPill(stringResource(if (live.host) R.string.room_end else R.string.room_leave), Modifier.fillMaxWidth().testTag("room-end"), primary = false, editor = true) { live.leave(); onClose(); if (live.host || live.keep) RoomHub.live = null }
+        }
+        Column(Modifier.fillMaxWidth().weight(1f).heightIn(min = 90.dp).clip(RoundedCornerShape(10.dp)).background(Am.Field).verticalScroll(scroll).padding(10.dp).testTag("room-chat"), Arrangement.spacedBy(6.dp)) {
+            if (live.lines.isEmpty()) Text(stringResource(R.string.room_chat_about), color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 18.sp)
+            for (line in live.lines) if (line.slot == 0) Text(line.text, color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 17.sp) else Column {
+                Text(line.name, color = roomColor(line.slot), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(line.text, color = Am.OnDark, fontSize = 14.sp, lineHeight = 18.sp)
+            }
+        }
+        fun send() { if (live.chat(live.draft)) live.draft = "" }
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            TypeField(live.draft, { live.draft = it.take(500) }, stringResource(R.string.room_write), Modifier.weight(1f).testTag("room-field"), lines = 2) { send() }
+            DialogPill(stringResource(R.string.assist_send), Modifier.testTag("room-send"), enabled = live.draft.isNotBlank()) { send() }
         }
     }
-    fun send() { if (live.chat(text)) text = "" }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        TypeField(text, { text = it.take(500) }, stringResource(R.string.room_write), Modifier.weight(1f).testTag("room-field"), lines = 2) { send() }
-        DialogPill(stringResource(R.string.assist_send), enabled = text.isNotBlank()) { send() }
-    }
-    DialogPill(stringResource(if (live.host) R.string.room_end else R.string.room_leave), Modifier.fillMaxWidth().testTag("room-end"), primary = false, editor = true) { live.leave(); onClose(); if (live.host || live.keep) RoomHub.live = null }
 }
 
 @Composable

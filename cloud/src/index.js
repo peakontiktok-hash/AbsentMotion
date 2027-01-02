@@ -1,10 +1,17 @@
 import { DurableObject } from "cloudflare:workers";
 import AGENT from "./agent.js";
+import { Shelf, readGrade } from "./shelf.js";
+import { Parcel, Depot, PART, MAX_PARCEL, parcelPage } from "./parcel.js";
+
+export { Shelf, Parcel, Depot };
 
 const MAX_BODY = 32 * 1024;
 const MAX_TALK = 1800 * 1024;
 const MAX_PICTURES = 4;
-const DAY_CALLS = 150;
+const DAY_CALLS = 250;
+const POOL = 10_000;
+const PRICES = { "@cf/google/gemma-4-26b-a4b-it": [0.0091, 0.0046, 0.0273] };
+const WAIT = 75_000;
 const MAX_PEOPLE = 8;
 const MAX_FRAME = 600 * 1024;
 const MAX_ROOM_BYTES = 3 * 1024 * 1024 * 1024;
@@ -125,7 +132,7 @@ const PICTURE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const cut = (value, most) => String(value ?? "").slice(0, most);
 
 export function readTalk(list) {
-  if (!Array.isArray(list) || list.length < 1 || list.length > 80) return null;
+  if (!Array.isArray(list) || list.length < 1 || list.length > 220) return null;
   let left = 220_000;
   let pictures = 0;
   const out = [];
@@ -186,21 +193,117 @@ async function agent(request, env) {
   try { body = JSON.parse(raw); } catch { return json({ error: "bad" }, 400); }
   const talk = readTalk(body?.messages);
   if (!talk) return json({ error: "bad" }, 400);
+  const meter = (name) => env.METER.get(env.METER.idFromName(name));
+  let left = null;
+  let used = 0;
   if (env.METER) {
-    const who = await digest(`day:${request.headers.get("cf-connecting-ip") || "none"}`);
-    const left = await env.METER.get(env.METER.idFromName(who)).spend(DAY_CALLS);
-    if (left < 0) return json({ error: "share" }, 429);
+    left = await meter(await digest(`day:${request.headers.get("cf-connecting-ip") || "none"}`)).spend(DAY_CALLS);
+    used = await meter("pool").used(today());
+    if (left < 0) return json({ error: "share", ...share(0, used) }, 429);
   }
+  const session = typeof body.session === "string" && /^[A-Za-z0-9-]{8,64}$/.test(body.session) ? body.session : "";
   let limit = false;
   for (const model of String(env.AGENT_MODELS || "@cf/google/gemma-4-26b-a4b-it").split(",").map((m) => m.trim()).filter(Boolean)) {
     try {
-      const reply = readReply(await env.AI.run(model, { messages: [{ role: "system", content: AGENT.prompt }, ...talk], tools: AGENT.tools, tool_choice: "auto", max_tokens: 2600, max_completion_tokens: 2600, temperature: 0.4 }));
-      if (reply) return json(reply);
+      const result = await within(env.AI.run(model, { messages: [{ role: "system", content: AGENT.prompt }, ...talk], tools: AGENT.tools, tool_choice: "auto", max_tokens: 4000, max_completion_tokens: 4000, temperature: 0.4 }, session ? { headers: { "x-session-affinity": session } } : undefined));
+      const cost = costOf(model, result?.usage);
+      if (env.METER && cost > 0) used = await meter("pool").add(today(), cost);
+      const reply = readReply(result);
+      if (reply) return json({ ...reply, usage: share(left, used) });
     } catch (e) {
       if (/neuron|4006|daily|allocation/i.test(String(e?.message))) limit = true;
     }
   }
-  return json({ error: limit ? "used" : "busy" }, limit ? 429 : 503);
+  if (limit && env.METER) used = await meter("pool").add(today(), Math.max(0, POOL - used));
+  return json({ error: limit ? "used" : "busy", ...share(left, used) }, limit ? 429 : 503);
+}
+
+const today = () => Math.floor(Date.now() / 86_400_000);
+const share = (left, used) => ({ left: left ?? null, most: DAY_CALLS, pool: Math.min(1, Math.round((used / POOL) * 1000) / 1000), resets: (today() + 1) * 86_400_000 });
+
+export function costOf(model, usage) {
+  const price = PRICES[model] ?? [0.01, 0.005, 0.03];
+  const cached = Number(usage?.prompt_tokens_details?.cached_tokens) || 0;
+  const input = Math.max(0, (Number(usage?.prompt_tokens) || 0) - cached);
+  return input * price[0] + cached * price[1] + (Number(usage?.completion_tokens) || 0) * price[2];
+}
+
+function within(work) {
+  let timer;
+  return Promise.race([work, new Promise((_, fail) => { timer = setTimeout(() => fail(new Error("timeout")), WAIT); })]).finally(() => clearTimeout(timer));
+}
+
+async function agentShare(request, env) {
+  if (!env.METER) return json(share(null, 0));
+  const mine = await env.METER.get(env.METER.idFromName(await digest(`day:${request.headers.get("cf-connecting-ip") || "none"}`))).spent();
+  return json(share(Math.max(0, DAY_CALLS - mine), await env.METER.get(env.METER.idFromName("pool")).used(today())));
+}
+
+async function shelf(request, env, url, path) {
+  if (!env.SHELF) return json({ error: "none" }, 404);
+  const box = env.SHELF.get(env.SHELF.idFromName("cc"));
+  const ip = request.headers.get("cf-connecting-ip") || "none";
+  if (request.method === "GET" && !path) return json(await box.list({ q: url.searchParams.get("q") || "", sort: url.searchParams.get("sort") || "hot", page: Math.min(200, Math.max(0, parseInt(url.searchParams.get("page") || "0", 10) || 0)) }));
+  if (request.method !== "POST") return json({ error: "none" }, 404);
+  if (await slowDown(env.ROOM_LIMIT, request, "cc")) return json({ error: "slow" }, 429);
+  const raw = await request.text();
+  if (raw.length > 16_384) return json({ error: "big" }, 413);
+  let body;
+  try { body = JSON.parse(raw || "{}"); } catch { return json({ error: "bad" }, 400); }
+  const who = await digest(`cc:${ip}`);
+  if (!path) {
+    const grade = readGrade(body);
+    if (!grade || !/^[0-9a-f]{32}$/.test(body.secret || "")) return json({ error: "bad" }, 400);
+    const made = await box.publish(grade, await digest(JSON.stringify(grade.effects)), await digest(body.secret), who);
+    return json(made, made.error === "slow" ? 429 : made.error === "same" ? 409 : made.error ? 507 : 200);
+  }
+  const match = path.match(/^([0-9a-f]{16})\/(like|unlike|use|report|drop)$/);
+  if (!match) return json({ error: "none" }, 404);
+  const done = match[2] === "drop" ? await box.drop(match[1], await digest(String(body.secret || ""))) : await box.mark(match[1], who, match[2]);
+  return json(done, done.error ? 404 : 200);
+}
+
+async function parcel(request, env, path) {
+  if (!env.PARCELS) return json({ error: "none" }, 404);
+  const ip = request.headers.get("cf-connecting-ip") || "none";
+  if (path === "new" && request.method === "POST") {
+    if (!(await allowed(request, env))) return json({ error: "code" }, 401);
+    if (await slowDown(env.ROOM_LIMIT, request, "parcel")) return json({ error: "slow" }, 429);
+    let body;
+    try { body = JSON.parse((await request.text()).slice(0, 500)); } catch { return json({ error: "bad" }, 400); }
+    const size = Number(body?.size);
+    const parts = Number(body?.parts);
+    const days = [1, 7, 30].includes(body?.days) ? body.days : 7;
+    if (!Number.isInteger(size) || size < 1 || size > MAX_PARCEL || !Number.isInteger(parts) || parts < 1 || parts > Math.ceil(MAX_PARCEL / PART) + 1) return json({ error: size > MAX_PARCEL ? "big" : "bad" }, size > MAX_PARCEL ? 413 : 400);
+    const id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const token = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const until = Date.now() + days * 86_400_000;
+    const room = await env.DEPOT.get(env.DEPOT.idFromName("all")).take(id, await digest(`parcel:${ip}`), size, until);
+    if (room !== "ok") return json({ error: room }, room === "slow" ? 429 : 507);
+    await env.PARCELS.get(env.PARCELS.idFromName(id)).open({ id, token, size, parts, until });
+    return json({ id, token, until });
+  }
+  const match = path.match(/^([0-9a-f]{32})(?:\/(info|done|drop|\d{1,3}))?$/);
+  if (!match) return json({ error: "none" }, 404);
+  const box = env.PARCELS.get(env.PARCELS.idFromName(match[1]));
+  const part = match[2];
+  const token = request.headers.get("x-absent-token") || "";
+  if (request.method === "GET") {
+    if (!part) return parcelPage();
+    if (part === "info") { const info = await box.about(); return info ? json(info) : json({ error: "none" }, 404); }
+    if (!/^\d+$/.test(part)) return json({ error: "none" }, 404);
+    const body = await box.get(Number(part));
+    return body ? new Response(body, { headers: { ...SAFE, "content-type": "application/octet-stream" } }) : json({ error: "none" }, 404);
+  }
+  if (!TOKEN.test(token)) return json({ error: "bad" }, 400);
+  if (request.method === "PUT" && /^\d+$/.test(part || "")) {
+    if (Number(request.headers.get("content-length") || 0) > PART + 64) return json({ error: "big" }, 413);
+    const result = await box.put(token, Number(part), await request.arrayBuffer());
+    return json({ ok: result === "ok" }, result === "ok" ? 200 : result === "none" ? 404 : 400);
+  }
+  if (request.method === "POST" && part === "done") return (await box.finish(token)) ? json({ ok: true }) : json({ error: "bad" }, 400);
+  if (request.method === "POST" && part === "drop") return (await box.drop(token)) ? json({ ok: true }) : json({ error: "none" }, 404);
+  return json({ error: "none" }, 404);
 }
 
 async function room(request, env, id) {
@@ -215,9 +318,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.protocol !== "https:" && !env.LOCAL) return json({ error: "https" }, 400);
-    if (url.pathname === "/" && request.method === "GET") return json({ app: "absent-cloud", version: 2, agent: true, code: Boolean(env.ACCESS_CODE) });
+    if (url.pathname === "/" && request.method === "GET") return json({ app: "absent-cloud", version: 3, agent: true, cc: true, parcel: true, code: Boolean(env.ACCESS_CODE) });
     if (url.pathname === "/assist" && request.method === "POST") return assist(request, env);
     if (url.pathname === "/agent" && request.method === "POST") return agent(request, env);
+    if (url.pathname === "/agent" && request.method === "GET") return agentShare(request, env);
+    if (url.pathname === "/cc" || url.pathname.startsWith("/cc/")) return shelf(request, env, url, url.pathname.slice(4));
+    if (url.pathname.startsWith("/p/")) return parcel(request, env, url.pathname.slice(3));
     const match = url.pathname.match(/^\/room\/([^/]+)$/);
     if (match && ROOM.test(match[1]) && request.method === "GET") return room(request, env, match[1]);
     return json({ error: "none" }, 404);
@@ -330,6 +436,16 @@ export class Meter extends DurableObject {
     if (used > most) return -1;
     await this.ctx.storage.put("n", used);
     return most - used;
+  }
+
+  async spent() { return (await this.ctx.storage.get("n")) || 0; }
+
+  async used(day) { const now = await this.ctx.storage.get("pool"); return now?.day === day ? now.used : 0; }
+
+  async add(day, cost) {
+    const used = (await this.used(day)) + Math.max(0, Number(cost) || 0);
+    await this.ctx.storage.put("pool", { day, used });
+    return used;
   }
 
   async alarm() {
