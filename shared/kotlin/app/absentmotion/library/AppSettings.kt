@@ -340,6 +340,28 @@ class AppSettings(internal val context: Context) {
         prefs.edit().putBoolean(addInRowKeys[at], row).apply()
     }
 
+    private var assistCloudState by mutableStateOf(prefs.getBoolean("assistCloud", false))
+
+    var assistCloud: Boolean
+        get() = assistCloudState
+        set(value) { assistCloudState = value; prefs.edit().putBoolean("assistCloud", value).apply() }
+
+    private var cloudServerState by mutableStateOf(prefs.getString("cloudServer", "")!!)
+
+    var cloudServer: String
+        get() = cloudServerState
+        set(value) { cloudServerState = value; prefs.edit().putString("cloudServer", value).apply() }
+
+    private var cloudCodeState by mutableStateOf(prefs.getString("cloudCode", "")!!)
+
+    var cloudCode: String
+        get() = cloudCodeState
+        set(value) { cloudCodeState = value; prefs.edit().putString("cloudCode", value).apply() }
+
+    var roomName: String
+        get() = prefs.getString("roomName", "")!!
+        set(value) = prefs.edit().putString("roomName", value).apply()
+
     private var liveLinkOnState by mutableStateOf(prefs.getBoolean("liveLinkOn", false))
 
     var liveLinkOn: Boolean

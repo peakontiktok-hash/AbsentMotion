@@ -29,6 +29,11 @@
       "swift": ["Editor/AddPopup.swift"],
       "hash": "ad2b7292b6fb"
     },
+    "ui/editor/AssistSheet.kt": {
+      "swift": [],
+      "reason": "The assistant, composition maker and editing together are not built on iPhone yet; tools/parity.json lists them as missing",
+      "hash": "3e8efaa85ac0"
+    },
     "ui/editor/AudioEffectsPanel.kt": {
       "swift": ["Panels/AudioEffectsPanel.swift"],
       "hash": "9e7d42d12530"
@@ -52,6 +57,11 @@
     "ui/editor/BrushBrowser.kt": {
       "swift": ["Editor/BrushBrowser.swift"],
       "hash": "5ae80eea96ac"
+    },
+    "ui/editor/CameraStackSheet.kt": {
+      "swift": [],
+      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "c18ae86897d0"
     },
     "ui/editor/CameraUi.kt": {
       "swift": ["Editor/MotionSheets.swift", "Editor/Preview.swift"],
@@ -83,7 +93,7 @@
     },
     "ui/editor/EditorScreen.kt": {
       "swift": ["Editor/EditorScreen.swift"],
-      "hash": "d2ab803baa68"
+      "hash": "f90ca6253266"
     },
     "ui/editor/EditorTopBar.kt": {
       "swift": ["Editor/EditorTopBar.swift"],
@@ -111,7 +121,7 @@
     },
     "ui/editor/HistoryNotes.kt": {
       "swift": ["Editor/HistoryNotes.swift"],
-      "hash": "9bfe6dd287b9"
+      "hash": "089592cdf0fa"
     },
     "ui/editor/LayerTools.kt": {
       "swift": ["Panels/LayerTools.swift", "Panels/LayerPanel.swift"],
@@ -161,6 +171,11 @@
       "swift": ["Editor/MotionSheets.swift"],
       "hash": "6eec62a9453b"
     },
+    "ui/editor/OverlaySheet.kt": {
+      "swift": [],
+      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "b6cbd9c49822"
+    },
     "ui/editor/PasteStylePanel.kt": {
       "swift": ["Editor/PasteStylePanel.swift"],
       "hash": "ad1849801abb"
@@ -183,7 +198,7 @@
     },
     "ui/editor/Preview.kt": {
       "swift": ["Editor/Preview.swift"],
-      "hash": "59cb9d2319f1"
+      "hash": "cc9dd71479cf"
     },
     "ui/editor/PreviewMode.kt": {
       "swift": ["Editor/PlayBar.swift", "Editor/Preview.swift"],
@@ -205,6 +220,11 @@
       "swift": ["Editor/PlayBar.swift"],
       "hash": "1942af9e0329"
     },
+    "ui/editor/RoomUi.kt": {
+      "swift": [],
+      "reason": "The assistant, composition maker and editing together are not built on iPhone yet; tools/parity.json lists them as missing",
+      "hash": "1defc0b90f84"
+    },
     "ui/editor/SafeZones.kt": {
       "swift": ["Editor/Preview.swift"],
       "hash": "b50b23bedde3"
@@ -224,6 +244,16 @@
     "ui/editor/SoundTracksDialog.kt": {
       "swift": ["Editor/SoundTracksDialog.swift"],
       "hash": "41ba34764ce9"
+    },
+    "ui/editor/SpaceDepth.kt": {
+      "swift": [],
+      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "390dcc3587ae"
+    },
+    "ui/editor/SpaceWalk.kt": {
+      "swift": [],
+      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "d6229fcce517"
     },
     "ui/editor/StretchSheet.kt": {
       "swift": ["Panels/StretchSheet.swift"],
@@ -320,13 +350,23 @@
       "swift": ["Effects/AudioEffectBrowser.swift"],
       "hash": "839228f2ecbd"
     },
-    "ui/editor/effects/EffectPage.kt": {
-      "swift": ["Effects/EffectDetail.swift"],
-      "hash": "0d2ca9d78319"
+    "ui/editor/effects/BeforeAfter.kt": {
+      "swift": [],
+      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "03f95b1ae87d"
+    },
+    "ui/editor/effects/ClarityControls.kt": {
+      "swift": [],
+      "reason": "Clarity is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "6f9cb1b7f3d7"
     },
     "ui/editor/effects/EffectBrowser.kt": {
       "swift": ["Effects/EffectBrowser.swift", "Effects/EffectCards.swift", "Effects/EffectDetail.swift", "Effects/EffectResults.swift"],
       "hash": "35fdb156c3fa"
+    },
+    "ui/editor/effects/EffectPage.kt": {
+      "swift": ["Effects/EffectDetail.swift"],
+      "hash": "0d2ca9d78319"
     },
     "ui/editor/effects/EffectPages.kt": {
       "swift": ["Effects/EffectCards.swift"],
@@ -379,6 +419,11 @@
     "ui/editor/panels/CropPanel.kt": {
       "swift": ["Panels/CropPanel.swift"],
       "hash": "43019283052c"
+    },
+    "ui/editor/panels/CurveHelperStrip.kt": {
+      "swift": [],
+      "reason": "the graph helper is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "93ee212998c5"
     },
     "ui/editor/panels/EasingIcons.kt": {
       "swift": ["Panels/EasingPanel.swift"],
@@ -500,6 +545,11 @@
       "swift": ["Home/Backup.swift"],
       "hash": "326dd79175c5"
     },
+    "ui/home/CameraTrackScreen.kt": {
+      "swift": [],
+      "reason": "3D Camera Track is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "c795faff1be8"
+    },
     "ui/home/CommunityGuidelines.kt": {
       "swift": ["Export/ExportScreen.swift"],
       "hash": "b565fd663108"
@@ -559,14 +609,6 @@
       "swift": ["Home/Folders.swift", "Home/HomeScreen.swift"],
       "hash": "08adc5ba4022"
     },
-    "ui/home/WebImportScreens.kt": {
-      "swift": ["Tools/WebImportScreens.swift"],
-      "hash": "17777a88fe0b"
-    },
-    "ui/home/ModelCatalogScreen.kt": {
-      "swift": ["Tools/ModelCatalogScreen.swift"],
-      "hash": "0836ca074739"
-    },
     "ui/home/FrameGrabScreen.kt": {
       "swift": ["Tools/FrameGrabScreen.swift"],
       "hash": "510a3368d01f"
@@ -579,13 +621,18 @@
       "swift": ["Home/HomeScreen.swift"],
       "hash": "d03df0e6b3ba"
     },
+    "ui/home/HomeScreen.kt": {
+      "swift": ["Home/HomeScreen.swift", "Home/HomeBar.swift"],
+      "hash": "3eece0a84099"
+    },
     "ui/home/HomeTitle.kt": {
       "swift": ["Home/HomeTitle.swift"],
       "hash": "74d0dbd73feb"
     },
-    "ui/home/HomeScreen.kt": {
-      "swift": ["Home/HomeScreen.swift", "Home/HomeBar.swift"],
-      "hash": "3eece0a84099"
+    "ui/home/LimbScreen.kt": {
+      "swift": [],
+      "reason": "Character Split is not built on iPhone yet; tools/parity.json lists it as missing",
+      "hash": "6837026ec8da"
     },
     "ui/home/MergeScreen.kt": {
       "swift": ["Tools/MergeScreen.swift"],
@@ -594,6 +641,10 @@
     "ui/home/MobileDataDialog.kt": {
       "swift": ["Core/Root.swift"],
       "hash": "6a358b2796a5"
+    },
+    "ui/home/ModelCatalogScreen.kt": {
+      "swift": ["Tools/ModelCatalogScreen.swift"],
+      "hash": "0836ca074739"
     },
     "ui/home/NewProjectSheet.kt": {
       "swift": ["Home/NewProjectSheet.swift"],
@@ -669,7 +720,7 @@
     },
     "ui/home/ToolsTab.kt": {
       "swift": ["Tools/ToolsTab.swift"],
-      "hash": "441451cb8556"
+      "hash": "bfe7068c9c9c"
     },
     "ui/home/TrimScreen.kt": {
       "swift": ["Tools/TrimScreen.swift"],
@@ -683,6 +734,10 @@
     "ui/home/UserTools.kt": {
       "swift": ["Tools/UserTools.swift"],
       "hash": "43bde7b4c86e"
+    },
+    "ui/home/WebImportScreens.kt": {
+      "swift": ["Tools/WebImportScreens.swift"],
+      "hash": "17777a88fe0b"
     },
     "ui/home/WhatsNew.kt": {
       "swift": ["Home/WhatsNew.swift"],
@@ -711,51 +766,6 @@
     "ui/tutorial/TutorialHost.kt": {
       "swift": ["Home/Tutorial.swift", "Home/TourCard.swift", "Home/TourRunner.swift"],
       "hash": "322bfadd96be"
-    },
-    "ui/editor/SpaceWalk.kt": {
-      "swift": [],
-      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "d6229fcce517"
-    },
-    "ui/editor/effects/ClarityControls.kt": {
-      "swift": [],
-      "reason": "Clarity is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "6f9cb1b7f3d7"
-    },
-    "ui/editor/panels/CurveHelperStrip.kt": {
-      "swift": [],
-      "reason": "the graph helper is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "93ee212998c5"
-    },
-    "ui/home/CameraTrackScreen.kt": {
-      "swift": [],
-      "reason": "3D Camera Track is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "c795faff1be8"
-    },
-    "ui/home/LimbScreen.kt": {
-      "swift": [],
-      "reason": "Character Split is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "6837026ec8da"
-    },
-    "ui/editor/CameraStackSheet.kt": {
-      "swift": [],
-      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "c18ae86897d0"
-    },
-    "ui/editor/OverlaySheet.kt": {
-      "swift": [],
-      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "b6cbd9c49822"
-    },
-    "ui/editor/SpaceDepth.kt": {
-      "swift": [],
-      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "390dcc3587ae"
-    },
-    "ui/editor/effects/BeforeAfter.kt": {
-      "swift": [],
-      "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "03f95b1ae87d"
     }
   },
   "strings": {
@@ -785,7 +795,8 @@
     "Android text-to-speech engines; the iPhone lists its own voices by name": ["platform_error_tts_unavailable", "platform_error_voice", "platform_voice_name"],
     "project_link_open_with": "lets Android choose between two installed apps for the same link; the iPhone app is not registered for that website",
     "the iPhone camera is the system camera with its own texts, flash and switch; the self-timer is added to it in Core/Native.swift": ["camera_access", "camera_allow", "camera_auto", "camera_close", "camera_discard_text", "camera_discard_title", "camera_error_photo", "camera_error_save_photo", "camera_error_save_video", "camera_error_start_recording", "camera_flash", "camera_keep_recording", "camera_off", "camera_on", "camera_permission_explain", "camera_photo", "camera_switch", "camera_take_photo", "camera_video", "no_camera_was_found_on_this", "no_sound_microphone_access_is_off"],
-    "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view": ["camera_stack_add_drift", "camera_stack_build", "camera_stack_flow", "camera_stack_no", "camera_stack_text", "camera_track_add", "camera_track_done", "camera_track_pan", "camera_track_pick", "camera_track_running", "camera_window", "clarity_auto_hint", "clarity_compression", "clarity_halo", "clarity_manual_hint", "clarity_noise", "curve_apply", "curve_apply_next", "curve_helper", "curve_smooth_all", "limb_done", "limb_hint", "limb_no_tips", "overlay_more", "space_depth", "text_motion_space", "top_map", "topaz_after", "topaz_before", "topaz_credit", "walk_mode"]
+    "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view": ["camera_stack_add_drift", "camera_stack_build", "camera_stack_flow", "camera_stack_no", "camera_stack_text", "camera_track_add", "camera_track_done", "camera_track_pan", "camera_track_pick", "camera_track_running", "camera_window", "clarity_auto_hint", "clarity_compression", "clarity_halo", "clarity_manual_hint", "clarity_noise", "curve_apply", "curve_apply_next", "curve_smooth_all", "limb_done", "limb_hint", "limb_no_tips", "overlay_more", "space_depth", "text_motion_space", "top_map", "topaz_after", "topaz_before", "topaz_credit", "walk_mode"],
+    "The assistant, composition maker and editing together are only on Android and computers for now.": ["assist_about", "assist_add", "assist_added", "assist_cloud", "assist_cloud_about", "assist_cloud_off", "assist_cloud_on", "assist_cloud_use", "assist_comp_group", "assist_comp_media", "assist_comp_more", "assist_comp_tap", "assist_comp_words", "assist_do", "assist_filtered", "assist_hint", "assist_look_about", "assist_look_apply", "assist_look_colors", "assist_look_failed", "assist_look_found", "assist_look_moves", "assist_look_pick", "assist_look_reading", "assist_look_timing", "assist_nothing_done", "assist_open", "assist_say_comp", "assist_say_found", "assist_say_layer", "assist_say_look", "assist_say_none", "assist_say_plan", "assist_send", "assist_thinking", "assist_undo", "cloud_code", "cloud_server", "room_about", "room_chat_about", "room_code", "room_copy", "room_copy_goes", "room_end", "room_join", "room_join_about", "room_join_title", "room_keep", "room_keep_out", "room_knock", "room_knock_about", "room_leave", "room_let_in", "room_name", "room_over_title", "room_remove", "room_said_no", "room_share", "room_start", "room_waiting", "room_write", "room_you"]
   },
   "empty": {
     "captionCpuLevel": "picks an ARM instruction level for Android; iPhones use one build",
@@ -814,6 +825,10 @@
     "clarityAsk": "set by the Clarity tool, which the iPhone does not list yet",
     "textMotions": "set by the Text Animations tool, which the iPhone does not list yet",
     "cameraFollow": "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view",
-    "overlaysOpen": "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view"
+    "overlaysOpen": "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view",
+    "assistOpen": "not built on iPhone yet: the assistant and editing together",
+    "assistTab": "not built on iPhone yet: the assistant and editing together",
+    "mediaDone": "not built on iPhone yet: the assistant and editing together",
+    "mediaTotal": "not built on iPhone yet: the assistant and editing together"
   }
 }

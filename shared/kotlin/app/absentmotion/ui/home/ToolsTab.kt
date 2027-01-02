@@ -156,6 +156,7 @@ private var installPercent by mutableStateOf<Int?>(null)
 private val downloader = videoDownloader()
 
 internal val DefaultToolOrder = listOfNotNull("compress", "trim", "extract", "gif", "merge", "downloader", "enhance", "split", "slowmo", "convert", "importer",
+    "room".takeIf { app.absentmotion.platform.PlatformFeatures.studioTools },
     "send".takeIf { app.absentmotion.platform.PlatformFeatures.deviceSend })
 
 internal val DefaultProjectToolOrder = DefaultToolOrder.toMutableList().apply {
@@ -163,7 +164,7 @@ internal val DefaultProjectToolOrder = DefaultToolOrder.toMutableList().apply {
     add("puppet")
     add("models")
     addAll(listOf("camera3d", "adjustment", "sounds", "pins", "fonts", "track"))
-    if (app.absentmotion.platform.PlatformFeatures.studioTools) addAll(listOf("camtrack", "limbs", "clarity", "textmotion", "overlays"))
+    if (app.absentmotion.platform.PlatformFeatures.studioTools) { addAll(listOf("camtrack", "limbs", "clarity", "textmotion", "overlays")); add(0, "compose"); add(0, "assist") }
 }.toList()
 
 internal val DefaultHiddenTools = setOf("gif", "merge", "enhance", "convert", "importer")
@@ -208,6 +209,9 @@ internal fun toolInfo(id: String): ToolInfo = when (id) {
     "limbs" -> ToolInfo(PanelIcons.Walk, R.string.limb_title, R.string.limb_about, 17)
     "clarity" -> ToolInfo(PanelIcons.Spark, R.string.clarity_title, R.string.clarity_tool_about, 0)
     "textmotion" -> ToolInfo(PanelIcons.Animate, R.string.text_motion_title, R.string.text_motion_about, 0)
+    "assist" -> ToolInfo(PanelIcons.Spark, R.string.assist_title, R.string.assist_tool_about, 0)
+    "compose" -> ToolInfo(PanelIcons.Animate, R.string.assist_tab_comp, R.string.assist_how_comp, 0)
+    "room" -> ToolInfo(HomeIcons.Devices, R.string.room_title, R.string.room_tool_about, 19)
     "overlays" -> ToolInfo(PanelIcons.Effects, R.string.overlay_title, R.string.overlay_about, 0)
     "fonts" -> ToolInfo(app.absentmotion.ui.editor.TextIcons.Import, R.string.font_importer, R.string.font_importer_about, 16)
     else -> ToolInfo(HomeIcons.Devices, R.string.tools_send, R.string.tools_send_about, 7)
@@ -335,6 +339,7 @@ internal fun ToolsTab(modifier: Modifier, store: ProjectStore, settings: AppSett
         9 -> MergeScreen { open = 0 }
         10 -> SplitLayersScreen(null, null) { open = 0 }
         11 -> SmoothSlowmoScreen { open = 0 }
+        19 -> app.absentmotion.ui.editor.RoomJoinSheet(settings, { id -> open = 0; onOpen(id) }) { open = 0 }
     }
     if (customizing) CustomizeToolsSheet(settings) { onCustomizing(false) }
     if (adding) AddToolsSheet(settings) { adding = false }

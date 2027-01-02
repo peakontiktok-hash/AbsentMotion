@@ -335,6 +335,8 @@ class EditorState(
     var textMotions by mutableStateOf(false)
     var curveGuide by mutableStateOf(false)
     var overlaysOpen by mutableStateOf(false)
+    var assistOpen by mutableStateOf(false)
+    internal var assistTab by mutableStateOf(app.absentmotion.ui.editor.AssistTab.Ask)
     var clarityAsk by mutableStateOf<Long?>(null)
     var smoothSlowmoLayer by mutableStateOf<Long?>(null)
     var cutoutFix by mutableStateOf<Long?>(null)
@@ -757,6 +759,11 @@ class EditorState(
         } finally {
             applyingRemote = false
         }
+    }
+
+    internal fun mergeRemote(change: (Scene) -> Scene) {
+        applyingRemote = true
+        try { history.relink(change) } finally { applyingRemote = false }
     }
 
     internal fun forgetEdit(after: Scene?): Boolean = !liveLocked && after != null && scene.node === after.node && history.forget(root)

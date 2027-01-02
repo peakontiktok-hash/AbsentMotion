@@ -1,0 +1,8 @@
+{
+  "name": "absent-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "test": "node --test test/cloud.test.js" },
+  "devDependencies": { "miniflare": "4", "wrangler": "4", "ws": "8" }
+}

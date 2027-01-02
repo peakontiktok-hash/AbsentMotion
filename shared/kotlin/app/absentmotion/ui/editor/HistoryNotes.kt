@@ -123,6 +123,7 @@ private fun SmoothUpdates(state: EditorState) {
         }
     }
     AiEnhanceDialog(tools, state.scene, tuned = true) {}
+    if (state.assistOpen) AssistSheet(state) { state.assistOpen = false }
     if (state.overlaysOpen) OverlaySheet(state) { state.overlaysOpen = false }
     if (state.textMotions) state.selectedId?.let { AnimationSheet(state, it) { state.textMotions = false } }
     AiSmoothDialog(tools, state.scene)

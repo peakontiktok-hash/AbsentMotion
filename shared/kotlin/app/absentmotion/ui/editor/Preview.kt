@@ -520,7 +520,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
             fontSize = 96.sp, fontWeight = FontWeight.Bold, style = TextStyle(shadow = Shadow(Color.Black, Offset(2f, 2f), 8f)),
         )
         Box(
-            Modifier.fillMaxSize().pointerInput(state) { previewGestures(model, scope, tick) { focusManager.clearFocus() } },
+            Modifier.fillMaxSize().then(roomPointer(state, scale, Offset(dx, dy))).pointerInput(state) { previewGestures(model, scope, tick) { focusManager.clearFocus() } },
         )
         if (MultiSelect.ids.isNotEmpty() && state.selectedId == null && !model.multiMoving && !state.playing && state.drawing == null) model.multiBox?.let { b ->
             MultiSelectionBox(b, scale, Offset(dx, dy), if (refPx > 0f) refPx else size.width / 1080f)
@@ -551,6 +551,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
         if (state.drawing == null && !editingText) ColliderOverlay(state, scale, Offset(dx, dy))
         if (state.settings.safeZones) SafeZoneOverlay(scene.width, scene.height, scale, Offset(dx, dy))
         if (state.spaceView != null && SpaceDepth.on && !state.playing && state.drawing == null) Canvas(Modifier.fillMaxSize().clipToBounds()) { drawSpaceDepth(state, scale, Offset(dx, dy)) }
+        RoomCursors(state, scale, Offset(dx, dy))
         if (state.gizmoShown) Canvas(Modifier.fillMaxSize()) { drawGizmo(state, scale, Offset(dx, dy)) }
         if (state.spaceView != null && state.snapGuides.isNotEmpty()) Canvas(Modifier.fillMaxSize()) { drawSpaceGuides(state, scale, Offset(dx, dy), if (refPx > 0f) refPx else size.width / 1080f) }
         if (editingText && frame != null) Canvas(Modifier.fillMaxSize()) { drawTextFrame(state.selected, frame, scale, Offset(dx, dy)) }
