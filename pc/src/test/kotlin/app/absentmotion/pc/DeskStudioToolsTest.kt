@@ -502,7 +502,8 @@ class DeskStudioToolsTest {
             val after = editor.scene.layer(1)!!
             assertEquals(before.endTime + 500, after.endTime)
             val timing = VideoTiming(after)
-            assertEquals(timing.mediaMs(1000.0), timing.mediaMs(1450.0), 2.0)
+            val at = editor.sampleMs.toDouble()
+            assertEquals(timing.mediaMs(at), timing.mediaMs(at + 450), 2.0)
             assertEquals(1900.0, timing.mediaMs(2400.0), 20.0)
             ui.runOnIdle { editor.panel = EditorPanel.Speed }
             settle(4)

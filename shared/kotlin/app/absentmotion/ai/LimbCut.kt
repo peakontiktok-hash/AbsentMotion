@@ -316,7 +316,7 @@ internal fun limbLabels(argb: IntArray, width: Int, height: Int, pose: Pose, par
     }
     val low = quad.minOf { it.second }.toInt().coerceIn(0, height - 1)
     val high = quad.maxOf { it.second }.toInt().coerceIn(0, height - 1)
-    val arms = Limb.entries.filter { it.layer > Limb.Head.layer }
+    val arms = Limb.entries.filter { it.layer > Limb.Head.layer && !it.drawn }
     fun off(limb: Limb, x: Int, y: Int): Float {
         val a = joint(limb.from!!)
         val b = joint(limb.to!!)
