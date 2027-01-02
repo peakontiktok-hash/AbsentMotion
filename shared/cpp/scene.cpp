@@ -207,6 +207,7 @@ float Anim::get(int i, float t, float fallback) const {
 }
 
 bool PropertyNumbers(const Layer& layer, int effect, const std::string& name, double timeMs, float values[3]) {
+    if (layer.adjust && effect >= 0) effect++;
     ValueLink ref;
     ref.kind = effect < 0 ? "transform" : "effect";
     ref.effect = effect;
@@ -759,6 +760,15 @@ bool ParseLayer(const XmlNode& node, int fps, Layer* out) {
         }
         if (c->name != "property") continue;
         l.props.push_back({StrAttr(*c, "name"), StrAttr(*c, "type"), ParseAnim(c.get())});
+    }
+    if (StrAttr(*n, "adjustment") == "true" && l.kind == "shape") {
+        LayerEffect under;
+        under.id = "absent.backdrop";
+        Property mask{"mask", "bool", {}, "true"};
+        mask.anim.value = {1};
+        under.props.push_back(std::move(mask));
+        l.effects.insert(l.effects.begin(), std::move(under));
+        l.adjust = true;
     }
     if (l.kind == "model" && l.value("model.dynamics", 0, 0, 0) > 0.5f) {
         const auto setting = [&](const char* name, float fallback, float low, float high) {

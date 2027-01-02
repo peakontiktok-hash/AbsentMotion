@@ -373,13 +373,26 @@ internal suspend fun exportVideo(
             var flatFrames = 0
             val looksAt = lookFrames(frames, s.fps)
             val more = ArrayList<Pair<Long, FloatArray>>()
+            var detail: ExportDetail? = null
             val ok = try {
                 try {
                     repeat(buffers) { free.add(ByteArray(width * height * 4)) }
+                    detail = if (s.enhance == ExportEnhance.Off || s.clear) null else ExportDetail.open(s.enhance, width, height)
+                    val dw = detail?.width ?: width
+                    val dh = detail?.height ?: height
+                    val small = detail?.let { ByteArray(dw * dh * 4) }
+                    var reached = mixed
                     if (!app.absentmotion.platform.PlatformFeatures.desktop) engine.trimMemory()
                     engine.exportSession(scene, s.smoothing, s.fps) {
                         suspend fun buffer() = runInterruptible(Dispatchers.IO) { waitFor { free.poll(50, java.util.concurrent.TimeUnit.MILLISECONDS) } }
                         suspend fun send(pixels: ByteArray) { runInterruptible(Dispatchers.IO) { waitFor { pixels.takeIf { queue.offer(it, 50, java.util.concurrent.TimeUnit.MILLISECONDS) } } } }
+                        suspend fun ready(pixels: ByteArray) {
+                            val work = detail
+                            if (work == null) return send(pixels)
+                            val full = buffer() ?: return
+                            work.enlarge(pixels, full) { progress(reached) }
+                            send(full)
+                        }
                         suspend fun waitGpu() {
                             while (app.absentmotion.platform.exportGpuPaused()) {
                                 currentCoroutineContext().ensureActive()
@@ -393,29 +406,29 @@ internal suspend fun exportVideo(
                                 currentCoroutineContext().ensureActive()
                                 waitGpu()
                                 failure.get()?.let { throw ExportError(txt(R.string.library_text_value, running.problem()), it) }
-                                val pixels = buffer() ?: continue
+                                val pixels = small ?: buffer() ?: continue
                                 waitGpu()
                                 val drawing = System.nanoTime()
                                 val at = frameTimeMs(scene, s.fps, k)
-                                val got = if (readBack) frameInto(at, width, height, pixels) else if (stillInto(at, width, height, pixels)) 1 else -1
+                                val got = if (readBack) frameInto(at, dw, dh, pixels) else if (stillInto(at, dw, dh, pixels)) 1 else -1
                                 if (got == 1 && readBack && sample == null && !s.clear) (if (k == 1) drawnFirst else if (k == frames / 2 + 1) drawnLooks?.middle else null)?.let { drawn ->
-                                    val read = rgbaLook(pixels, width, height, premultiplied = true)
+                                    val read = rgbaLook(pixels, dw, dh, premultiplied = true)
                                     if (lostPicture(drawn, read)) {
                                         misread = true
                                         throw IllegalStateException("frame ${k - 1} read back from the graphics card does not match the drawn frame").also { failure.compareAndSet(null, it) }
                                     }
                                 }
-                                if (got == 1 && readBack && sample == null && !s.clear && k > 0 && flatPixels(pixels, width, height) && (++flatFrames <= 20 || flatFrames % 30 == 0)) {
+                                if (got == 1 && readBack && sample == null && !s.clear && k > 0 && flatPixels(pixels, dw, dh) && (++flatFrames <= 20 || flatFrames % 30 == 0)) {
                                     val (w, h) = lookSize(width, height)
                                     val drawn = still(frameTimeMs(scene, s.fps, k - 1), w, h)?.let { rgbaLook(it, w, h) }
-                                    if (drawn != null && lostPicture(drawn, rgbaLook(pixels, width, height, premultiplied = true))) {
+                                    if (drawn != null && lostPicture(drawn, rgbaLook(pixels, dw, dh, premultiplied = true))) {
                                         misread = true
                                         throw IllegalStateException("frame ${k - 1} came back empty from the graphics card").also { failure.compareAndSet(null, it) }
                                     }
                                 }
                                 when (got) {
-                                    1 -> send(pixels)
-                                    0 -> free.offer(pixels)
+                                    1 -> ready(pixels)
+                                    0 -> if (small == null) free.offer(pixels)
                                     else -> throw ExportError(txt(R.string.export_error_draw_frame, k.toString()))
                                 }
                                 val frameNs = System.nanoTime() - drawing
@@ -426,14 +439,15 @@ internal suspend fun exportVideo(
                                     if (k == 0) drawnFirst = seen
                                     if (k == frames / 2) drawnFirst?.let { drawnLooks = FrameLooks(k * 1_000_000L / s.fps, it, seen) }
                                 }
-                                progress(mixed + (i + 1f) / count * (0.98f - mixed))
+                                reached = mixed + (i + 1f) / count * (0.98f - mixed)
+                                progress(reached)
                                 if (i % 30 == 0) tempExportSpace(result).requireStorage()
                                 exportThermalPauseMs(pauseMs(), frameNs).takeIf { it > 0 }?.let { delay(it) }
                             }
-                            if (readBack) buffer()?.let { pixels ->
+                            if (readBack) (small ?: buffer())?.let { pixels ->
                                 waitGpu()
                                 if (lastFrameInto(pixels) != 1) throw ExportError(txt(R.string.export_error_draw_frame, (frames - 1).toString()))
-                                send(pixels)
+                                ready(pixels)
                             }
                         } finally {
                             lastFrameInto(null)
@@ -442,6 +456,7 @@ internal suspend fun exportVideo(
                     runInterruptible(Dispatchers.IO) { waitFor { Unit.takeIf { queue.offer(end, 50, java.util.concurrent.TimeUnit.MILLISECONDS) } } }
                     runInterruptible(Dispatchers.IO) { waitFor { writer.join(50); Unit.takeIf { !writer.isAlive } } }
                 } finally {
+                    detail?.close()
                     if (writer.isAlive) { running.close(); queue.clear(); queue.offer(end); writer.join(WriterGraceMs) }
                 }
                 beating(progress, 0.98f) { runInterruptible(Dispatchers.IO) { running.finish() } }

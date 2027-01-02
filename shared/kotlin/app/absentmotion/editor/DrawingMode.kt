@@ -73,6 +73,7 @@ private object DrawingDefaults {
     var wholeStrokes by globalState { mutableStateOf(false) }
     var preset by globalState { mutableStateOf(BrushPreset.Classic) }
     var look by globalState { mutableStateOf<BrushLook?>(null) }
+    var pour by globalState { mutableFloatStateOf(0.12f) }
     var smartMask by globalState { mutableStateOf(false) }
     var custom by globalState { mutableStateOf<app.absentmotion.brushes.CustomBrush?>(null) }
 }
@@ -134,7 +135,11 @@ class FreehandMode(layerId: Long, created: Boolean, val target: StrokeTarget = S
         pick(DrawTool.Brush)
     }
 
-    val savedTool: DrawTool get() = if (tool == DrawTool.Pen && pressure != Pressure.Off) DrawTool.Brush else tool
+    val savedTool: DrawTool get() = if (tool == DrawTool.Pen && pressure != Pressure.Off) DrawTool.Brush else if (tool == DrawTool.Bucket) DrawTool.Fill else tool
+
+    var pour: Float
+        get() = DrawingDefaults.pour
+        set(value) { DrawingDefaults.pour = value.coerceIn(0.01f, 1f) }
 
     fun pick(tool: DrawTool) { this.tool = tool; DrawingDefaults.tool = tool }
     fun resize(width: Float) { settings.width = width }

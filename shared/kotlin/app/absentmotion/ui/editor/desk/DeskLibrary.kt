@@ -345,7 +345,7 @@ internal fun DeskObjects(state: EditorState) {
         item { DeskIconTile(state, stringResource(R.string.structure_import_svg), ChromeIcons.ImportSvg, direct = false) { if (!import.reading) import.svg() } }
         item { DeskIconTile(state, stringResource(R.string.structure_3d_model), ChromeIcons.Model3d, direct = false) { if (!import.reading) import.model() } }
         item { DeskIconTile(state, stringResource(R.string.text_to_speech), ChromeIcons.Captions, direct = false) { speaking = true } }
-        item { DeskIconTile(state, stringResource(R.string.adjustment_block), PanelIcons.Effects) { state.addAdjustmentBlock() } }
+        item { DeskIconTile(state, stringResource(R.string.comp_title), SelectionIcons.Group, direct = false) { state.compSheet = app.absentmotion.editor.CompAsk.List } }
         item { DeskIconTile(state, stringResource(R.string.model_catalog), ChromeIcons.Model3d, direct = false) { state.toolOpen = 13 } }
         item { DeskIconTile(state, stringResource(R.string.camera_3d), PanelIcons.Camera, enabled = !state.inGroup) { state.addCamera3d() } }
         item { DeskIconTile(state, stringResource(R.string.adjustment_layer), PanelIcons.Effects) { state.addAdjustmentLayer() } }

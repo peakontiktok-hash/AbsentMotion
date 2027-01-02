@@ -3,6 +3,8 @@ package app.absentmotion.ui.editor.panels
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -43,13 +45,18 @@ import app.absentmotion.editor.smoothPath
 import app.absentmotion.engine.NativeEngine
 import app.absentmotion.model.CurvePlan
 import app.absentmotion.model.Easing
-import app.absentmotion.model.curvePlan
+import app.absentmotion.model.CurveChoice
+import app.absentmotion.model.CurveReason
+import app.absentmotion.model.CurveScene
+import app.absentmotion.model.Layer
+import app.absentmotion.model.PropRef
+import app.absentmotion.model.curveChoices
 import app.absentmotion.model.handles
 import app.absentmotion.model.stretchAt
 import app.absentmotion.ui.editor.PanelIcons
 import app.absentmotion.ui.theme.Am
 
-internal class CurveGuide(val end: Int, val plan: CurvePlan, val longPath: Boolean)
+internal class CurveGuide(val end: Int, val plan: CurvePlan, val longPath: Boolean, val choices: List<CurveChoice> = emptyList(), val picked: Int = 0)
 
 @Composable
 internal fun curveGuide(state: EditorState, easing: Easing): CurveGuide? {
@@ -60,7 +67,13 @@ internal fun curveGuide(state: EditorState, easing: Easing): CurveGuide? {
     val end = keys.stretchAt(layer.snap)
     if (end < 1) return null
     val seconds = (layer.endTime - layer.startTime) / 1000f
-    return remember(keys, end, seconds) { keys.curvePlan(end, seconds)?.let { CurveGuide(end, it, keys.size > 2) } }
+    val around = remember(keys, end, state.scene, layer.id) { state.curveScene(layer, ref) }
+    val choices = remember(keys, end, around) { keys.curveChoices(end, around) }
+    if (choices.isEmpty()) return null
+    val spot = Triple(layer.id, ref, end)
+    if (state.curvePick.first != spot) state.curvePick = spot to 0
+    val at = state.curvePick.second.coerceIn(choices.indices)
+    return CurveGuide(end, CurvePlan(choices[at].now, choices[at].next), keys.size > 2, choices, at)
 }
 
 @Composable
@@ -80,12 +93,48 @@ internal fun BoxScope.CurveHelperButton(state: EditorState) {
 @Composable
 internal fun CurveGuideBar(state: EditorState, guide: CurveGuide) {
     Column(Modifier.fillMaxWidth().background(Am.Field).testTag("curve-helper-strip").padding(5.dp), Arrangement.spacedBy(5.dp)) {
+        if (guide.choices.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(5.dp)) {
+            guide.choices.forEachIndexed { i, c ->
+                Row(Modifier.testTag("curve-choice-$i").height(27.dp).clip(RoundedCornerShape(6.dp)).background(if (i == guide.picked) Am.Gold.copy(alpha = 0.3f) else Am.Button).clickable { state.curvePick = state.curvePick.first to i }.padding(horizontal = 7.dp),
+                    Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+                    CurveThumb(c.now, Am.Gold, Modifier.size(18.dp))
+                    Text(stringResource(reasonName(c.reason)), color = Am.OnDark, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                }
+            }
+        }
         GuideButton(stringResource(R.string.curve_apply), "curve-apply", true, guide.plan.now, Modifier.fillMaxWidth()) { state.applyCurvePlan(guide.end, guide.plan, false) }
         if (guide.longPath) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(5.dp)) {
             guide.plan.next?.let { next -> GuideButton(stringResource(R.string.curve_apply_next), "curve-apply-next", false, next, Modifier.weight(1f)) { state.applyCurvePlan(guide.end, guide.plan, true) } }
             GuideButton(stringResource(R.string.curve_smooth_all), "curve-smooth-all", false, null, Modifier.weight(1f)) { state.smoothPath() }
         }
     }
+}
+
+internal fun reasonName(reason: CurveReason): Int = when (reason) {
+    CurveReason.Enter -> R.string.curve_why_enter
+    CurveReason.Exit -> R.string.curve_why_exit
+    CurveReason.Pop -> R.string.curve_why_pop
+    CurveReason.Hit -> R.string.curve_why_hit
+    CurveReason.Recoil -> R.string.curve_why_recoil
+    CurveReason.Whip -> R.string.curve_why_whip
+    CurveReason.Drift -> R.string.curve_why_drift
+    CurveReason.Turn -> R.string.curve_why_turn
+    CurveReason.Sway -> R.string.curve_why_sway
+    CurveReason.Settle -> R.string.curve_why_settle
+    CurveReason.Travel -> R.string.curve_why_travel
+    CurveReason.Follow -> R.string.curve_why_follow
+    CurveReason.Lead -> R.string.curve_why_lead
+    CurveReason.Flow -> R.string.curve_why_flow
+    CurveReason.Fade -> R.string.curve_why_fade
+}
+
+internal fun EditorState.curveScene(layer: Layer, ref: PropRef): CurveScene {
+    val kids = scene.layers.filter { it.node["parent"] == "${layer.id}" }
+    fun deep(list: List<Layer>, left: Int): Boolean = left > 0 && list.any { k -> k.kind == "camera" || k.kind == "nullobj" && deep(scene.layers.filter { it.node["parent"] == "${k.id}" }, left - 1) }
+    val half = layer.prop("size")
+    val grow = layer.transform("scale", 1f, 1f)
+    return CurveScene(ref.name, layer.kind, scene.width.toFloat(), scene.height.toFloat(), (half?.getOrNull(0) ?: 0f) * kotlin.math.abs(grow[0]), (half?.getOrNull(1) ?: 0f) * kotlin.math.abs(grow.getOrElse(1) { grow[0] }), kids.size, deep(kids, 6),
+        layer.node["parent"]?.toLongOrNull()?.let { it != 0L } == true, layer.label, (layer.endTime - layer.startTime).toFloat(), layer.startTime.toFloat(), scene.bookmarks)
 }
 
 @Composable

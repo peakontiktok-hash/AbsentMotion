@@ -1,6 +1,6 @@
 package app.absentmotion.assist
 
-import app.absentmotion.editor.adjustmentBlock
+import app.absentmotion.editor.adjustmentSheet
 import app.absentmotion.editor.cameraZoom
 import app.absentmotion.editor.unparentChildrenOf
 import app.absentmotion.editor.seesDepth
@@ -42,6 +42,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+internal const val TEXT_UNIT = 3f
+
 private const val ASSIST_TEXT = 400
 private const val ASSIST_LAYERS = 2000
 
@@ -76,7 +78,7 @@ class AssistHands(private val effects: EffectCatalog, private val shapes: List<S
                 "shape" -> add(shape(j) ?: return false, j)
                 "background" -> add(background(j), j, bottom = true)
                 "overlay" -> add(overlay(j) ?: return false, j)
-                "adjust" -> add(adjust(j) ?: return false, j)
+                "adjust" -> add(adjust(j), j)
                 "camera" -> return camera(j)
                 "length" -> scene = Scene(scene.node.with("totalTime", "${(number(j, "seconds", 1f, 3600f) ?: return false).times(1000).roundToInt()}"))
                 "marker" -> { val t = ((number(j, "at", 0f, 3600f) ?: return false) * 1000).roundToInt(); scene = scene.withBookmarks(listOf(t)) }
@@ -195,7 +197,7 @@ class AssistHands(private val effects: EffectCatalog, private val shapes: List<S
             val font = j.optString("font").takeIf { FontName.matches(it) } ?: "Roboto"
             val weight = (number(j, "weight", 100f, 900f) ?: 700f).roundToInt() / 100 * 100
             val node = XmlNode("text", attrs(j, words.replace('\n', ' ').take(24)) + linkedMapOf(
-                "fillType" to "color", "mediaFillMode" to "fill", "size" to formatFloats(floatArrayOf(size)), "font" to "googlefonts?name=$font&weight=$weight",
+                "fillType" to "color", "mediaFillMode" to "fill", "size" to formatFloats(floatArrayOf(size / TEXT_UNIT)), "font" to "googlefonts?name=$font&weight=$weight",
                 "wrapWidth" to "${((number(j, "width", 0.1f, 1f) ?: 0.88f) * w).roundToInt()}", "align" to (j.optString("align").takeIf { it in setOf("left", "right") } ?: "center"), "textMetrics" to "pixel",
             ), listOf(place(j)))
             return Layer(node).withFill("color", AssistWords.color(j.optString("color")) ?: WHITE).withContent(words)
@@ -269,9 +271,8 @@ class AssistHands(private val effects: EffectCatalog, private val shapes: List<S
             return number(j, "opacity", 0f, 1f)?.let { layer.withTransform("opacity", it) } ?: layer
         }
 
-        fun adjust(j: JSONObject): Layer? {
-            val look = effects.find("absent.backdrop") ?: return null
-            return Layer(adjustmentBlock(attrs(j, "Look", whole = true), scene.width, scene.height, look.instance()))
+        fun adjust(j: JSONObject): Layer {
+            return Layer(adjustmentSheet(attrs(j, "Look", whole = true), scene.width, scene.height))
         }
 
         fun camera(j: JSONObject): Boolean {

@@ -8443,6 +8443,48 @@
     }
    }
   },
+  "relight": {
+   "description": "Lights the layer from a lamp you can place and move in 3D. Reads the shape of the picture from a depth map on the layer beneath, which the 3D Lighting tool makes for you, so faces and objects get real light and shadow sides.",
+   "name": "3D Light",
+   "params": {
+    "ambient": {
+     "label": "Ambient"
+    },
+    "ambientColor": {
+     "label": "Ambient Color"
+    },
+    "flip": {
+     "label": "Flip Depth"
+    },
+    "glow": {
+     "label": "Glow"
+    },
+    "height": {
+     "label": "Taas ng ilaw"
+    },
+    "intensity": {
+     "label": "Tindi"
+    },
+    "light": {
+     "label": "Light Position"
+    },
+    "lightColor": {
+     "label": "Kulay ng ilaw"
+    },
+    "reach": {
+     "label": "Reach"
+    },
+    "relief": {
+     "label": "Relief"
+    },
+    "shadow": {
+     "label": "Anino"
+    },
+    "shine": {
+     "label": "Kinang"
+    }
+   }
+  },
   "reorient360": {
    "aliases": [
     "360° Reorient Sphere"
@@ -9256,6 +9298,24 @@
     },
     "length": {
      "label": "Haba"
+    }
+   }
+  },
+  "smearframe": {
+   "description": "Stretches the layer along the way it moves, like the smear frames of hand-drawn animation. Works like Motion Blur but stays solid instead of blurry, and only shows while the layer moves fast. On a null it smears every layer attached to it.",
+   "name": "Smear Frames",
+   "params": {
+    "detail": {
+     "label": "Detalye"
+    },
+    "fade": {
+     "label": "Fade"
+    },
+    "length": {
+     "label": "Haba"
+    },
+    "taper": {
+     "label": "Taper"
     }
    }
   },

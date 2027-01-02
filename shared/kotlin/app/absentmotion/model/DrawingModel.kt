@@ -8,7 +8,7 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 enum class DrawTool(val xml: String) {
-    Pen("pen"), Brush("brush"), Fill("fill"), Eraser("eraser");
+    Pen("pen"), Brush("brush"), Fill("fill"), Bucket("fill"), Eraser("eraser");
 
     companion object {
         fun of(text: String?): DrawTool = entries.firstOrNull { it.xml.equals(text, ignoreCase = true) } ?: Pen
@@ -164,6 +164,11 @@ private fun Layer.withHolder(target: StrokeTarget, change: (XmlNode) -> XmlNode)
 
 fun Layer.withStroke(stroke: Stroke, target: StrokeTarget = StrokeTarget.Drawing): Layer =
     withHolder(target) { it.copy(children = it.children + stroke.toNode()) }
+
+fun Layer.withPoured(list: List<Stroke>, target: StrokeTarget = StrokeTarget.Drawing): Layer = withHolder(target) { node ->
+    val spot = node.children.indexOfLast { it.name == "stroke" && DrawTool.of(it["type"]).let { t -> t == DrawTool.Fill || t == DrawTool.Eraser } }.takeIf { it >= 0 }?.plus(1) ?: node.children.indexOfFirst { it.name == "stroke" }.takeIf { it >= 0 } ?: node.children.size
+    node.copy(children = node.children.take(spot) + list.map(Stroke::toNode) + node.children.drop(spot))
+}
 
 fun Layer.withoutStrokes(drop: Set<Int>, target: StrokeTarget = StrokeTarget.Drawing): Layer {
     var i = -1

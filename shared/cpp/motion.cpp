@@ -21,7 +21,7 @@ constexpr double kTau = 6.283185307179586;
 
 const char* const kMotionIds[] = {"absent.autoshake", "absent.randomdisplace", "absent.randomjitter", "absent.oscillate",
                                   "absent.swing", "absent.spin", "absent.pulsesize", "absent.pulseopacity",
-                                  "absent.echo", "absent.timeslice", "absent.videofeedback", "absent.timequant", "absent.shutterblur", "absent.motionblur", "absent.movealongpath",
+                                  "absent.echo", "absent.timeslice", "absent.videofeedback", "absent.timequant", "absent.shutterblur", "absent.motionblur", "absent.smearframe", "absent.movealongpath",
                                   "absent.scaleassist", "absent.parenthelper", "absent.facetrack", "absent.objecttrack", "absent.stabilizer",
                                   "absent.spritecontroller", "absent.collider2d", "absent.audioreact"};
 
@@ -816,6 +816,16 @@ void FollowPath(const Layer& l, double timeMs, const SkPath& path, Placement* p)
 
 bool EchoOf(const Layer& l, double timeMs, Echo* echo) {
     for (const LayerEffect& e : l.effects) {
+        if (!e.hidden && e.id == "absent.smearframe") {
+            const float t = l.localTime(timeMs), length = std::clamp(Param(e, "length", t, 1.5f), 0.0f, 12.0f);
+            if (!(length > 0)) continue;
+            echo->smear = true;
+            echo->count = std::clamp((int)std::lround(Param(e, "detail", t, 24)), 2, 60);
+            echo->seconds = length;
+            echo->alpha = 1 - std::clamp(Param(e, "fade", t, 0.15f), 0.0f, 1.0f);
+            echo->taper = std::clamp(Param(e, "taper", t, 0.35f), 0.0f, 1.0f);
+            return true;
+        }
         if (e.hidden || e.id != "absent.echo") continue;
         const float t = l.localTime(timeMs);
         const float count = Param(e, "count", t, 1);

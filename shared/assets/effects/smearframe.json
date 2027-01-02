@@ -1,0 +1,52 @@
+{
+ "id": "smearframe",
+ "name": "Smear Frames",
+ "category": "blur",
+ "since": "3.0.0",
+ "native": true,
+ "description": "Stretches the layer along the way it moves, like the smear frames of hand-drawn animation. Works like Motion Blur but stays solid instead of blurry, and only shows while the layer moves fast. On a null it smears every layer attached to it.",
+ "params": [
+  {
+   "id": "length",
+   "label": "Length",
+   "type": "float",
+   "default": 1.5,
+   "min": 0,
+   "max": 12,
+   "step": 0.01,
+   "slider": [
+    0,
+    6
+   ]
+  },
+  {
+   "id": "taper",
+   "label": "Taper",
+   "type": "float",
+   "default": 0.35,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "fade",
+   "label": "Fade",
+   "type": "float",
+   "default": 0.15,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "detail",
+   "label": "Detail",
+   "type": "float",
+   "default": 24,
+   "min": 2,
+   "max": 60,
+   "step": 1
+  }
+ ]
+}

@@ -62,6 +62,7 @@ import app.absentmotion.model.PathRef
 import app.absentmotion.editor.screenMatrix
 import app.absentmotion.editor.SmartStroke
 import app.absentmotion.editor.edgePicture
+import app.absentmotion.editor.pourAt
 import app.absentmotion.model.BrushLook
 import app.absentmotion.model.BrushPreset
 import app.absentmotion.model.DrawTool
@@ -76,6 +77,7 @@ import app.absentmotion.model.paintSpills
 import app.absentmotion.model.withPaintSpill
 import app.absentmotion.editor.cutBrushMask
 import app.absentmotion.editor.switchBrushMask
+import app.absentmotion.model.withPoured
 import app.absentmotion.model.withStroke
 import app.absentmotion.model.withBrushImages
 import app.absentmotion.editor.toggleMaskBrush
@@ -128,6 +130,7 @@ private fun DrawTool.labelRes() = when (this) {
     DrawTool.Pen -> R.string.draw_tool_pen
     DrawTool.Brush -> R.string.draw_tool_brush
     DrawTool.Fill -> R.string.draw_tool_fill
+    DrawTool.Bucket -> R.string.draw_tool_bucket
     DrawTool.Eraser -> R.string.draw_tool_eraser
 }
 
@@ -442,6 +445,7 @@ internal class FreehandLive(
     var picking by mutableStateOf<Offset?>(null)
     var sizing by mutableStateOf(false)
     var popover = false
+    private var pouring = false
     var edges: Deferred<EdgePicture?>? = null
     private val highlight = Am.Accent.copy(alpha = 0.75f).toArgb()
 
@@ -490,6 +494,31 @@ internal class FreehandLive(
             if (!toScene.invert(toLayer)) return@awaitEachGesture
             val toScreen = app.absentmotion.platform.Matrix().apply { setTranslate(ox, oy); preScale(s, s); preConcat(toScene) }
             fun local(p: Offset): FloatArray = floatArrayOf((p.x - ox) / s, (p.y - oy) / s).also { toLayer.mapPoints(it) }
+            if (mode.tool == DrawTool.Bucket) {
+                var kept = true
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    if (change.isConsumed) { kept = false; break }
+                    if (change.changedToUpIgnoreConsumed() || !change.pressed) break
+                    change.consume()
+                }
+                val x = (down.position.x - ox) / s
+                val y = (down.position.y - oy) / s
+                if (kept && !pouring && x >= 0 && y >= 0 && x < state.scene.width && y < state.scene.height) {
+                    pouring = true
+                    val color = mode.color
+                    val before = state.scene
+                    scope.launch {
+                        try {
+                            val loops = state.pourAt(x, y, toLayer, mode.pour, state.timeMs)
+                            if (loops.isNotEmpty() && state.scene.node === before.node) state.edit { sc ->
+                                sc.update(mode.layerId) { l -> l.withPoured(loops.map { Stroke(it, color, DrawTool.Fill, 1f) }, mode.target).let { if (mode.target == StrokeTarget.Mask) it.withBrushMask(on = true) else it } }
+                            }
+                        } finally { pouring = false }
+                    }
+                }
+                return@awaitEachGesture
+            }
             val whole = mode.tool == DrawTool.Eraser && mode.wholeStrokes
             val own = layer.strokesIn(mode.target)
             val existing = if (whole) own else emptyList()
@@ -647,7 +676,7 @@ internal class FreehandLive(
         }
         picking?.let { drawLoupe(it) }
         val at = cursor ?: center.takeIf { sizing }
-        if (at != null && picking == null && !DrawingKeys.space && mode.tool != DrawTool.Fill) {
+        if (at != null && picking == null && !DrawingKeys.space && mode.tool != DrawTool.Fill && mode.tool != DrawTool.Bucket) {
             val m = mode.screenMatrix(state.scene, state.timeMs)
             val v = floatArrayOf(1f, 0f, 0f, 1f).also { m?.mapVectors(it) }
             val r = mode.width / (m?.let(mode::layerUnit) ?: 1f) / 2 * frame().first * sqrt(abs(v[0] * v[3] - v[1] * v[2]))
@@ -813,7 +842,7 @@ private fun SizeRow(mode: FreehandMode) {
 @Composable
 private fun ToolCells(mode: FreehandMode, modifier: Modifier) {
     val masking = mode.target == StrokeTarget.Mask
-    for ((tool, icon) in listOf(DrawTool.Pen to DrawingIcons.Pen, DrawTool.Brush to DrawingIcons.Brush, DrawTool.Fill to DrawingIcons.Fill, DrawTool.Eraser to DrawingIcons.Eraser)) {
+    for ((tool, icon) in listOf(DrawTool.Pen to DrawingIcons.Pen, DrawTool.Brush to DrawingIcons.Brush, DrawTool.Fill to DrawingIcons.Fill, DrawTool.Bucket to DrawingIcons.Bucket, DrawTool.Eraser to DrawingIcons.Eraser)) {
         Box(modifier.clickable { mode.pick(tool); mode.settingsOpen = false }, Alignment.Center) {
             val label = if (masking && tool == DrawTool.Eraser) R.string.restore else tool.labelRes()
             Icon(icon, stringResource(label), Modifier.size(26.dp), tint = app.absentmotion.ui.theme.animatedColor(if (mode.tool == tool) Am.Accent else Am.OnDark))
@@ -940,7 +969,7 @@ private fun FreehandPanel(state: EditorState, mode: FreehandMode, wide: Boolean)
     }
 }
 
-private val DrawTool.key get() = when (this) { DrawTool.Pen -> "P"; DrawTool.Brush -> "B"; DrawTool.Fill -> "F"; DrawTool.Eraser -> "E" }
+private val DrawTool.key get() = when (this) { DrawTool.Pen -> "P"; DrawTool.Brush -> "B"; DrawTool.Fill -> "F"; DrawTool.Bucket -> "G"; DrawTool.Eraser -> "E" }
 
 private fun Pressure.labelRes() = when (this) {
     Pressure.Off -> R.string.draw_pressure_off
@@ -1002,6 +1031,10 @@ private fun BrushSettings(state: EditorState, mode: FreehandMode, modifier: Modi
             }
         } else {
             PercentRow(stringResource(R.string.draw_opacity), app.absentmotion.platform.Color.alpha(mode.color) / 255f) { mode.opacity(it) }
+        }
+        if (mode.tool == DrawTool.Bucket) {
+            PercentRow(stringResource(R.string.draw_bucket_reach), mode.pour) { mode.pour = it }
+            return@Column
         }
         PercentRow(stringResource(R.string.draw_hardness), settings.hardness) { settings.hardness = it }
         PercentRow(stringResource(R.string.draw_smoothing), settings.smoothing) { settings.smoothing = it }

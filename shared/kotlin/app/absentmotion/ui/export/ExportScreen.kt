@@ -729,6 +729,7 @@ private fun VideoFields(
     }
     FrameRateField(rates, s, onChange)
     SmoothingFields(scene, s, w, h, true, onChange, onReason, onHelp)
+    if (app.absentmotion.platform.PlatformFeatures.desktopAi) ExportEnhanceField(s, onChange, onReason)
     val context = LocalContext.current
     val report by DeviceCapabilities.of(context).report.collectAsState()
     val sole = remember(scene) { app.absentmotion.export.soleVideo(scene) }
@@ -1009,6 +1010,27 @@ private fun FrameRateField(rates: List<Int>, s: ExportSettings, onChange: (Expor
     Field(stringResource(R.string.export_frame_rate), "${s.fps}fps") {
         StepSlider(sorted, s.fps) { onChange(s.copy(fps = it)) }
         Ends("${sorted.first()}fps", "${sorted.last()}fps")
+    }
+}
+
+@Composable
+private fun ExportEnhanceField(s: ExportSettings, onChange: (ExportSettings) -> Unit, onReason: (UiText) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var tries by remember { mutableStateOf(0) }
+    val missing = remember(s.enhance, tries) { app.absentmotion.export.ExportDetail.missing(context, s.enhance) }
+    var loading by remember { mutableStateOf<Float?>(null) }
+    Field(stringResource(R.string.export_enhance)) {
+        Segments(app.absentmotion.export.ExportEnhance.entries.map { Choice(it) }, s.enhance, { stringResource(it.label) }, onReason) { onChange(s.copy(enhance = it)) }
+        Hint(stringResource(R.string.export_enhance_hint))
+        if (missing.isNotEmpty()) Segments(listOf(Choice(true)), loading != null, { loading?.let { "${(it * 100).toInt()}%" } ?: stringResource(R.string.export_enhance_get, formatBytes(missing.sumOf { it.bytes })) }, onReason) {
+            if (loading == null) scope.launch {
+                loading = 0f
+                try { app.absentmotion.export.ExportDetail.prepare(context, s.enhance) { loading = it } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { onReason(txt(R.string.caption_download_failed)) }
+                loading = null
+                tries++
+            }
+        }
     }
 }
 

@@ -42,7 +42,6 @@ import java.io.File
 import kotlin.math.roundToInt
 
 private val Pictures = mutableStateMapOf<String, ImageBitmap>()
-internal const val MORE_OVERLAYS = "https://mixkit.co/free-stock-video/overlays/"
 
 @Composable
 internal fun OverlaySheet(state: EditorState, onClose: () -> Unit) {
@@ -67,7 +66,7 @@ internal fun OverlaySheet(state: EditorState, onClose: () -> Unit) {
                 Pictures[overlay.id]?.let { drawImage(it, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt())) }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.Center) { OverlayChip(stringResource(R.string.overlay_more), false) { runCatching { links.openUri(MORE_OVERLAYS) } } }
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.Center) { OverlayChip(stringResource(R.string.overlay_more), false) { state.overlaysOpen = false; state.toolOpen = 20 } }
     }
 }
 

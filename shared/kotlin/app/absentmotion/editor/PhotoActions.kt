@@ -10,7 +10,7 @@ import app.absentmotion.ui.editor.panels.withMediaFill
 
 internal const val PHOTO_DEPTH = 0.9f
 
-internal fun Scene.withPhotoDepth(source: Layer, parts: List<Pair<MediaDeclaration, Float>>, name: String): Pair<Scene, List<Long>> {
+internal fun Scene.withPhotoDepth(source: Layer, parts: List<Pair<MediaDeclaration, Float>>, name: String, over: Float = 1.06f): Pair<Scene, List<Long>> {
     val zoom = cameraZoom
     val rest = source.at(source.startTime, fps)
     val near = parts.minOfOrNull { it.second } ?: 0f
@@ -21,7 +21,7 @@ internal fun Scene.withPhotoDepth(source: Layer, parts: List<Pair<MediaDeclarati
     }))
     parts.forEachIndexed { i, (media, far) ->
         val z = (far - near) * PHOTO_DEPTH * zoom
-        val grow = (1f + z / zoom) * 1.06f
+        val grow = (1f + z / zoom) * over
         val id = scene.freeLayerId()
         val at = base.location
         val size = base.transform("scale", 1f, 1f)
@@ -42,7 +42,7 @@ internal suspend fun EditorState.addPhotoDepth(context: android.content.Context,
     val source = scene.layer(sourceId) ?: return false
     if (parts.size < 2) return false
     edit { now ->
-        val (made, _) = now.withPhotoDepth(source, parts, source.label.ifBlank { "Photo" })
+        val (made, _) = now.withPhotoDepth(source, parts, source.label.ifBlank { "Photo" }, if (move == "push-in") 1.06f else 1.3f)
         val seconds = ((source.endTime - source.startTime) / 1000f).coerceIn(0.5f, 10f)
         kit.hands.run(made, listOf(AssistStep.of("do" to "camera", "id" to move, "depth" to true, "start" to source.startTime / 1000f, "seconds" to seconds))).scene
     }

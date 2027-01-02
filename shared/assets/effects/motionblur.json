@@ -3,7 +3,7 @@
  "name": "Motion Blur",
  "category": "blur",
  "native": true,
- "description": "Blurs the layer along the way it moves, turns and grows, from its keyframes and from motion effects such as Auto-Shake and Oscillate. Tune scales the blur. The preview shows a quicker blur unless Full Blur is on.",
+ "description": "Blurs the layer along the way it moves, turns and grows, from its keyframes and from motion effects such as Auto-Shake and Oscillate. Tune scales the blur. On a null it blurs every layer attached to it. The preview shows a quicker blur unless Full Blur is on.",
  "params": [
   {
    "id": "tune",

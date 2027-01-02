@@ -23,6 +23,7 @@ import app.absentmotion.model.KeyScope
 import app.absentmotion.model.Layer
 import app.absentmotion.model.PropRef
 import app.absentmotion.model.Scene
+import app.absentmotion.model.XmlNode
 import app.absentmotion.model.mediaUris
 import app.absentmotion.model.replaceMedia
 import app.absentmotion.model.nestedHostTime
@@ -138,6 +139,8 @@ class EditorState(
             return (whole.focused(path) ?: whole).also { focusFor = whole to path; focusScene = it }
         }
 
+    private var enteredComps: List<XmlNode> = emptyList()
+
     val inGroup: Boolean get() = groupPath.isNotEmpty()
 
     val groupNames: List<String>
@@ -165,6 +168,8 @@ class EditorState(
             exited = group?.id
             if (group != null) ms = hostMsOf(group, outer.fps, ms, enteredMs.getOrNull(i))
         }
+        val left = groupPath.drop(target).zip(enteredComps.drop(target))
+        enteredComps = enteredComps.take(target)
         groupPath = groupPath.take(target)
         app.absentmotion.export.ExportMarks.group = groupPath
         enteredMs = enteredMs.take(target)
@@ -172,6 +177,12 @@ class EditorState(
         frame = scene.frameAt(ms.toInt()).coerceIn(0, maxOf(scene.lastFrame, 0))
         PreviewCache.interaction()
         if (!lookOnly) engine.setScene(scene, timeMs)
+        left.firstOrNull()?.let { (id, before) ->
+            val layer = scene.layer(id)
+            val comp = layer?.comp
+            val inner = layer?.nested
+            if (comp != null && inner != null && inner.node !== before) scene.syncedComp(comp, id, inner).let { next -> if (next.node !== scene.node) edit { next } }
+        }
     }
 
     fun enterGroup(id: Long) {
@@ -188,6 +199,7 @@ class EditorState(
         effectIndex = -1
         keyTarget = null
         enteredMs = enteredMs.take(groupPath.size) + hostMs
+        enteredComps = enteredComps.take(groupPath.size) + inner.node
         groupPath = groupPath + id
         app.absentmotion.export.ExportMarks.group = groupPath
         frame = inner.frameAt(group.nestedTime(hostMs.toDouble(), hostFps, quantize = false).ms.toInt().coerceIn(0, maxOf(inner.totalTime, 0))).coerceIn(0, maxOf(scene.lastFrame, 0))
@@ -334,6 +346,10 @@ class EditorState(
     var splitLayer by mutableStateOf<Long?>(null)
     var textMotions by mutableStateOf(false)
     var curveGuide by mutableStateOf(false)
+    var relightAsk by mutableStateOf<Long?>(null)
+    var compSheet by mutableStateOf<CompAsk?>(null)
+    var cameraHold by mutableStateOf<Long?>(null)
+    internal var curvePick by mutableStateOf<Pair<Any?, Int>>(null to 0)
     var overlaysOpen by mutableStateOf(false)
     internal var studioSheet by mutableStateOf<app.absentmotion.ui.editor.StudioSheet?>(null)
     var assistOpen by mutableStateOf(false)

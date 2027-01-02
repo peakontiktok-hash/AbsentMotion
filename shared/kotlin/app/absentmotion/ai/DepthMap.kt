@@ -23,7 +23,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 enum class DepthLook(@StringRes val title: Int, @StringRes val hint: Int) {
-    Gray(R.string.depth_gray, R.string.depth_gray_hint), Heat(R.string.depth_heat, R.string.depth_heat_hint), Move(R.string.depth_move, R.string.depth_move_hint)
+    Gray(R.string.depth_gray, R.string.depth_gray_hint), Heat(R.string.depth_heat, R.string.depth_heat_hint), Move(R.string.depth_move, R.string.depth_move_hint), Light(R.string.relight_title, R.string.relight_about)
 }
 
 internal const val DEPTH_SIDE = 392
@@ -168,13 +168,13 @@ internal fun Scene.withDepth(original: Layer, depth: MediaDeclaration, look: Dep
     val heat = if (look == DepthLook.Heat) listOf(XmlNode("effect", linkedMapOf("id" to "absent.gradientmap", "hidden" to "false"))) else emptyList()
     val quiet = if (fill.video) listOf(XmlNode(GainRef.name, mapOf("value" to "0"))) else emptyList()
     val map = original.node.with("id", "$mapId").with("label", titled).with(attribute, depth.uri).let { it.copy(children = kept + quiet + heat) }
-    val moving = look == DepthLook.Move
+    val moving = look == DepthLook.Move || look == DepthLook.Light
     val at = layers.indexOfFirst { it.id == original.id }
     val above = if (original.node["clippingMask"] == "true") original.id else layers.drop(at + 1).takeWhile { it.node["clippingMask"] == "true" }.lastOrNull()?.id ?: original.id
     val children = node.children.flatMap { child ->
         val id = child["id"].takeIf { child.name in Scene.LAYER_TAGS }
         when {
-            moving && id == "${original.id}" -> listOf(map, child.copy(children = child.children + depthMove(width * MOVE_SHARE)))
+            moving && id == "${original.id}" -> listOf(map, child.copy(children = child.children + if (look == DepthLook.Light) relight() else depthMove(width * MOVE_SHARE)))
             !moving && id == "$above" -> listOf(child, map)
             else -> listOf(child)
         }
@@ -184,6 +184,10 @@ internal fun Scene.withDepth(original: Layer, depth: MediaDeclaration, look: Dep
     val groupId = added.freeLayerId()
     return added.grouped(setOf(mapId, original.id), null, groupId, listOf(original.label, movingName).filter { it.isNotBlank() }.joinToString(" - ")) to groupId
 }
+
+internal const val RELIGHT = "absent.relight"
+
+private fun relight(): XmlNode = XmlNode("effect", linkedMapOf("id" to RELIGHT, "hidden" to "false"))
 
 private fun depthMove(reach: Float): XmlNode {
     fun property(name: String, type: String, value: String) = XmlNode("property", linkedMapOf("name" to name, "type" to type, "value" to value))

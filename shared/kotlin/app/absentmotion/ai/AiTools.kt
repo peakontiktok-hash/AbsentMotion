@@ -343,7 +343,7 @@ class AiTools(private val context: Context, private val state: EditorState, priv
                     val output = withContext(Dispatchers.IO) { DepthMap.run(context, layer, media, look == DepthLook.Move, report).also { result = it } }
                     ensureActive()
                     check(state.scene.layer(layer.id) == layer) { AppText.get(R.string.ai_layer_changed) }
-                    val (next, shown) = checkNotNull(state.scene.withDepth(layer, output.declaration, look, AppText.get(R.string.depth_title), AppText.get(R.string.depth_move))) { AppText.get(R.string.ai_unable_to_process) }
+                    val (next, shown) = checkNotNull(state.scene.withDepth(layer, output.declaration, look, AppText.get(R.string.depth_title), AppText.get(if (look == DepthLook.Light) R.string.relight_title else R.string.depth_move))) { AppText.get(R.string.ai_unable_to_process) }
                     state.edit { next }
                     state.selectedId = shown
                 } else if (action == AiAction.Video) {

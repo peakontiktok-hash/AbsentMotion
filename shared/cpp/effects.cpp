@@ -1927,7 +1927,7 @@ bool TilesEffect(const std::string& id) { return TilesLayer(id); }
 
 bool SpreadsFromMiddle(const Layer& layer, float t) {
     return std::any_of(layer.effects.begin(), layer.effects.end(), [&](const LayerEffect& e) {
-        if (e.hidden || e.id == "absent.motionblur" || e.id == "absent.shutterblur") return false;
+        if (e.hidden || e.id == "absent.motionblur" || e.id == "absent.shutterblur" || e.id == "absent.smearframe") return false;
         return WrapsLayer(e.id) || e.id == "absent.videofeedback" || e.id == "absent.scatterfield" || e.id == "absent.repeatalongpath" || !Zooms(e, t, nullptr);
     });
 }

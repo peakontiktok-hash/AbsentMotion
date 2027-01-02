@@ -9,6 +9,16 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 ## [Unreleased]
 
 ### Added
+- Graph helper: reads what the layer is doing before it suggests a graph. It looks at the property, whether the layer comes in, leaves, swings, spins or passes through, what a null carries, the time it takes and beat markers, names the reason and offers up to four graphs.
+- Null stack: nulls can be stacked like cameras. Both stacks now start with a ready move: float, handheld, push in, pull back, orbit, crane, whip or bounce.
+- Compositions, a new tool: new compositions with their own size, frame rate and length, precompose with the choice to leave the move and effects outside, settings, solids, and one composition used in several places that changes everywhere.
+- 3D Lighting, a new tool and the 3D Light effect: AI reads the depth of a photo or video and a lamp you can place and keyframe lights it, with shaded sides and shadows.
+- Smear Frames, a new effect: stretches a layer along its move like hand-drawn smear frames.
+- Motion Blur and Smear Frames on a null work on every layer attached to it.
+- Freehand: Bucket fills the closed area you tap, seen over all visible layers, and goes under the lines.
+- Overlays: a library inside the app with openly licensed clips from the Internet Archive, and all of Pexels with your own free key. One press puts a clip on the timeline.
+- Topaz-style: a switch for videos over the usual size, up to 4K.
+- Export: AI detail while exporting, on computers. Sharpen, Upscale 2× or Anime 2×.
 - Assistant: ask in your own words for an effect, a change or a place in the app. It works on the device, shows its steps first and does them as one undo step. An optional Cloudflare server answers harder questions.
 - Composition maker: pick a type and a style, write your words and get a scene with editable layers.
 - Copy a look: reads the colors, shake, flashes, zooms and cuts of a video and rebuilds them with editable effects.
@@ -51,6 +61,11 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 - An added effect that closes the app twice while it loads is set aside, so the app opens again. An effect with a broken shader no longer stops the rest of its pack (#225).
 - A group with a mask shows the layers beneath it through its transparent parts (#198, #226).
 - The effects library keeps smaller pictures in memory on phones with little memory (#225).
+
+### Changed
+- Adjustment Layer no longer carries a Copy Background effect: seeing the layers beneath is built in. Adjustment block is gone from the tools, because it was the same thing with a shorter length; existing ones still work.
+- Pinterest Import opens with a feed and topics.
+- Attaching a layer to a camera explains that it then rides with the camera, with one button to let the camera film it.
 
 ## [6.1.1]
 

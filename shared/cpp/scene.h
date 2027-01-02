@@ -235,6 +235,7 @@ struct Layer {
     std::shared_ptr<const LiveBoneDynamics> liveBones;
     std::shared_ptr<const SpriteController> sprite;
     std::vector<LayerEffect> effects;
+    bool adjust = false;
     Stroke stroke;
     std::shared_ptr<TextLayout> text;
     std::vector<float> textGlyphs;
@@ -365,7 +366,8 @@ bool CastOnto(const Layer& receiver, const Layer& thrower, const Light& light, d
 struct Echo {
     int count = 0;
     float seconds = 0, alpha = 1;
-    bool atop = false, standard = false;
+    bool atop = false, standard = false, smear = false;
+    float taper = 0;
 };
 
 struct TimeSlice {

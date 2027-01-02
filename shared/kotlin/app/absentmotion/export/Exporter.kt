@@ -73,6 +73,10 @@ class Exporter(context: Context, private val engine: EngineThread, private val s
                 when (kind) {
                     ExportKind.Video -> s.fixedFormat(app.absentmotion.platform.platformSdk).let { f ->
                         formatProblem(f, false, app.absentmotion.platform.platformSdk)?.let { throw ExportError(it) }
+                        if (app.absentmotion.platform.PlatformFeatures.desktopAi && f.enhance != ExportEnhance.Off) {
+                            if (ExportDetail.missing(context, f.enhance).isNotEmpty()) note(txt(R.string.export_enhance_loading))
+                            ExportDetail.prepare(context, f.enhance) { progress(it * 0.02f) }
+                        }
                         var started = android.os.SystemClock.elapsedRealtime()
                         var paused = 0L
                         var mix: AudioMix? = null
@@ -97,7 +101,7 @@ class Exporter(context: Context, private val engine: EngineThread, private val s
                         written.verified(kind, scene, f, mix != null, looks).unreadable(mix, scene).also {
                             val (w, h) = exportSize(scene, f.shortSide, even = true)
                             val ms = android.os.SystemClock.elapsedRealtime() - started - paused
-                            ExportTimes(context).record(ExportRecord(f.codec, w, h, f.fps, frameCount(scene, f.fps), ms.coerceAtLeast(1), f.interpolation))
+                            if (f.enhance == ExportEnhance.Off) ExportTimes(context).record(ExportRecord(f.codec, w, h, f.fps, frameCount(scene, f.fps), ms.coerceAtLeast(1), f.interpolation))
                         }
                     }
                     ExportKind.Audio -> {

@@ -377,6 +377,7 @@ internal fun EditorTools(state: EditorState, scope: kotlinx.coroutines.Coroutine
                     }) { close() }
                 }
                 18 -> app.absentmotion.ui.home.CameraTrackScreen(state) { close() }
+                20 -> app.absentmotion.ui.home.OverlayImportScreen(state, { close(); state.overlaysOpen = true }) { close() }
             }
         }
     }

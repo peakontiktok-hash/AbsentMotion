@@ -158,12 +158,22 @@ class SoundSearch(private val state: EditorState, private val context: Context, 
     fun close() { folder.deleteRecursively() }
 }
 
+internal val PinTopics = listOf("anime edit", "aesthetic background", "manga panels", "cinematic photography", "graphic design poster", "anime pfp", "neon city", "texture overlay", "typography design", "nature wallpaper")
+
 class PinSearch(private val state: EditorState, private val context: Context, private val scope: CoroutineScope, private val pages: suspend (String, String?) -> PinPage = ::searchPins,
                 private val add: suspend (PinItem) -> String? = { addPinToTimeline(context, state, it) }) {
     private var searching: Job? = null
     private var next: String? = null
     var query by mutableStateOf("")
         private set
+    var topic by mutableStateOf(PinTopics[(System.currentTimeMillis() / 86_400_000L % PinTopics.size).toInt()])
+        private set
+
+    fun feed(next: String = topic) {
+        if (query.isNotBlank() || next == topic && (found.isNotEmpty() || busy)) return
+        topic = next
+        restart(0)
+    }
     var found by mutableStateOf(emptyList<PinItem>())
         private set
     var pagesLoaded by mutableIntStateOf(0)
@@ -182,15 +192,19 @@ class PinSearch(private val state: EditorState, private val context: Context, pr
     fun type(text: String) {
         if (text == query) return
         query = text
+        restart(if (text.isBlank()) 0 else TypingPause)
+    }
+
+    private fun restart(wait: Long) {
         searching?.cancel()
         failed = false
         more = false
         next = null
         pagesLoaded = 0
         found = emptyList()
-        busy = text.isNotBlank()
-        if (busy) searching = scope.launch {
-            delay(TypingPause)
+        busy = true
+        searching = scope.launch {
+            delay(wait)
             load()
         }
     }
@@ -202,7 +216,7 @@ class PinSearch(private val state: EditorState, private val context: Context, pr
     }
 
     private suspend fun load() {
-        val result = try { pages(query, next) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        val result = try { pages(query.ifBlank { topic }, next) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
         if (result != null) {
             found = (found + result.items).distinctBy { it.id }
             next = result.next
@@ -223,6 +237,78 @@ class PinSearch(private val state: EditorState, private val context: Context, pr
                 if (problem == null) state.leaveTools()
             } finally { adding = null }
         }
+    }
+}
+
+internal suspend fun addOverlayToTimeline(context: Context, state: EditorState, item: app.absentmotion.media.OverlayItem): String? =
+    importToTimeline(context, state, "overlay-import", R.string.overlay_failed) { app.absentmotion.media.downloadOverlay(item, it) }.also { problem ->
+        val id = state.selectedId
+        if (problem == null && id != null) state.edit { scene -> scene.asOverlay(id, item.green) }
+    }
+
+internal fun app.absentmotion.model.Scene.asOverlay(id: Long, green: Boolean): app.absentmotion.model.Scene = update(id) { layer ->
+    val half = layer.prop("size")?.takeIf { it.size >= 2 && it[0] > 0 && it[1] > 0 }
+    val fit = half?.let { maxOf(width / 2f / it[0], height / 2f / it[1]) } ?: 1f
+    val placed = layer.withTransform("location", width / 2f, height / 2f, 0f).withTransform("scale", fit, fit)
+    if (!green) placed.copy(node = placed.node.with("blending", "screen")) else placed
+}
+
+internal class OverlaySearch(private val context: Context, private val scope: CoroutineScope, private val pages: suspend (String, Int) -> app.absentmotion.media.OverlayPage, private val add: suspend (app.absentmotion.media.OverlayItem) -> String?) {
+    private var searching: Job? = null
+    private var page = 0
+    var topic by mutableStateOf(app.absentmotion.media.OverlayTopics.first().second)
+        private set
+    var query by mutableStateOf("")
+        private set
+    var found by mutableStateOf(emptyList<app.absentmotion.media.OverlayItem>())
+        private set
+    var pagesLoaded by mutableIntStateOf(0)
+        private set
+    var more by mutableStateOf(false)
+        private set
+    var busy by mutableStateOf(true)
+        private set
+    var failed by mutableStateOf(false)
+        private set
+    var adding by mutableStateOf<String?>(null)
+        private set
+    var problem by mutableStateOf<String?>(null)
+        private set
+
+    init { restart(0) }
+
+    fun type(text: String) { if (text != query) { query = text; restart(TypingPause) } }
+
+    fun pick(next: String) { query = ""; topic = next; restart(0) }
+
+    fun refresh() = restart(0)
+
+    private fun restart(wait: Long) {
+        searching?.cancel()
+        busy = true
+        failed = false
+        more = false
+        found = emptyList()
+        page = 0
+        searching = scope.launch { delay(wait); load() }
+    }
+
+    fun loadMore() { if (more && !busy) { busy = true; searching = scope.launch { load() } } }
+
+    private suspend fun load() {
+        val result = try { pages(query.ifBlank { topic }, page + 1) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        val before = found.size
+        if (result != null) { found = (found + result.items).distinctBy { it.id }; page++; pagesLoaded++ }
+        more = result?.more == true && found.size > before
+        failed = result == null
+        busy = false
+    }
+
+    fun add(item: app.absentmotion.media.OverlayItem, done: () -> Unit) {
+        if (adding != null) return
+        adding = item.id
+        problem = null
+        scope.launch { try { problem = add.invoke(item); if (problem == null) done() } finally { adding = null } }
     }
 }
 

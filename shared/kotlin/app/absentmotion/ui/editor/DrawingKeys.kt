@@ -59,6 +59,7 @@ object DrawingKeys {
             Key.B -> mode.pick(DrawTool.Brush)
             Key.P -> mode.pick(DrawTool.Pen)
             Key.F -> mode.pick(DrawTool.Fill)
+            Key.G -> mode.pick(DrawTool.Bucket)
             Key.E -> mode.pick(DrawTool.Eraser)
             in digits -> mode.opacity((digits.indexOf(event.key) + 1) / 10f)
             else -> return false

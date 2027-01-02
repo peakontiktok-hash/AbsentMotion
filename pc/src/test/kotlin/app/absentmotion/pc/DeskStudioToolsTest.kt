@@ -154,9 +154,16 @@ class DeskStudioToolsTest {
         ui.onNodeWithTag("curve-helper").performClick()
         settle(2)
         shot("graph-helper")
-        ui.onNodeWithTag("curve-apply-next").performClick()
+        ui.onNodeWithTag("curve-choice-1").assertExists()
+        ui.onNodeWithTag("curve-apply").performClick()
         settle(2)
-        keys().joins(2).let { assertTrue("${it.start} ${it.end}", it.startsSmooth && it.endsSmooth) }
+        val first = keys()[2].e
+        assertTrue(first != null)
+        ui.onNodeWithTag("curve-choice-1").performClick()
+        settle(1)
+        ui.onNodeWithTag("curve-apply").performClick()
+        settle(2)
+        assertTrue(keys()[2].e != first)
         shot("graph-helper-flow")
         ui.onNodeWithTag("curve-smooth-all").performClick()
         settle(2)
@@ -205,7 +212,7 @@ class DeskStudioToolsTest {
             if (tones.max() - tones.min() < 24) blank += overlay.id
         }
         ImageIO.write(sheet, "png", dir.resolve("overlays.png"))
-        ui.runOnIdle { editor.openTool("overlays", null) }
+        ui.runOnIdle { editor.overlaysOpen = true }
         settle(6)
         shot("overlay-sheet")
         val before = editor.scene.layers.size

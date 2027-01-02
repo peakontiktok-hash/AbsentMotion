@@ -242,9 +242,8 @@ class NativeFixesTest {
         assertEquals(0xff00ff00.toInt(), pixels[20 * 200 + 170])
     }
 
-    @Test fun anAdjustmentBlockChangesWhatIsBeneathIt() {
-        val look = XmlNode("effect", mapOf("id" to "absent.backdrop"), listOf(XmlNode("property", mapOf("name" to "mask", "type" to "bool", "value" to "true"))))
-        val block = app.absentmotion.editor.adjustmentBlock(mapOf("id" to "2", "startTime" to "0", "endTime" to "999"), 200, 200, look)
+    @Test fun anAdjustmentLayerChangesWhatIsBeneathIt() {
+        val block = app.absentmotion.editor.adjustmentSheet(mapOf("id" to "2", "startTime" to "0", "endTime" to "999"), 200, 200)
         fun scene(effect: String) = """<scene width="200" height="200" totalTime="999" fps="30" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="999" fillType="color" s=".rect"><transform><location value="100,100,0" /></transform><fillColor value="#ffff0000" /><property name="size" type="vec2" value="50,50" /></shape>""" +
             block.copy(children = block.children + listOfNotNull(effect.takeIf { it.isNotEmpty() }?.let { XmlNode("effect", mapOf("id" to it)) })).toXml().substringAfter("?>") + "</scene>"
         val plain = shot(scene(""), 200)

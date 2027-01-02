@@ -96,7 +96,20 @@ internal class SmartRegion(private val picture: EdgePicture, tolerance: Float = 
         }
     }
 
-    fun outlines(tolerance: Float = 0.7f): List<FloatArray> {
+    fun pour(x: Float, y: Float, grow: Int) {
+        dab(x, y, 1e9f)
+        if (maxX < 0) return
+        repeat(grow) {
+            val before = inside.copyOf()
+            for (cy in maxOf(0, minY - 1)..minOf(h - 1, maxY + 1)) for (cx in maxOf(0, minX - 1)..minOf(w - 1, maxX + 1)) {
+                val i = cy * w + cx
+                if (!before[i] && (cx > 0 && before[i - 1] || cx < w - 1 && before[i + 1] || cy > 0 && before[i - w] || cy < h - 1 && before[i + w])) inside[i] = true
+            }
+            minX = maxOf(0, minX - 1); minY = maxOf(0, minY - 1); maxX = minOf(w - 1, maxX + 1); maxY = minOf(h - 1, maxY + 1)
+        }
+    }
+
+    fun outlines(tolerance: Float = 0.7f, holes: Boolean = false): List<FloatArray> {
         if (maxX < 0) return emptyList()
         val bx = minX - 1
         val by = minY - 1
@@ -123,7 +136,7 @@ internal class SmartRegion(private val picture: EdgePicture, tolerance: Float = 
                 open[tail++] = j
             }
         }
-        for (k in solid.indices) if (!outside[k]) solid[k] = true
+        if (!holes) for (k in solid.indices) if (!outside[k]) solid[k] = true
         val gw = bw + 1
         val out = IntArray(gw * (bh + 1))
         fun filled(x: Int, y: Int) = x in 0 until bw && y in 0 until bh && solid[y * bw + x]
@@ -192,6 +205,54 @@ private fun simplified(p: FloatArray, tolerance: Float): FloatArray {
     reduce(far, n)
     return (0 until n).filter { keep[it] }.flatMap { listOf(p[2 * it], p[2 * it + 1]) }.toFloatArray()
 }
+
+internal fun bridged(loops: List<FloatArray>, smallest: Float = 6f): List<FloatArray> {
+    val outers = loops.filter { area(it) > 0 }.sortedBy { area(it) }.map { it to ArrayList<FloatArray>() }
+    for (hole in loops) {
+        if (area(hole) >= 0 || abs(area(hole)) < smallest) continue
+        outers.firstOrNull { (outer, _) -> area(outer) > abs(area(hole)) && inLoop(outer, hole[0] + 0.01f, hole[1] + 0.01f) }?.second?.add(hole)
+    }
+    return outers.filter { area(it.first) >= smallest }.map { (outer, holes) -> holes.sortedBy { h -> (h.indices step 2).minOf { h[it] } }.fold(outer) { ring, hole -> joined(ring, hole) } }
+}
+
+private fun inLoop(p: FloatArray, x: Float, y: Float): Boolean {
+    var inside = false
+    var j = p.size - 2
+    for (i in p.indices step 2) {
+        if ((p[i + 1] > y) != (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) inside = !inside
+        j = i
+    }
+    return inside
+}
+
+private fun joined(ring: FloatArray, hole: FloatArray): FloatArray {
+    var a = 0
+    var b = 0
+    var best = Float.MAX_VALUE
+    for (i in ring.indices step 2) for (j in hole.indices step 2) { val d = hypot(ring[i] - hole[j], ring[i + 1] - hole[j + 1]); if (d < best) { best = d; a = i; b = j } }
+    val turned = hole.copyOfRange(b, hole.size) + hole.copyOfRange(0, b) + floatArrayOf(hole[b], hole[b + 1])
+    return ring.copyOfRange(0, a + 2) + turned + ring.copyOfRange(a, ring.size)
+}
+
+internal suspend fun EditorState.pourAt(sceneX: Float, sceneY: Float, toLayer: Matrix, tolerance: Float, timeMs: Int): List<List<StrokePoint>> {
+    val shown = scene
+    val k = minOf(2f, POUR_SIDE / maxOf(shown.width, shown.height).coerceAtLeast(1))
+    val w = (shown.width * k).roundToInt().coerceAtLeast(1)
+    val h = (shown.height * k).roundToInt().coerceAtLeast(1)
+    val xml = Scene(shown.node.with("bgcolor", "#00000000")).toXml()
+    val pixels = runCatching { engine.exportSession(xml) { still(timeMs, w, h) } }.getOrNull() ?: return emptyList()
+    return kotlinx.coroutines.withContext(Dispatchers.Default) {
+        val region = SmartRegion(EdgePicture(w, h, pixels, k), tolerance)
+        region.pour(sceneX * w / shown.width, sceneY * h / shown.height, 1)
+        bridged(region.outlines(0.6f, holes = true)).map { loop ->
+            val at = FloatArray(loop.size) { if (it % 2 == 0) loop[it] * shown.width / w else loop[it] * shown.height / h }
+            toLayer.mapPoints(at)
+            at.toList().chunked(2) { StrokePoint(it[0], it[1], 1f) }
+        }
+    }
+}
+
+private const val POUR_SIDE = 2048f
 
 internal class SmartStroke(
     scope: CoroutineScope, picture: Deferred<EdgePicture?>, toScene: Matrix, sceneRadius: Float,

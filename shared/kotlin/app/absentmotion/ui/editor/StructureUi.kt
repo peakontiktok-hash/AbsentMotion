@@ -79,7 +79,7 @@ import app.absentmotion.editor.addCamera
 import app.absentmotion.editor.addCamera3d
 import app.absentmotion.editor.addLight
 import app.absentmotion.editor.addEmptyGroup
-import app.absentmotion.editor.addAdjustmentBlock
+import app.absentmotion.editor.CompAsk
 import app.absentmotion.editor.addModel
 import app.absentmotion.editor.addNull
 import app.absentmotion.editor.alignSelection
@@ -220,7 +220,7 @@ private fun ObjectTiles(state: EditorState, reading: Boolean, pick: () -> Unit, 
             ObjectTile(stringResource(R.string.text_to_speech), ChromeIcons.Captions, tile, onClick = speak)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ObjectTile(stringResource(R.string.adjustment_block), PanelIcons.Effects, tile) { state.addAdjustmentBlock() }
+            ObjectTile(stringResource(R.string.comp_title), SelectionIcons.Group, tile) { state.compSheet = CompAsk.List }
             ObjectTile(stringResource(R.string.model_catalog), ChromeIcons.Model3d, tile) { state.toolOpen = 13 }
             ObjectTile(stringResource(R.string.camera_3d), PanelIcons.Camera, tile, enabled = !state.inGroup) { state.addCamera3d() }
             ObjectTile(stringResource(R.string.adjustment_layer), PanelIcons.Effects, tile) { state.addAdjustmentLayer() }

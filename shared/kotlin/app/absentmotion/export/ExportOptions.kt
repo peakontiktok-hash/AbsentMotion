@@ -188,6 +188,8 @@ data class Smoothing(
     }
 }
 
+enum class ExportEnhance(@StringRes val label: Int, val shrink: Int) { Off(R.string.export_enhance_off, 1), Clean(R.string.export_enhance_clean, 1), Detail(R.string.export_enhance_up, 2), Anime(R.string.export_enhance_anime, 2) }
+
 data class ExportSettings(
     val shortSide: Int,
     val fps: Int,
@@ -205,6 +207,7 @@ data class ExportSettings(
     val bitrate: Int = 0,
     val hardwareInterpolation: Boolean = false,
     val transparent: Boolean = false,
+    val enhance: ExportEnhance = ExportEnhance.Off,
 ) {
     val smoothing: Smoothing get() = Smoothing(interpolation, interpolationLevel, motionBlur)
     val clear: Boolean get() = transparent && canBeClear(container, codec)

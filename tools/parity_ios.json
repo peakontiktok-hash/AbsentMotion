@@ -61,7 +61,7 @@
     "ui/editor/CameraStackSheet.kt": {
       "swift": [],
       "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "c18ae86897d0"
+      "hash": "a63067568311"
     },
     "ui/editor/CameraUi.kt": {
       "swift": ["Editor/MotionSheets.swift", "Editor/Preview.swift"],
@@ -75,6 +75,11 @@
       "swift": ["Core/Icon.swift"],
       "hash": "e0577ec92285"
     },
+    "ui/editor/CompSheet.kt": {
+      "swift": [],
+      "reason": "Compositions are not built on iPhone yet",
+      "hash": "60d2fe624435"
+    },
     "ui/editor/CropOverlay.kt": {
       "swift": ["Editor/Preview.swift", "Panels/CropPanel.swift"],
       "hash": "8834e784f57e"
@@ -85,7 +90,7 @@
     },
     "ui/editor/DrawingEditor.kt": {
       "swift": ["Editor/DrawingEditor.swift"],
-      "hash": "35bcc58bb2cf"
+      "hash": "75ef8d97160e"
     },
     "ui/editor/EditorMenus.kt": {
       "swift": ["Editor/EditorMenus.swift", "Editor/ProjectSettings.swift", "Editor/TimelineMenu.swift"],
@@ -93,7 +98,7 @@
     },
     "ui/editor/EditorScreen.kt": {
       "swift": ["Editor/EditorScreen.swift"],
-      "hash": "f90ca6253266"
+      "hash": "df0635e25bec"
     },
     "ui/editor/EditorTopBar.kt": {
       "swift": ["Editor/EditorTopBar.swift"],
@@ -121,11 +126,11 @@
     },
     "ui/editor/HistoryNotes.kt": {
       "swift": ["Editor/HistoryNotes.swift"],
-      "hash": "0c0626e0b2d8"
+      "hash": "32bfd2a326a8"
     },
     "ui/editor/LayerTools.kt": {
       "swift": ["Panels/LayerTools.swift", "Panels/LayerPanel.swift"],
-      "hash": "ab774d8ddd53"
+      "hash": "fc021c763ca3"
     },
     "ui/editor/LevelMeter.kt": {
       "swift": ["Editor/PlayBar.swift"],
@@ -174,7 +179,7 @@
     "ui/editor/OverlaySheet.kt": {
       "swift": [],
       "reason": "Walk in the 3D view is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "b6cbd9c49822"
+      "hash": "c80c6b475bac"
     },
     "ui/editor/PasteStylePanel.kt": {
       "swift": ["Editor/PasteStylePanel.swift"],
@@ -261,7 +266,7 @@
     },
     "ui/editor/StructureUi.kt": {
       "swift": ["Editor/StructureUi.swift"],
-      "hash": "107927d70fd8"
+      "hash": "bf33fe854233"
     },
     "ui/editor/StudioSheets.kt": {
       "swift": [],
@@ -312,7 +317,7 @@
     },
     "ui/editor/desk/DeskLibrary.kt": {
       "swift": ["Editor/DeskEditor.swift"],
-      "hash": "df783bfdc6b8"
+      "hash": "11c1f9d45752"
     },
     "ui/editor/desk/DeskMedia.kt": {
       "swift": ["Editor/MediaTab.swift", "Editor/AudioTab.swift"],
@@ -345,7 +350,7 @@
     },
     "ui/editor/effects/AiBrowser.kt": {
       "swift": ["Effects/AiBrowser.swift", "Effects/AiSetupDialogs.swift"],
-      "hash": "8ef1e8fa3021"
+      "hash": "6825b5c7cf3f"
     },
     "ui/editor/effects/AiMarkRow.kt": {
       "swift": ["Panels/EffectsPanel.swift"],
@@ -428,7 +433,7 @@
     "ui/editor/panels/CurveHelperStrip.kt": {
       "swift": [],
       "reason": "the graph helper is not built on iPhone yet; tools/parity.json lists it as missing",
-      "hash": "93ee212998c5"
+      "hash": "3eb2328fdfdf"
     },
     "ui/editor/panels/EasingIcons.kt": {
       "swift": ["Panels/EasingPanel.swift"],
@@ -536,7 +541,7 @@
     },
     "ui/export/ExportScreen.kt": {
       "swift": ["Export/ExportScreen.swift"],
-      "hash": "412121f3e02a"
+      "hash": "c1140e03ec84"
     },
     "ui/export/SmoothingHelp.kt": {
       "swift": ["Export/ExportScreen.swift"],
@@ -742,7 +747,7 @@
     },
     "ui/home/WebImportScreens.kt": {
       "swift": ["Tools/WebImportScreens.swift"],
-      "hash": "17777a88fe0b"
+      "hash": "18091d63a918"
     },
     "ui/home/WhatsNew.kt": {
       "swift": ["Home/WhatsNew.swift"],
@@ -801,7 +806,7 @@
     "project_link_open_with": "lets Android choose between two installed apps for the same link; the iPhone app is not registered for that website",
     "the iPhone camera is the system camera with its own texts, flash and switch; the self-timer is added to it in Core/Native.swift": ["camera_access", "camera_allow", "camera_auto", "camera_close", "camera_discard_text", "camera_discard_title", "camera_error_photo", "camera_error_save_photo", "camera_error_save_video", "camera_error_start_recording", "camera_flash", "camera_keep_recording", "camera_off", "camera_on", "camera_permission_explain", "camera_photo", "camera_switch", "camera_take_photo", "camera_video", "no_camera_was_found_on_this", "no_sound_microphone_access_is_off"],
     "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view": ["camera_stack_add_drift", "camera_stack_build", "camera_stack_flow", "camera_stack_no", "camera_stack_text", "camera_track_add", "camera_track_done", "camera_track_pan", "camera_track_pick", "camera_track_running", "camera_window", "clarity_auto_hint", "clarity_compression", "clarity_halo", "clarity_manual_hint", "clarity_noise", "curve_apply", "curve_apply_next", "curve_smooth_all", "limb_done", "limb_hint", "limb_no_tips", "overlay_more", "space_depth", "text_motion_space", "top_map", "topaz_after", "topaz_before", "topaz_credit", "walk_mode"],
-    "The assistant, composition maker and editing together are only on Android and computers for now.": ["assist_about", "assist_add", "assist_added", "assist_cloud", "assist_cloud_about", "assist_cloud_off", "assist_cloud_on", "assist_cloud_use", "assist_comp_group", "assist_comp_media", "assist_comp_more", "assist_comp_tap", "assist_comp_words", "assist_do", "assist_filtered", "assist_hint", "assist_look_about", "assist_look_apply", "assist_look_colors", "assist_look_failed", "assist_look_found", "assist_look_moves", "assist_look_pick", "assist_look_reading", "assist_look_timing", "assist_nothing_done", "assist_open", "assist_say_comp", "assist_say_found", "assist_say_layer", "assist_say_look", "assist_say_none", "assist_say_plan", "assist_send", "assist_thinking", "assist_undo", "cloud_code", "cloud_server", "photo3d_about", "photo3d_camera", "photo3d_layers", "photo3d_need", "rig_best", "rig_best_about", "rig_blink", "rig_breathe", "rig_cut", "rig_done", "rig_hair", "rig_head_moves", "rig_make", "rig_no_names", "rig_pick", "rig_quick", "rig_quick_about", "rig_talk", "rig_title", "room_about", "room_chat_about", "room_code", "room_copy", "room_copy_goes", "room_end", "room_join", "room_join_about", "room_join_title", "room_keep", "room_keep_out", "room_knock", "room_knock_about", "room_leave", "room_let_in", "room_name", "room_over_title", "room_remove", "room_said_no", "room_share", "room_start", "room_waiting", "room_write", "room_you", "studio_download", "styleart_about", "styleart_colors", "styleart_other", "styleart_pick", "styleart_strength"]
+    "The assistant, composition maker and editing together are only on Android and computers for now.": ["assist_about", "assist_add", "assist_added", "assist_cloud", "assist_cloud_about", "assist_cloud_off", "assist_cloud_on", "assist_cloud_use", "assist_comp_group", "assist_comp_media", "assist_comp_more", "assist_comp_tap", "assist_comp_words", "assist_do", "assist_filtered", "assist_hint", "assist_look_about", "assist_look_apply", "assist_look_colors", "assist_look_failed", "assist_look_found", "assist_look_moves", "assist_look_pick", "assist_look_reading", "assist_look_timing", "assist_nothing_done", "assist_open", "assist_say_comp", "assist_say_found", "assist_say_layer", "assist_say_look", "assist_say_none", "assist_say_plan", "assist_send", "assist_thinking", "assist_undo", "camera_hold_film", "camera_hold_keep", "camera_hold_text", "camera_hold_title", "cloud_code", "cloud_server", "comp_clear", "comp_copy", "comp_create", "comp_create_open", "comp_leave", "comp_leave_one", "comp_leave_text", "comp_list", "comp_move_all", "comp_move_all_text", "comp_name_new", "comp_new", "comp_none", "comp_open", "comp_pick_layers", "comp_precompose", "comp_rate", "comp_seconds", "comp_settings", "comp_size", "comp_use_again", "draw_bucket_reach", "enhance_big", "enhance_big_size", "enhance_big_text", "export_enhance", "export_enhance_get", "export_enhance_hint", "null_stack_text", "overlay_built_in", "overlay_hint", "overlay_hint_pexels", "overlay_key_add", "overlay_key_change", "overlay_key_get", "overlay_key_text", "overlay_search", "photo3d_about", "photo3d_camera", "photo3d_layers", "photo3d_need", "rig_best", "rig_best_about", "rig_blink", "rig_breathe", "rig_cut", "rig_done", "rig_hair", "rig_head_moves", "rig_make", "rig_no_names", "rig_pick", "rig_quick", "rig_quick_about", "rig_talk", "rig_title", "room_about", "room_chat_about", "room_code", "room_copy", "room_copy_goes", "room_end", "room_join", "room_join_about", "room_join_title", "room_keep", "room_keep_out", "room_knock", "room_knock_about", "room_leave", "room_let_in", "room_name", "room_over_title", "room_remove", "room_said_no", "room_share", "room_start", "room_waiting", "room_write", "room_you", "studio_download", "styleart_about", "styleart_colors", "styleart_other", "styleart_pick", "styleart_strength"]
   },
   "empty": {
     "captionCpuLevel": "picks an ARM instruction level for Android; iPhones use one build",
@@ -830,11 +835,15 @@
     "clarityAsk": "set by the Clarity tool, which the iPhone does not list yet",
     "textMotions": "set by the Text Animations tool, which the iPhone does not list yet",
     "cameraFollow": "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view",
-    "overlaysOpen": "not built on iPhone yet: Character Split, 3D Camera Track, Clarity, the graph helper, Text Animations and Walk in the 3D view",
     "assistOpen": "not built on iPhone yet: the assistant and editing together",
     "assistTab": "not built on iPhone yet: the assistant and editing together",
     "mediaDone": "not built on iPhone yet: the assistant and editing together",
     "mediaTotal": "not built on iPhone yet: the assistant and editing together",
-    "studioSheet": "not built on iPhone yet: character rig, photo to 3D and style transfer"
+    "studioSheet": "not built on iPhone yet: character rig, photo to 3D and style transfer",
+    "cameraHold": "the camera notice is not built on iPhone yet",
+    "compSheet": "compositions are not built on iPhone yet",
+    "pour": "the bucket is not built on iPhone yet",
+    "relightAsk": "3D Lighting is not built on iPhone yet",
+    "topic": "the topic chips are not built on iPhone yet"
   }
 }

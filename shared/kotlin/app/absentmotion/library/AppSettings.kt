@@ -346,6 +346,12 @@ class AppSettings(internal val context: Context) {
         get() = assistCloudState
         set(value) { assistCloudState = value; prefs.edit().putBoolean("assistCloud", value).apply() }
 
+    private var pexelsKeyState by mutableStateOf(prefs.getString("pexelsKey", "")!!)
+
+    var pexelsKey: String
+        get() = pexelsKeyState
+        set(value) { pexelsKeyState = value; prefs.edit().putString("pexelsKey", value).apply() }
+
     private var cloudServerState by mutableStateOf(prefs.getString("cloudServer", "")!!)
 
     var cloudServer: String

@@ -29,6 +29,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -57,6 +59,8 @@ import app.absentmotion.media.PinItem
 import app.absentmotion.media.SOUND_SITE
 import app.absentmotion.media.SoundItem
 import app.absentmotion.media.pinPicture
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.editor.ChromeIcons
 import app.absentmotion.ui.editor.FontBrowser
@@ -165,6 +169,8 @@ internal fun PinImportView(search: PinSearch, picture: suspend (String) -> Image
     ToolSheet(stringResource(R.string.pin_import), onClose, scrollable = false) {
         ImportSearch(HomeIcons.Pin, search.query, stringResource(R.string.pin_import_search), search.busy, search::type)
         ImportNote(search.problem, stringResource(R.string.pin_import_hint), "pinterest.com", PIN_SITE)
+        LaunchedEffect(search) { search.feed() }
+        if (search.query.isBlank()) TopicRow(PinTopics.map { it to it.replaceFirstChar(Char::uppercase) }, search.topic) { search.feed(it) }
         LazyVerticalGrid(GridCells.Adaptive(148.dp), Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(search.found, key = { it.id }) { pin ->
                 val shown by produceState(pin.picture?.let(pictures::get), pin.picture) {
@@ -177,6 +183,62 @@ internal fun PinImportView(search: PinSearch, picture: suspend (String) -> Image
             if (!search.busy && !search.more && search.found.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                 NothingFound(stringResource(if (search.query.isBlank()) R.string.pin_import_about else if (search.failed) R.string.pin_import_failed else R.string.pin_import_empty))
             }
+        }
+    }
+}
+
+@Composable
+private fun TopicPill(name: String, on: Boolean, pick: () -> Unit) = Text(name, Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Am.Accent else Am.Card).clickable(onClick = pick).padding(horizontal = 14.dp, vertical = 8.dp), color = if (on) Am.OnAccent else Am.Navy, fontSize = 13.sp, maxLines = 1)
+
+@Composable
+private fun TopicRow(topics: List<Pair<String, String>>, chosen: String?, pick: (String) -> Unit) =
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
+        for ((id, name) in topics) TopicPill(name, id == chosen) { pick(id) }
+    }
+
+@Composable
+internal fun OverlayImportScreen(state: EditorState, onBuiltIn: () -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings = app.absentmotion.platform.LocalAppSettings.current
+    val search = remember { OverlaySearch(context, scope, { text, page -> app.absentmotion.media.searchOverlays(text, page, settings.pexelsKey) }) { addOverlayToTimeline(context, state, it) } }
+    OverlayImportView(search, settings.pexelsKey, { settings.pexelsKey = it; search.refresh() }, { url -> app.absentmotion.media.overlayPicture(url)?.let { withContext(Dispatchers.Default) { decodeCommunityThumb(it) } } }, onBuiltIn) { state.addOpen = false; onClose() }
+}
+
+@Composable
+internal fun OverlayImportView(search: OverlaySearch, key: String, onKey: (String) -> Unit, picture: suspend (String) -> ImageBitmap?, onBuiltIn: () -> Unit, onClose: () -> Unit) {
+    val pictures = remember { HashMap<String, ImageBitmap>() }
+    ToolSheet(stringResource(R.string.overlay_title), onClose, scrollable = false) {
+        ImportSearch(app.absentmotion.ui.editor.PanelIcons.Effects, search.query, stringResource(R.string.overlay_search), search.busy, search::type)
+        val links = LocalUriHandler.current
+        val pexels = key.isNotBlank()
+        ImportNote(search.problem, stringResource(if (pexels) R.string.overlay_hint_pexels else R.string.overlay_hint), if (pexels) "pexels.com" else "archive.org", if (pexels) app.absentmotion.media.PEXELS_SITE else app.absentmotion.media.ARCHIVE_SITE)
+        var typing by remember { mutableStateOf(false) }
+        var typed by remember { mutableStateOf(key) }
+        if (!typing) Text(stringResource(if (pexels) R.string.overlay_key_change else R.string.overlay_key_add), Modifier.padding(bottom = 8.dp).clip(RoundedCornerShape(8.dp)).clickable { typing = true }.padding(vertical = 4.dp).testTag("overlay-key"), color = Am.Accent, fontSize = 13.sp)
+        else Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.overlay_key_text), color = Am.HomeDim, fontSize = 12.sp, lineHeight = 16.sp)
+            BasicTextField(typed, { typed = it.trim().take(120) }, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Am.Card).padding(12.dp), textStyle = TextStyle(color = Am.Navy, fontSize = 15.sp).withUiFont(), singleLine = true, cursorBrush = SolidColor(Am.Accent))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TopicPill(stringResource(R.string.overlay_key_get), false) { runCatching { links.openUri(app.absentmotion.media.PEXELS_KEYS) } }
+                TopicPill(stringResource(R.string.done), true) { typing = false; onKey(typed) }
+            }
+        }
+        TopicRow(listOf("" to stringResource(R.string.overlay_built_in)) + app.absentmotion.media.OverlayTopics.map { it.second to stringResource(it.first) }, search.topic.takeIf { search.query.isBlank() }) { if (it.isEmpty()) onBuiltIn() else search.pick(it) }
+        LazyVerticalGrid(GridCells.Adaptive(190.dp), Modifier.weight(1f).testTag("overlay-web"), contentPadding = PaddingValues(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(search.found, key = { it.id }) { item ->
+                val shown by produceState(item.picture?.let(pictures::get), item.picture) { val url = item.picture; if (value == null && url != null) value = picture(url)?.also { pictures[url] = it } }
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Am.Card).clickable(enabled = search.adding == null) { search.add(item, onClose) }.testTag("overlay-item")) {
+                    Box(Modifier.fillMaxWidth().height(110.dp).background(Color.Black), Alignment.Center) { shown?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+                    Column(Modifier.padding(10.dp)) {
+                        Text(item.title, color = Am.Navy, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(item.credit, Modifier.clickable { runCatching { links.openUri(item.page) } }, color = Am.HomeDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        AddPill(search.adding == item.id, search.adding == null, Modifier.fillMaxWidth().padding(top = 8.dp)) { search.add(item, onClose) }
+                    }
+                }
+            }
+            if (search.more) item(key = "more-${search.pagesLoaded}", span = { GridItemSpan(maxLineSpan) }) { NextPage(search::loadMore) }
+            if (!search.busy && search.found.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { NothingFound(stringResource(if (search.failed) R.string.overlay_failed else R.string.pin_import_empty)) }
         }
     }
 }

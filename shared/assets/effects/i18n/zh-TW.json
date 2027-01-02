@@ -8443,6 +8443,48 @@
     }
    }
   },
+  "relight": {
+   "description": "Lights the layer from a lamp you can place and move in 3D. Reads the shape of the picture from a depth map on the layer beneath, which the 3D Lighting tool makes for you, so faces and objects get real light and shadow sides.",
+   "name": "3D Light",
+   "params": {
+    "ambient": {
+     "label": "環境光"
+    },
+    "ambientColor": {
+     "label": "Ambient Color"
+    },
+    "flip": {
+     "label": "Flip Depth"
+    },
+    "glow": {
+     "label": "光暈"
+    },
+    "height": {
+     "label": "光源高度"
+    },
+    "intensity": {
+     "label": "強度"
+    },
+    "light": {
+     "label": "Light Position"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "reach": {
+     "label": "Reach"
+    },
+    "relief": {
+     "label": "Relief"
+    },
+    "shadow": {
+     "label": "陰影"
+    },
+    "shine": {
+     "label": "光澤"
+    }
+   }
+  },
   "reorient360": {
    "aliases": [
     "360°球體重新定向"
@@ -9256,6 +9298,24 @@
     },
     "length": {
      "label": "長度"
+    }
+   }
+  },
+  "smearframe": {
+   "description": "Stretches the layer along the way it moves, like the smear frames of hand-drawn animation. Works like Motion Blur but stays solid instead of blurry, and only shows while the layer moves fast. On a null it smears every layer attached to it.",
+   "name": "Smear Frames",
+   "params": {
+    "detail": {
+     "label": "細節"
+    },
+    "fade": {
+     "label": "淡化"
+    },
+    "length": {
+     "label": "長度"
+    },
+    "taper": {
+     "label": "Taper"
     }
    }
   },

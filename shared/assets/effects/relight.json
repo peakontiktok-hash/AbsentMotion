@@ -1,0 +1,140 @@
+{
+ "id": "relight",
+ "name": "3D Light",
+ "category": "color",
+ "since": "3.0.0",
+ "description": "Lights the layer from a lamp you can place and move in 3D. Reads the shape of the picture from a depth map on the layer beneath, which the 3D Lighting tool makes for you, so faces and objects get real light and shadow sides.",
+ "params": [
+  {
+   "id": "light",
+   "label": "Light Position",
+   "type": "point",
+   "default": [
+    0.3,
+    0.2
+   ],
+   "min": -3,
+   "max": 4,
+   "step": 0.001
+  },
+  {
+   "id": "height",
+   "label": "Light Height",
+   "type": "float",
+   "default": 0.55,
+   "min": -1,
+   "max": 3,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "lightColor",
+   "label": "Light Color",
+   "type": "color",
+   "default": "#ffffe2b8"
+  },
+  {
+   "id": "intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 1.6,
+   "min": 0,
+   "max": 8,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    4
+   ]
+  },
+  {
+   "id": "reach",
+   "label": "Reach",
+   "type": "float",
+   "default": 0.9,
+   "min": 0.05,
+   "max": 6,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    2
+   ]
+  },
+  {
+   "id": "ambientColor",
+   "label": "Ambient Color",
+   "type": "color",
+   "default": "#ffb9c6ff"
+  },
+  {
+   "id": "ambient",
+   "label": "Ambient",
+   "type": "float",
+   "default": 0.45,
+   "min": 0,
+   "max": 2,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "relief",
+   "label": "Relief",
+   "type": "float",
+   "default": 0.6,
+   "min": 0,
+   "max": 3,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "shine",
+   "label": "Shine",
+   "type": "float",
+   "default": 0.15,
+   "min": 0,
+   "max": 2,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "shadow",
+   "label": "Shadows",
+   "type": "float",
+   "default": 0.55,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "glow",
+   "label": "Glow",
+   "type": "float",
+   "default": 0.15,
+   "min": 0,
+   "max": 2,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "flip",
+   "label": "Flip Depth",
+   "type": "switch",
+   "default": false
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform shader below;\nuniform float2 light;\nuniform float height;\nlayout(color) uniform half4 lightColor;\nuniform float intensity;\nuniform float reach;\nlayout(color) uniform half4 ambientColor;\nuniform float ambient;\nuniform float relief;\nuniform float shine;\nuniform float shadow;\nuniform float glow;\nuniform float flip;\nfloat deep(float2 p) {\n    half4 c = below.eval(clamp(p, float2(0.5), size - 0.5));\n    float v = c.a > 0.0 ? float(dot(c.rgb, half3(0.2126, 0.7152, 0.0722)) / c.a) : 0.0;\n    return flip > 0.5 ? 1.0 - v : v;\n}\nhalf4 main(float2 p) {\n    half4 src = image.eval(p);\n    if (src.a <= 0.0) return src;\n    float unit = min(size.x, size.y);\n    float d = deep(p);\n    float2 slope = float2(0.0);\n    for (int i = 0; i < 2; i++) {\n        float s = unit * (i == 0 ? 0.006 : 0.02);\n        float2 g = float2(deep(p + float2(s, 0.0)) - deep(p - float2(s, 0.0)), deep(p + float2(0.0, s)) - deep(p - float2(0.0, s)));\n        g += 0.5 * float2(deep(p + float2(s, s)) + deep(p + float2(s, -s)) - deep(p + float2(-s, s)) - deep(p + float2(-s, -s)),\n                          deep(p + float2(s, s)) + deep(p + float2(-s, s)) - deep(p + float2(s, -s)) - deep(p + float2(-s, -s)));\n        slope += g / (2.0 * s / unit) * (i == 0 ? 0.12 : 0.28);\n    }\n    slope *= min(1.0, 3.0 / max(length(slope), 0.001));\n    float3 n = normalize(float3(-slope * relief * 1.6, 1.0));\n    float3 at = float3(p / unit, d * 0.5);\n    float3 lamp = float3(light * size / unit, height);\n    float3 to = lamp - at;\n    float far = length(to);\n    float3 dir = to / max(far, 0.0001);\n    float fall = 1.0 / (1.0 + pow(far / max(reach, 0.01), 2.0) * 1.6);\n    float lit = max(dot(n, dir), 0.0);\n    float dark = 0.0;\n    if (shadow > 0.0) {\n        float jitter = fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);\n        for (int i = 0; i < 20; i++) {\n            float k = (float(i) + 0.3 + 0.7 * jitter) / 20.0;\n            k = k * k * 0.9;\n            float3 q = at + to * k;\n            float over = deep(q.xy * unit) * 0.5 - q.z - 0.012;\n            dark = max(dark, smoothstep(0.0, 0.05, over) * (1.0 - k * 0.7));\n        }\n    }\n    float seen = 1.0 - shadow * dark;\n    float3 eye = float3(0.0, 0.0, 1.0);\n    float spec = pow(max(dot(n, normalize(dir + eye)), 0.0), 36.0) * shine * 2.0;\n    float3 base = float3(src.rgb) / float(src.a);\n    float3 lamps = float3(lightColor.rgb) * intensity * fall * seen;\n    float3 color = base * (float3(ambientColor.rgb) * ambient + lamps * lit) + lamps * spec;\n    float halo = glow * exp(-pow(length(p / unit - light * size / unit) / max(reach * 0.45, 0.01), 2.0));\n    color += float3(lightColor.rgb) * halo * intensity * 0.5;\n    color = color / (1.0 + max(color - 0.8, 0.0) * 0.55);\n    return half4(half3(clamp(color, 0.0, 1.0)) * src.a, src.a);\n}\n"
+}

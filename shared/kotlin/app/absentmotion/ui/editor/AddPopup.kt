@@ -345,10 +345,12 @@ internal fun EditorState.openTool(id: String, importLink: (() -> Unit)?) {
         "limbs" -> { addOpen = false; studioSheet = StudioSheet.Character }
         "photo3d" -> { addOpen = false; studioSheet = StudioSheet.Photo }
         "styleart" -> { addOpen = false; studioSheet = StudioSheet.Style }
+        "relight" -> selected?.takeIf { it.mediaFill != null }?.let { relightAsk = it.id; addOpen = false } ?: hint(R.string.relight_need)
+        "comps" -> { addOpen = false; compSheet = app.absentmotion.editor.CompAsk.List }
         "assist" -> { addOpen = false; assistTab = AssistTab.Ask; assistOpen = true }
         "compose" -> { addOpen = false; assistTab = AssistTab.Comp; assistOpen = true }
         "room" -> { addOpen = false; app.absentmotion.room.RoomHub.panel = true }
-        "overlays" -> { addOpen = false; overlaysOpen = true }
+        "overlays" -> toolOpen = 20
         "textmotion" -> if (selected?.kind == "text") { addOpen = false; textMotions = true } else hint(R.string.text_motion_need)
         "track" -> if (selected?.canTrack == true) { addOpen = false; startTracking() } else hint(R.string.ai_select_video_layer)
         "adjustment" -> addAdjustmentLayer()

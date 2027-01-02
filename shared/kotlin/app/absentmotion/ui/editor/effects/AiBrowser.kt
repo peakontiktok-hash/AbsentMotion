@@ -527,7 +527,7 @@ internal fun AiEnhanceDialog(tools: AiTools, scene: Scene, tuned: Boolean = fals
     val media = layer.mediaFill?.uri?.let(scene::media)
     val options = tools.enhance
     val image = layer.mediaFill?.video == false
-    val fits = media != null && if (image) app.absentmotion.ai.imageFits(media.width, media.height, options) else options.mode.fits(media.width, media.height)
+    val fits = media != null && if (image) app.absentmotion.ai.imageFits(media.width, media.height, options) else options.fits(media.width, media.height)
     val seconds = if (image) 0.0 else media?.let(layer::matteSeconds) ?: 0.0
     val tooLong = !image && seconds > MAX_MATTE_SECONDS
     var help by remember { mutableStateOf<EnhanceMode?>(null) }
@@ -583,6 +583,10 @@ internal fun AiEnhanceDialog(tools: AiTools, scene: Scene, tuned: Boolean = fals
                 }
                 Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     if (options.usesAi && !options.cartoon && !options.max && options.tune == null) EnhanceSwitch(stringResource(R.string.ai_enhance_grain), options.grain) { tools.enhance = options.copy(grain = it) }
+                }
+                if (!image && media != null && options.usesAi && !options.mode.fits(media.width, media.height)) {
+                    EnhanceSwitch(stringResource(R.string.enhance_big), options.big) { tools.enhance = options.copy(big = it) }
+                    Text(if (options.big && fits) stringResource(R.string.enhance_big_size, options.scaleFor(media.width, media.height).let { "${media.width * it}×${media.height * it}" }) else stringResource(R.string.enhance_big_text), color = Am.Caption, fontSize = 12.sp, lineHeight = 16.sp)
                 }
                 val note = when {
                     !options.usesAi -> stringResource(R.string.ai_enhance_quick_note)

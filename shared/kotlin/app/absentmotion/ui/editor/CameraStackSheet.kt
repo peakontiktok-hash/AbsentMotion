@@ -21,24 +21,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.absentmotion.R
 import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.StackMove
 import app.absentmotion.editor.canStack
 import app.absentmotion.editor.stackCamera
 import app.absentmotion.ui.editor.panels.PanelSwitch
 import app.absentmotion.ui.home.DialogPill
 import app.absentmotion.ui.theme.Am
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun CameraStackSheet(state: EditorState, id: Long, onClose: () -> Unit) {
     var flow by remember { mutableStateOf(true) }
     var drift by remember { mutableStateOf(false) }
+    var move by remember { mutableStateOf(StackMove.Float) }
+    val lens = state.scene.layer(id)?.kind == "camera"
     val fits = state.scene.layer(id)?.let(state.scene::canStack) == true
-    MotionSheet(stringResource(R.string.camera_stack), onClose) {
+    MotionSheet(stringResource(if (lens) R.string.camera_stack else R.string.null_stack), onClose) {
         Column(Modifier.fillMaxWidth()) {
-            Text(stringResource(if (fits) R.string.camera_stack_text else R.string.camera_stack_no), color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(stringResource(if (fits) (if (lens) R.string.camera_stack_text else R.string.null_stack_text) else R.string.camera_stack_no), color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 18.sp)
             if (fits) {
+                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(vertical = 10.dp), androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp), androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                    for (m in StackMove.entries) Chip(stringResource(m.label), move == m, Modifier.testTag("stack-${m.name}")) { move = m }
+                }
                 StackOption(stringResource(R.string.camera_stack_flow), flow) { flow = it }
                 StackOption(stringResource(R.string.camera_stack_add_drift), drift) { drift = it }
-                DialogPill(stringResource(R.string.camera_stack_build), Modifier.testTag("camera-stack-build").padding(top = 10.dp, bottom = 10.dp).fillMaxWidth()) { if (state.stackCamera(id, flow, drift)) onClose() }
+                DialogPill(stringResource(R.string.camera_stack_build), Modifier.testTag("camera-stack-build").padding(top = 10.dp, bottom = 10.dp).fillMaxWidth()) { if (state.stackCamera(id, flow, drift, move)) onClose() }
             }
         }
     }

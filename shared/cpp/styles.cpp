@@ -1912,7 +1912,7 @@ float Reach(const std::vector<Layer>& siblings, const Layer& l, double timeMs, d
 
 bool Changing(const LayerEffect& e) {
     if (e.hidden) return false;
-    if (e.id == "absent.shutterblur" || e.id == "absent.motionblur" || e.id == "absent.echo" || e.id == "absent.videofeedback") return false;
+    if (e.id == "absent.shutterblur" || e.id == "absent.motionblur" || e.id == "absent.smearframe" || e.id == "absent.echo" || e.id == "absent.videofeedback") return false;
     return MotionEffect(e.id) || RepeatEffect(e.id) || TextEffect(e.id) || DrawingEffect(e.id) || e.id == kParticles;
 }
 
@@ -1940,7 +1940,7 @@ bool SteadyPlacement(const std::vector<Layer>& siblings, const Layer& l, double 
 
 static bool StillGroup(const std::vector<Layer>& siblings, const Layer& l, double from, double to) {
     if (l.placed || std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) {
-            return !e.hidden && MotionEffect(e.id) && e.id != "absent.motionblur" && e.id != "absent.shutterblur" && e.id != "absent.pulseopacity";
+            return !e.hidden && MotionEffect(e.id) && e.id != "absent.motionblur" && e.id != "absent.shutterblur" && e.id != "absent.smearframe" && e.id != "absent.pulseopacity";
         })) return false;
     const float a = l.localTime(from), b = l.localTime(to);
     for (const Anim* anim : {&l.location, &l.pivot, &l.scale, &l.rotation, &l.tilt}) {
@@ -2036,7 +2036,7 @@ static float StrokeOverhang(const Layer& l, float t) {
 bool InheritEffects(const std::vector<Layer>& layers, std::vector<Layer>* out);
 
 static float DrawnReach(const Layer& l, double timeMs, bool tilted = false) {
-    const auto past = [](const LayerEffect& e) { return !e.hidden && (e.id == "absent.echo" || e.id == "absent.timeslice" || e.id == "absent.videofeedback"); };
+    const auto past = [](const LayerEffect& e) { return !e.hidden && (e.id == "absent.echo" || e.id == "absent.smearframe" || e.id == "absent.timeslice" || e.id == "absent.videofeedback"); };
     if (l.kind == "model" || ((l.projected || ShadowOn(l)) && !tilted) || HasRepeat(l) || Spreads(l) || (l.paintSpill && !l.paint.empty())) return INFINITY;
     const float t = l.localTime(timeMs);
     const float cast = ShadowOn(l) ? std::hypot(l.shadow.offset.get(0, t, 3), l.shadow.offset.get(1, t, 3)) + std::max(l.shadow.size.get(0, t, 4), 0.0f) * 1.5f : 0;
@@ -2880,7 +2880,15 @@ void DrawOne(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& 
         return;
     }
     Echo echo;
-    if (!ov.echoed && EchoOf(l, timeMs, &echo)) {
+    bool trailed = !ov.echoed && EchoOf(l, timeMs, &echo);
+    if (trailed && echo.smear) {
+        const double back = std::min(1000.0 * echo.seconds / std::max((double)Fps(), 1.0), std::max(0.0, timeMs - l.startTime));
+        const float path = back > 0 ? Reach(siblings, l, timeMs - back / 2, back) : 0;
+        echo.count = std::min(echo.count, (int)std::ceil(path / 3));
+        echo.seconds = (float)(back / 1000);
+        trailed = path >= 2 && echo.count > 0;
+    }
+    if (trailed) {
         Override plain = ov;
         plain.echoed = true;
         const bool grouped = !ov.blend && !IsNormal(l.blending) && !SeesPrevious(siblings, l);
@@ -2906,6 +2914,15 @@ void DrawOne(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& 
             }
             canvas->save();
             canvas->translate(early.fX, early.fY);
+            if (echo.taper > 0) {
+                const float size = std::max(1 - echo.taper * i / echo.count, 0.02f);
+                const SkPoint middle = SiblingMatrix(siblings, l, at).mapPoint(BodyPath(l, l.localTime(at)).getBounds().center());
+                if (middle.isFinite()) {
+                    canvas->translate(middle.fX, middle.fY);
+                    canvas->scale(size, size);
+                    canvas->translate(-middle.fX, -middle.fY);
+                }
+            }
             DrawOne(canvas, siblings, l, at, pictures, faded);
             canvas->restore();
             Pulse();
@@ -3665,8 +3682,12 @@ namespace {
 
 bool Shared(const LayerEffect& e) { return e.toChildren && !e.hidden && !MotionEffect(e.id) && !RepeatEffect(e.id); }
 
+bool Streaks(const std::string& id) { return id == "absent.motionblur" || id == "absent.shutterblur" || id == "absent.smearframe"; }
+
+bool Passes(const Layer& l, const LayerEffect& e) { return Shared(e) || (l.kind == "nullobj" && !e.hidden && Streaks(e.id)); }
+
 bool InheritEffects(const std::vector<Layer>& layers, std::vector<Layer>* out) {
-    if (std::none_of(layers.begin(), layers.end(), [](const Layer& l) { return std::any_of(l.effects.begin(), l.effects.end(), Shared); }))
+    if (std::none_of(layers.begin(), layers.end(), [](const Layer& l) { return std::any_of(l.effects.begin(), l.effects.end(), [&](const LayerEffect& e) { return Passes(l, e); }); }))
         return false;
     *out = layers;
     for (Layer& l : *out) {
@@ -3680,7 +3701,8 @@ bool InheritEffects(const std::vector<Layer>& layers, std::vector<Layer>* out) {
             const double from = parent->startTime, span = parent->endTime - parent->startTime, own = std::max(1, l.endTime - l.startTime);
             const auto retime = [&](float t) { return (float)((from + t * span - l.startTime) / own); };
             for (const LayerEffect& e : parent->effects) {
-                if (!Shared(e)) continue;
+                if (!Passes(*parent, e)) continue;
+                if (Streaks(e.id) && (l.kind == "nullobj" || l.kind == "camera" || l.kind == "light" || std::any_of(l.effects.begin(), l.effects.end(), [&](const LayerEffect& own) { return !own.hidden && own.id == e.id; }))) continue;
                 LayerEffect& copy = l.effects.emplace_back(e);
                 copy.owner = parent->id;
                 copy.ownerStart = parent->startTime;

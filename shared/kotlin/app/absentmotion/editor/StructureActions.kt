@@ -189,29 +189,26 @@ fun EditorState.addEmptyGroup() {
     addAndSelect(scene.groupNode(attrs, emptyList(), attrs.getValue("endTime").toInt() - attrs.getValue("startTime").toInt()))
 }
 
-internal fun adjustmentBlock(attrs: Map<String, String>, width: Int, height: Int, look: XmlNode) = XmlNode("shape", attrs + mapOf("fillType" to "color", "s" to ".rect"), listOf(
+internal fun adjustmentSheet(attrs: Map<String, String>, width: Int, height: Int) = XmlNode("shape", attrs + mapOf("fillType" to "color", "s" to ".rect", "adjustment" to "true"), listOf(
     XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(width / 2f, height / 2f, 0f)))))),
     XmlNode("fillColor", mapOf("value" to "#ffffffff")),
     XmlNode("property", mapOf("name" to "size", "type" to "vec2", "value" to formatFloats(floatArrayOf(width / 2f, height / 2f)))),
-    look,
 ))
 
-fun EditorState.addAdjustmentBlock(startMs: Int = sampleMs, lengthMs: Int = 1000) {
-    val look = EffectCatalog.read(settings.context).find("absent.backdrop") ?: return
-    val from = startMs.coerceIn(0, scene.totalTime.coerceAtLeast(0))
-    val to = minOf(scene.totalTime.coerceAtLeast(from + 1), from + lengthMs.coerceAtLeast(1))
-    addAndSelect(adjustmentBlock(newLayerAttrs(numbered(AppText.get(R.string.adjustment_block))) + mapOf("startTime" to "$from", "endTime" to "$to"), scene.width, scene.height, look.instance()))
-}
-
 fun EditorState.addAdjustmentLayer() {
-    val look = EffectCatalog.read(settings.context).find("absent.backdrop") ?: return
     val attrs = newLayerAttrs(numbered(AppText.get(R.string.adjustment_layer)))
     if (scene.totalTime > 0) {
         attrs["startTime"] = "0"
         attrs["endTime"] = "${scene.totalTime}"
     }
-    addAndSelect(adjustmentBlock(attrs, scene.width, scene.height, look.instance()))
+    addAndSelect(adjustmentSheet(attrs, scene.width, scene.height))
     panel = EditorPanel.Effects
+}
+
+internal fun EditorState.filmAttached(cameraId: Long): Int {
+    val kids = scene.layers.filter { it.node["parent"] == "$cameraId" && !it.locked }.map { it.id }
+    if (kids.isNotEmpty()) edit { it.parented(kids, null, sampleMs).first }
+    return kids.size
 }
 
 fun EditorState.groupLayers(ids: Set<Long>, blend: String? = null, anchor: Pair<Float, Float>? = null) {
@@ -785,6 +782,7 @@ fun EditorState.setParent(parentId: Long?) {
     }
     val next = scene.rebased(layer, parentId, sampleMs) ?: return
     editSelected { next }
+    if (parentId != null && scene.layer(parentId)?.kind == "camera" && layer.canAnimate) cameraHold = parentId
 }
 
 internal fun Scene.parented(ids: Collection<Long>, parentId: Long?, atMs: Int? = null): Pair<Scene, Int> {

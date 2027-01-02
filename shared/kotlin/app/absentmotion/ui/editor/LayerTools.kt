@@ -214,7 +214,7 @@ fun LayerTools(state: EditorState, modifier: Modifier = Modifier, side: Boolean 
         Spacer(Modifier.height(28.px))
         val kind = still?.kind
         if (kind == "camera" && moving) state.selectedId?.let { CameraMovesSheet(state, it) { moving = false } }
-        if (kind == "camera" && stacking) state.selectedId?.let { CameraStackSheet(state, it) { stacking = false } }
+        if ((kind == "camera" || kind == "nullobj") && stacking) state.selectedId?.let { CameraStackSheet(state, it) { stacking = false } }
         val editorScope = LocalEditorScope.current
         var shooting by remember { mutableStateOf(false) }
         val storage = app.absentmotion.platform.rememberStorageAccess()
@@ -389,7 +389,7 @@ internal fun toolRows(state: EditorState, still: app.absentmotion.model.Layer?, 
             listOf(transform, presets, effects),
         )
         "light" -> listOf(listOf(Tile(LightOptions) { state.panel = EditorPanel.Light }, transform))
-        "nullobj" -> listOf(listOf(transform, presets, effects))
+        "nullobj" -> listOf(listOf(transform, presets, effects, Tile(NullStackTool) { state.playing = false; acts.cameraStack() }))
         else -> {
             val edit = when {
                 kind == "text" -> Tile(EditText) { state.panel = EditorPanel.EditText }
@@ -450,6 +450,7 @@ private val DrawOnLayer = Tool(R.string.layer_tool_draw_on_layer, ChromeIcons.Fr
 private val CameraOptions = Tool(R.string.layer_tool_camera_options, PanelIcons.Camera, 19.4f)
 private val CameraMoves = Tool(R.string.camera_moves, PanelIcons.Animate, 19.4f)
 private val CameraStackTool = Tool(R.string.camera_stack, PanelIcons.Link, 19.4f)
+private val NullStackTool = Tool(R.string.null_stack, PanelIcons.Link, 19.4f)
 private val ModelOptions = Tool(R.string.layer_tool_model_options, PanelIcons.TabTilt, 19.4f)
 private val LightOptions = Tool(R.string.light_options, PanelIcons.Brightness, 19.4f)
 private val ThreeDLayer = Tool(R.string.three_d_layer, PanelIcons.TabTilt, 19.4f)

@@ -57,7 +57,7 @@ private fun XmlNode.followsBeats(): Boolean = children.any { c ->
 }
 
 private val Layer.readsBelow: Boolean
-    get() = leansOnBelow || effects.any { it["hidden"] != "true" && it["id"] == "absent.displacementmap" }
+    get() = leansOnBelow || effects.any { it["hidden"] != "true" && (it["id"] == "absent.displacementmap" || it["id"] == app.absentmotion.ai.RELIGHT) }
 
 private fun Scene.addBelowUsers(users: HashMap<String, MutableSet<String>>) {
     val list = layers
