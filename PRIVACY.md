@@ -64,3 +64,11 @@ The app is not directed at children and collects nothing from anyone.
 
 If this policy changes, the new text appears in this file with the release that changes it. Questions can be asked through
 the issues page of the repository: https://github.com/Comett1225/AbsentMotion/issues
+
+## Assistant, copy a look and edit together
+
+The assistant, the composition maker and Copy a look run on the device. If you switch on Cloud answers and enter a server address, your question, the names of your layers and matching effect names are sent to that server and read by a Cloudflare AI model. Email addresses, phone numbers, card numbers, passwords and keys are hidden first. Pictures, videos and sounds are not sent.
+
+Edit together sends the project, its media, cursors and chat to the other people in the session through the server address you entered. All of it is encrypted on the device, and the server has no key. The server sees how many people are connected, sizes, times and network addresses. It stores nothing. Chat messages are kept in memory only and are wiped on every device when the session ends. A guest's copy of the project is deleted when they close it, unless the host allowed copies. Anyone in a session can still take screenshots.
+
+The character rig, Photo to 3D and Style transfer run on the device after a one-time model download. The link to the free layer maker opens another website, where you decide yourself what to upload.

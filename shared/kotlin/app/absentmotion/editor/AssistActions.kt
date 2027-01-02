@@ -24,8 +24,8 @@ import app.absentmotion.ui.home.toolInfo
 
 internal class AssistKit(context: Context) {
     val effects: EffectCatalog = EffectCatalog.read(context)
-    val filter = AssistFilter(context.assets.open("assist/filter.bin").use { it.readBytes() })
-    val finder = AssistFinder(context.assets.open("assist/finder.bin").use { it.readBytes() }).also { finder ->
+    val filter = AssistFilter(context.assets.open("assist/filter.dat").use { it.readBytes() })
+    val finder = AssistFinder(context.assets.open("assist/finder.dat").use { it.readBytes() }).also { finder ->
         for (e in effects.listed()) if (e.isAdded) finder.add("effect:${e.id}", "${e.name} ${e.name} ${e.description} ${e.aliases.joinToString(" ")}")
     }
     val brain = AssistBrain(finder) { query -> if (query.length < 2) emptyList() else effects.listed().filter { it.name.equals(query, true) }.map { "effect:${it.id}" } }

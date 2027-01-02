@@ -9,6 +9,13 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 ## [Unreleased]
 
 ### Added
+- Assistant: ask in your own words for an effect, a change or a place in the app. It works on the device, shows its steps first and does them as one undo step. An optional Cloudflare server answers harder questions.
+- Composition maker: pick a type and a style, write your words and get a scene with editable layers.
+- Copy a look: reads the colors, shake, flashes, zooms and cuts of a video and rebuilds them with editable effects.
+- Edit together: up to 8 people edit one project at the same time with live cursors and a chat, encrypted on the devices. The chat is wiped when the session ends.
+- Character rig: a layered .psd of a character is connected by itself and blinks, breathes and sways. The quick cut is still there.
+- Photo to 3D: one picture becomes layers with real depth and a 3D camera.
+- Style transfer: repaints a picture in the style of any other picture.
 - Burmese (မြန်မာ) as a language, with the names and descriptions of effects. Contributed by [kaleedbg-cloud](https://github.com/kaleedbg-cloud) (#221, #236).
 - Puppet Pins, a new tool in + > Tools and in a layer's tools. It opens Puppet Pin with a new Puppet Engine, Rigid Mesh: the visible part of the layer becomes a mesh that keeps its shape as far as it can, with Position, Bend, Advanced, Starch and Overlap pins. Every pin value takes keyframes and easing. Smooth stays the default, and projects with Puppet Pin look as before.
 - 3D Catalog, a new tool in + > Tools and a new Objects tile. Search or scroll free 3D models from Icosa Gallery and add one with a tap as a 3D model layer.

@@ -41,7 +41,7 @@ internal class RoomLive(private val context: Context, val host: Boolean, val cod
         private set
     private val store = ProjectStore(context)
     private val access = MediaAccess.forApp(context)
-    private val filter = AssistFilter(context.assets.open("assist/filter.bin").use { it.readBytes() })
+    private val filter = AssistFilter(context.assets.open("assist/filter.dat").use { it.readBytes() })
     private val talk = RoomTalk(host, code, name, store.mediaDir(projectId), this, { filter.check(it, personal = true).text })
     private var state: EditorState? = null
     private var latest: Scene? = null

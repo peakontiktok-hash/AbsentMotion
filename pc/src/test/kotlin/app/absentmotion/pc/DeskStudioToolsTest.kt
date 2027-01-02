@@ -373,6 +373,9 @@ class DeskStudioToolsTest {
             fun render() = work { DesktopEngine(root.resolve("shared/assets"), root).use { engine -> engine.setScene(editor.scene, root); engine.render(500, 540, 540) } }.let { p -> BufferedImage(540, 540, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, null) } }
             val before = render()
             ui.runOnIdle { editor.selectedId = 1; editor.openTool("limbs", null) }
+            settle(4)
+            shot("character-sheet")
+            ui.onNodeWithTag("rig-cut").performScrollTo().performClick()
             ui.waitUntil(timeoutMillis = 60_000) { ui.waitForIdle(); Thread.sleep(50); ui.onAllNodesWithTag("limb-joints").fetchSemanticsNodes().isNotEmpty() }
             settle(4)
             shot("limb-screen")

@@ -52,7 +52,7 @@ object LookMath {
             val flash = jump > 0.16f && means[i] > 0.5f && back
             if (flash && (flashes.isEmpty() || t - flashes.last() > 0.12f)) flashes += t
             val settled = lumas.getOrNull(min(lumas.lastIndex, i + 3))?.let { histogramGap(lumas[i - 1], it) * 0.5f + pixelGap(lumas[i - 1], it) } ?: now
-            if (now > 0.17f && now > usual * 3.2f + 0.05f && settled > 0.14f && (cuts.isEmpty() || t - cuts.last() > 0.1f)) { cuts += t; moves += floatArrayOf(Float.NaN, 0f, 1f) } else moves += motion(lumas[i - 1], lumas[i])
+            if (now > 0.17f && now > usual * 3.2f + 0.05f && settled > 0.14f && (cuts.isEmpty() || t - cuts.last() > 0.1f) && !(flashes.isNotEmpty() && t - flashes.last() < 0.4f && calm(lumas, i, flashes.last(), frames))) { cuts += t; moves += floatArrayOf(Float.NaN, 0f, 1f) } else moves += motion(lumas[i - 1], lumas[i])
         }
         var i = 0
         while (i < moves.size) {
@@ -102,6 +102,12 @@ object LookMath {
             frames.last().time - frames.first().time, cuts, flashes, punches, shake, part(0.03f), part(0.5f), part(0.97f), (saturation / all.size).toFloat(), tint(dark), tint(bright),
             if (cornerCount == 0 || centreCount == 0) 1f else ((corner / cornerCount) / (centre / centreCount).coerceAtLeast(0.02)).toFloat(), grain, bars,
         )
+    }
+
+    private fun calm(lumas: List<FloatArray>, at: Int, flash: Float, frames: List<LookFrame>): Boolean {
+        val before = lumas[max(0, frames.indexOfFirst { it.time >= flash } - 1)]
+        val after = lumas[min(lumas.lastIndex, at + 2)]
+        return histogramGap(before, after) < 0.3f
     }
 
     private fun barsOf(frames: List<FloatArray>): Float {

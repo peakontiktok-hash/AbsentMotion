@@ -342,6 +342,9 @@ internal fun EditorState.openTool(id: String, importLink: (() -> Unit)?) {
         "puppet" -> if (!openPuppetPins()) hint(R.string.puppet_need_layer)
         "camera3d" -> addCamera3d()
         "clarity" -> selected?.takeIf { it.mediaFill != null }?.let { clarityAsk = it.id; addOpen = false } ?: hint(R.string.clarity_need_layer)
+        "limbs" -> { addOpen = false; studioSheet = StudioSheet.Character }
+        "photo3d" -> { addOpen = false; studioSheet = StudioSheet.Photo }
+        "styleart" -> { addOpen = false; studioSheet = StudioSheet.Style }
         "assist" -> { addOpen = false; assistTab = AssistTab.Ask; assistOpen = true }
         "compose" -> { addOpen = false; assistTab = AssistTab.Comp; assistOpen = true }
         "room" -> { addOpen = false; app.absentmotion.room.RoomHub.panel = true }

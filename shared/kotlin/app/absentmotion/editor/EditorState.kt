@@ -335,6 +335,7 @@ class EditorState(
     var textMotions by mutableStateOf(false)
     var curveGuide by mutableStateOf(false)
     var overlaysOpen by mutableStateOf(false)
+    internal var studioSheet by mutableStateOf<app.absentmotion.ui.editor.StudioSheet?>(null)
     var assistOpen by mutableStateOf(false)
     internal var assistTab by mutableStateOf(app.absentmotion.ui.editor.AssistTab.Ask)
     var clarityAsk by mutableStateOf<Long?>(null)
