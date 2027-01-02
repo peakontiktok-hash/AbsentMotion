@@ -122,7 +122,7 @@ internal class RoomTalk(
         mirror = wire(scene)
     }
 
-    fun text(raw: String) = synchronized(lock) {
+    fun text(raw: String): Unit = synchronized(lock) {
         val json = runCatching { JSONObject(raw) }.getOrNull() ?: return
         val id = json.optInt("id")
         when (json.optString("t")) {
@@ -142,7 +142,7 @@ internal class RoomTalk(
         stage.waiting(check)
     }
 
-    fun data(from: Int, frame: ByteArray) = synchronized(lock) {
+    fun data(from: Int, frame: ByteArray): Unit = synchronized(lock) {
         if (finished || frame.isEmpty()) return
         val body = frame.copyOfRange(1, frame.size)
         runCatching {
@@ -172,7 +172,7 @@ internal class RoomTalk(
         stage.knock(RoomKnock(from, name, checkOf(key)))
     }
 
-    fun answer(slot: Int, yes: Boolean) = synchronized(lock) {
+    fun answer(slot: Int, yes: Boolean): Unit = synchronized(lock) {
         val guest = knocks.remove(slot) ?: return
         if (!yes) { kick(slot); return }
         val other = RoomCrypto.publicKey(guest.key, pair) ?: return
@@ -475,7 +475,7 @@ internal class RoomTalk(
         }) { good -> arrived(hash, want.item, size, done, good) }
     }
 
-    private fun arrived(hash: String, item: LiveMediaItem, size: Long, done: File, good: Boolean) = synchronized(lock) {
+    private fun arrived(hash: String, item: LiveMediaItem, size: Long, done: File, good: Boolean): Unit = synchronized(lock) {
         checking -= hash
         if (finished || !good) return
         index.registerLocal(done.toURI().toString().replaceFirst(Regex("^file:/+"), "file:///"), LiveMediaItem(hash, item.name, size, item.mime))
@@ -486,13 +486,13 @@ internal class RoomTalk(
 
     private fun wireLinks(scene: Scene): Scene = Scene(scene.node.mapMediaUris { uri -> uri.removePrefix(MediaAccess.BLOCKED).takeIf { it.startsWith(LiveLinkMediaScheme) } ?: uri })
 
-    fun end() = synchronized(lock) {
+    fun end(): Unit = synchronized(lock) {
         if (finished) return
         if (host) { say(0, BYE, ByteArray(0)); pipe.order("""{"t":"end"}""") }
         finish(RoomEnd.Left)
     }
 
-    fun finish(why: RoomEnd) = synchronized(lock) {
+    fun finish(why: RoomEnd): Unit = synchronized(lock) {
         if (finished) return
         finished = true
         seal?.forget()
