@@ -22,7 +22,7 @@ import app.absentmotion.model.RemapMove
 import app.absentmotion.library.sealPart
 import app.absentmotion.library.openPart
 import app.absentmotion.library.isParcel
-import app.absentmotion.assist.AssistKit
+import app.absentmotion.editor.AssistKit
 import app.absentmotion.model.VideoTiming
 import app.absentmotion.library.parcelKey
 import app.absentmotion.assist.AssistStep
