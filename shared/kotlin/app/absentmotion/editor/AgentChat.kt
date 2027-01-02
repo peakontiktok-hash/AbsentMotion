@@ -40,9 +40,10 @@ internal class AgentChat(private val context: Context, private val state: Editor
         private set
     var picture by mutableStateOf<Bitmap?>(null)
     val hands = AgentHands(context, state, kit)
-    private var job by mutableStateOf<Job?>(null)
+    private var job: Job? = null
     private var talk: AgentTalk? = null
-    val busy: Boolean get() = job != null
+    var busy by mutableStateOf(false)
+        private set
     val ready: Boolean get() = made != null || state.settings.assistCloud || state.settings.geminiKey.isNotBlank()
 
     private fun link(): AgentLink {
@@ -54,7 +55,7 @@ internal class AgentChat(private val context: Context, private val state: Editor
         })
     }
 
-    fun stop() { job?.cancel(); job = null; doing = null }
+    fun stop() { job?.cancel(); doing = null; busy = false }
 
     fun clear() { stop(); lines.clear(); talk = null; picture = null; hands.reference = null }
 
@@ -74,6 +75,7 @@ internal class AgentChat(private val context: Context, private val state: Editor
         val speaker = talk ?: AgentTalk(AgentLink { link().reply(it) }, hands).also { talk = it }
         val start = state.scene
         val count = hands.changes
+        busy = true
         job = scope.launch {
             try {
                 if (shown != null) hands.reference = shown
@@ -91,7 +93,7 @@ internal class AgentChat(private val context: Context, private val state: Editor
                 val changes = hands.changes - count
                 if (changes > 0) lines.lastOrNull { !it.mine }?.let { it.after = state.scene; it.changes = changes; it.before = start }
                 doing = null
-                job = null
+                busy = false
             }
         }
     }

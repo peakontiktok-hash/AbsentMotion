@@ -103,7 +103,7 @@ internal suspend fun EditorState.addMorph(context: Context, effects: EffectCatal
     put("progress") { withKeyframes(listOf(Keyframe(k0, "0"), Keyframe(k1, "1", "cubicBezier 0.65 0.0 0.35 1.0"))) }
     val id = now.freeLayerId()
     val wide = Scene(now.node.with("width", "${w * 2}"))
-    val frame = XmlNode("shape", linkedMapOf("id" to "3", "label" to AppText.get(R.string.morph_frame), "startTime" to "0", "endTime" to "$whole", "fillType" to "color", "s" to ".rect", "lock" to "true"), listOf(
+    val frame = XmlNode("shape", linkedMapOf("id" to "3", "label" to AppText.get(R.string.morph_frame), "startTime" to "0", "endTime" to "$whole", "fillType" to "color", "s" to ".rect", "lock" to "all"), listOf(
         XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(w.toFloat(), h / 2f, 0f)))))),
         XmlNode("fillColor", mapOf("value" to "#01000000")),
         XmlNode("property", mapOf("name" to "size", "type" to "vec2", "value" to formatFloats(floatArrayOf(w.toFloat(), h / 2f)))),
