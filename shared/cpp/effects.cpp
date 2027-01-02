@@ -2843,12 +2843,6 @@ bool EffectRuntime::takes(const Layer& layer, const LayerEffect& e, float t, con
     const bool inside = area.makeOutset(1, 1).contains(own);
     float r = 2;
     bool onScreen = false, clipped = false, boxed = false, fills = false, near = false;
-    if (e.id == "absent.morph") {
-        if (!area.isFinite()) return false;
-        from->join(area);
-        if (radius) *radius = std::max(area.width(), area.height());
-        return true;
-    }
     if (e.id == "absent.rays") {
         const bool classic = value("style", 0, 1) < 0.5f;
         const float len = std::clamp(value("reach", 0, 0.15f), 0.0f, classic ? INFINITY : 1000.0f);
@@ -3754,8 +3748,7 @@ bool EffectRuntime::draw(SkCanvas* canvas, const Scene& scene, const Layer& laye
     const bool small = !sharp && even && ds < 0.8f && tZoom == 1 && SmallEffects() && !layer.projected && zooms(true, shrinks);
     sharp = sharp || small;
     SkRect frame = SkRect::MakeWH(sceneW, sceneH);
-    const bool melts = std::any_of(layer.effects.begin(), layer.effects.end(), [](const LayerEffect& e) { return !e.hidden && e.id == "absent.morph"; });
-    if ((InsideGroup() || melts) && area.isFinite()) frame.join(area);
+    if (InsideGroup() && area.isFinite()) frame.join(area);
     const auto wrapAt = std::find_if(layer.effects.begin(), layer.effects.end(), [](const LayerEffect& e) { return !e.hidden && WrapsLayer(e.id); });
     const bool lit = std::any_of(layer.effects.begin(), layer.effects.end(), [](const LayerEffect& e) { return !e.hidden && e.id == light::kId; });
     const bool deep = layer.projected || canvas->getTotalMatrix().hasPerspective();
