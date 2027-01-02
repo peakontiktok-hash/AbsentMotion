@@ -366,7 +366,7 @@ internal fun limbLabels(argb: IntArray, width: Int, height: Int, pose: Pose, par
             if (next < best[q]) { best[q] = next; owner[q] = owner[p]; queue.add(next, q) }
         }
     }
-    for (limb in Limb.entries) {
+    for (limb in Limb.entries.filter { !it.drawn }) {
         val parent = limb.parent?.takeIf { it != Limb.Torso } ?: continue
         val (ax, ay) = joint(parent.from!!)
         val (jx, jy) = joint(limb.from!!)
