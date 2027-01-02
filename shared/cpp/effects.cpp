@@ -1130,6 +1130,19 @@ sk_sp<SkRuntimeEffect> Compiled(const char* sksl) {
     return result.effect;
 }
 
+sk_sp<SkRuntimeEffect> OneLook(const sk_sp<SkRuntimeEffect>& all, int look) {
+    static std::mutex lock;
+    static std::map<std::pair<const SkRuntimeEffect*, int>, sk_sp<SkRuntimeEffect>> made;
+    std::lock_guard<std::mutex> hold(lock);
+    if (made.size() > 64) made.clear();
+    sk_sp<SkRuntimeEffect>& one = made[{all.get(), look}];
+    if (!one) {
+        one = Compiled(Swapped(all->source(), {"int", "look", "=", "int", "(", "kind", "+", "0.5", ")", ";"}, "const int look = " + std::to_string(look) + ";").c_str());
+        if (!one) one = all;
+    }
+    return one;
+}
+
 constexpr int kRimSteps = 14;
 
 const char* const kRimRows = R"(
@@ -3347,7 +3360,7 @@ sk_sp<SkImageFilter> EffectRuntime::chain(const Scene& scene, const Layer& layer
             }
             const SkMatrix fromTile = SkMatrix::Translate(-area.left(), -area.top()) * placed * SkMatrix::Translate(tiled.left(), tiled.top());
             const float rim = e.id == "absent.rasterextrude" ? RimWidth(e, defaults, t, tiled, fromTile) : 0;
-            SkRuntimeShaderBuilder b(d->sides && (e.id == "absent.rasterextrude" ? rim > 0 : OwnSides(e, defaults, t)) ? d->sides : d->shader);
+            SkRuntimeShaderBuilder b(d->sides && (e.id == "absent.rasterextrude" ? rim > 0 : OwnSides(e, defaults, t)) ? d->sides : e.id == "absent.footage" ? OneLook(d->shader, std::clamp((int)std::lround(Value(e, defaults, "kind", 0, t, 0)), 0, 15)) : d->shader);
             const std::shared_ptr<const Palette> colors = d->palette ? this->palette(e, d, t) : nullptr;
             if (colors) {
                 static const uint32_t black = 0xff000000u;

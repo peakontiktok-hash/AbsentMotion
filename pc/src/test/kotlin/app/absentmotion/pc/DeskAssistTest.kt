@@ -154,6 +154,7 @@ class DeskAssistTest {
                         }
                     }
                 }
+                File(dir, "style-$tall-${style.id}.txt").writeText("done")
             }
             ImageIO.write(sheet, "png", File(dir, if (tall) "comps-tall.png" else "comps-wide.png"))
         }

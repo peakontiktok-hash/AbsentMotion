@@ -24,18 +24,17 @@ internal class OverlayItem(val id: String, val title: String, val credit: String
 internal class OverlayPage(val items: List<OverlayItem>, val more: Boolean)
 
 internal val OverlayTopics: List<Pair<Int, String>> = listOf(
-    R.string.overlay_topic_leaks to "light leak", R.string.overlay_topic_dust to "particles", R.string.overlay_topic_smoke to "smoke", R.string.overlay_topic_fire to "fire", R.string.overlay_topic_grain to "film", R.string.overlay_topic_bokeh to "bokeh",
-    R.string.overlay_topic_snow to "snow", R.string.overlay_topic_rain to "rain", R.string.overlay_topic_ink to "ink", R.string.overlay_topic_stars to "stars", R.string.overlay_topic_glitch to "glitch", R.string.overlay_topic_green to "green screen",
+    R.string.overlay_topic_leaks to "light leak", R.string.overlay_topic_dust to "particle|dust|sparkle", R.string.overlay_topic_smoke to "smoke|fog|mist", R.string.overlay_topic_fire to "fire|flame|sparks|embers", R.string.overlay_topic_grain to "film burn|static|film grain|film leader|scratches|old film", R.string.overlay_topic_bokeh to "bokeh",
+    R.string.overlay_topic_snow to "snow falling|snowfall|snow", R.string.overlay_topic_rain to "rain|raindrops|droplets", R.string.overlay_topic_ink to "ink|paint|liquid", R.string.overlay_topic_stars to "stars|starry|milky way|galaxy", R.string.overlay_topic_glitch to "glitch|vhs", R.string.overlay_topic_green to "green screen|chroma key",
 )
 
-private val Unfit = listOf("tutorial", "how to", "macmost", "imovie", "nude", "nsfw", "sex", "erotic", "porn", "xxx", "gore", "hitler", "nazi", "trailer", "episode", "podcast", "review", "countdown")
+private val Unfit = listOf("tutorial", "how to", "macmost", "imovie", "bombing", "bomb ", "hindenburg", "disaster", "disrob", "rectal", "collapse", "nude", "nsfw", "sex", "erotic", "porn", "xxx", "gore", "hitler", "nazi", "trailer", "episode", "podcast", "review", "countdown")
 
 private fun encoded(text: String) = URLEncoder.encode(text, "UTF-8")
 private fun words(text: String) = text.lowercase().replace(Regex("[^\\p{L}\\p{N} ]+"), " ").trim().take(60).ifEmpty { "overlay" }
 
 internal fun archiveSearchUrl(text: String, page: Int): String {
-    val topic = words(text)
-    val what = if (' ' in topic) "(\"$topic\" OR ${topic.replace(" ", "")})" else topic
+    val what = "title:(" + text.split('|').map(::words).joinToString(" OR ") { if (' ' in it) "\"$it\" OR ${it.replace(" ", "")}" else it } + ")"
     val query = "$what AND mediatype:movies AND licenseurl:(*publicdomain* OR *licenses\\/by\\/* OR *licenses\\/by-sa\\/*) AND (title:\"stock footage\" OR title:overlay OR subject:overlay OR subject:\"stock footage\" OR subject:\"light leak\" OR identifier:*FreeStockFootage*)"
     return "https://archive.org/advancedsearch.php?q=${encoded(query)}&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=licenseurl&sort%5B%5D=${encoded("downloads desc")}&rows=$PAGE_ITEMS&page=$page&output=json"
 }
@@ -98,7 +97,7 @@ private fun read(url: String, limit: Int, headers: Map<String, String> = emptyMa
 private val answers = object : LinkedHashMap<String, OverlayPage>(16, 0.75f, true) { override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, OverlayPage>) = size > 40 }
 
 internal suspend fun searchOverlays(text: String, page: Int, key: String = ""): OverlayPage = runInterruptible(Dispatchers.IO) {
-    val url = if (key.isBlank()) archiveSearchUrl(text, page) else "https://api.pexels.com/v1/videos/search?query=${encoded(words(text) + if ("green" in text || "overlay" in text) "" else " overlay black background")}&per_page=$PAGE_ITEMS&page=$page"
+    val url = if (key.isBlank()) archiveSearchUrl(text, page) else "https://api.pexels.com/v1/videos/search?query=${encoded(words(text.substringBefore('|')) + if ("green" in text || "overlay" in text) "" else " overlay black background")}&per_page=$PAGE_ITEMS&page=$page"
     synchronized(answers) { answers[url] } ?: (if (key.isBlank()) parseArchive(String(read(url, PAGE_BYTES), Charsets.UTF_8)) else parsePexels(String(read(url, PAGE_BYTES, mapOf("Authorization" to key.trim())), Charsets.UTF_8))).also { synchronized(answers) { answers[url] = it } }
 }
 
