@@ -317,13 +317,6 @@ class DeskWorkToolsTest {
     @Test fun liveOverlaysComeInWithOnePress() {
         assumeTrue(System.getenv("AM_LIVE_CATALOG") == "1")
         desk("overlay-live", scene(box(1, """<location value="320,180,0"/>""", "#ffff7030"))) {
-            ui.runOnIdle { editor.toolOpen = 20 }
-            settle(60)
-            shot("overlay-live")
-            val counts = OverlayTopics.map { (_, topic) -> topic to runCatching { work { OverlayShelf.of(android.content.Desk.context).search(topic, 1) } }.getOrNull() }
-            println("video overlays: ${counts.map { (t, p) -> "$t ${p?.items?.size}" }}")
-            counts.forEach { (t, p) -> println("video overlay $t: ${p?.items?.take(6)?.map { it.title }}") }
-            assertTrue(counts.count { (it.second?.items?.size ?: 0) > 0 } >= counts.size / 2)
             OverlayTopics.forEachIndexed { i, (_, topic) ->
                 val own = File("build/shelf-$i").also { it.deleteRecursively() }
                 val list = runCatching { work { OverlayShelf(own).search(topic, 1) } }.getOrNull() ?: return@forEachIndexed
@@ -331,6 +324,13 @@ class DeskWorkToolsTest {
                 for (d in 0 until docs.length()) println("video shelf $i " + docs.getJSONObject(d).toString())
                 for (item in list.items.take(18)) runCatching { small(ImageIO.read(work { OverlayShelf(own).picture(item.picture!!) }!!.inputStream()), "shelf-${item.id}") }
             }
+            ui.runOnIdle { editor.toolOpen = 20 }
+            settle(60)
+            shot("overlay-live")
+            val counts = OverlayTopics.map { (_, topic) -> topic to runCatching { work { OverlayShelf.of(android.content.Desk.context).search(topic, 1) } }.getOrNull() }
+            println("video overlays: ${counts.map { (t, p) -> "$t ${p?.items?.size}" }}")
+            counts.forEach { (t, p) -> println("video overlay $t: ${p?.items?.take(6)?.map { it.title }}") }
+            assertTrue(counts.count { (it.second?.items?.size ?: 0) > 0 } >= counts.size / 2)
             val picks = counts.mapNotNull { it.second?.items?.firstOrNull() }.distinctBy { it.id }.take(4)
             val results = picks.map { item -> item.title to (work { withContext(Dispatchers.Main) { addOverlayToTimeline(android.content.Desk.context, editor, item) } } ?: "added") }
             println("video overlay results: $results")

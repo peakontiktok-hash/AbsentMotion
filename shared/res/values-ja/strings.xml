@@ -4392,4 +4392,5 @@
     <string name="limb_brush">ブラシ</string>
     <string name="limb_smart">Stick to edges</string>
     <string name="limb_fix_hint">Pick a body part and paint over the spots that belong to it. Use two fingers to zoom and move.</string>
+    <string name="morph_frame">フレーム</string>
 </resources>

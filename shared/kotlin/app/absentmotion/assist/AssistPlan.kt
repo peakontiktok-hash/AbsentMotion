@@ -102,15 +102,16 @@ class AssistHands(private val effects: EffectCatalog, private val shapes: List<S
                     val times = j.optJSONArray("at")?.let { a -> List(min(a.length(), 100)) { (a.opt(it) as? Number)?.toFloat() } } ?: listOf(number(j, "at", 0f, 3600f))
                     val whole = targets(s.on).map { it.id to (it.startTime to it.endTime) }
                     var any = false
+                    val pieces = HashSet<Long>()
                     for (t in times.filterNotNull().filter { it.isFinite() }.sorted()) {
                         val ms = (t * 1000).roundToInt()
                         val frame = scene.frameAt(ms)
                         val spans = whole.map { it.second }
                         val known = scene.layers.mapTo(HashSet()) { it.id }
-                        val ids = scene.layers.filter { l -> (whole.any { it.first == l.id } || l.id in made) && !l.locked && spans.any { l.startTime >= it.first - 1 && l.endTime <= it.second + 1 } && scene.frameStart(frame) in l.startTime + 1 until l.endTime }.map { it.id }
+                        val ids = scene.layers.filter { l -> (whole.any { it.first == l.id } || l.id in pieces) && !l.locked && spans.any { l.startTime >= it.first - 1 && l.endTime <= it.second + 1 } && scene.frameStart(frame) in l.startTime + 1 until l.endTime }.map { it.id }
                         val next = scene.withSplits(ids, frame, scene.frameStart(frame)) ?: continue
                         scene = next
-                        made += next.layers.map { it.id }.filter { it !in known }
+                        next.layers.map { it.id }.filter { it !in known }.let { pieces += it; made += it }
                         any = true
                     }
                     return any

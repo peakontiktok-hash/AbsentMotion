@@ -32,7 +32,7 @@
     "ui/editor/AssistSheet.kt": {
       "swift": [],
       "reason": "The assistant, composition maker and editing together are not built on iPhone yet; tools/parity.json lists them as missing",
-      "hash": "79f5966aa776"
+      "hash": "6f8785f9751f"
     },
     "ui/editor/AudioEffectsPanel.kt": {
       "swift": ["Panels/AudioEffectsPanel.swift"],

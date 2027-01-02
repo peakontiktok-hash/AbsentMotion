@@ -103,7 +103,12 @@ internal suspend fun EditorState.addMorph(context: Context, effects: EffectCatal
     put("progress") { withKeyframes(listOf(Keyframe(k0, "0"), Keyframe(k1, "1", "cubicBezier 0.65 0.0 0.35 1.0"))) }
     val id = now.freeLayerId()
     val wide = Scene(now.node.with("width", "${w * 2}"))
-    val group = Layer(wide.groupNode(linkedMapOf("id" to "$id", "label" to AppText.get(R.string.morph_title), "startTime" to "$start", "endTime" to "$end"), listOf(side(0), side(1)), whole)).withTransform("location", w / 2f, h / 2f, 0f)
+    val frame = XmlNode("shape", linkedMapOf("id" to "3", "label" to AppText.get(R.string.morph_frame), "startTime" to "0", "endTime" to "$whole", "fillType" to "color", "s" to ".rect", "lock" to "true"), listOf(
+        XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(w.toFloat(), h / 2f, 0f)))))),
+        XmlNode("fillColor", mapOf("value" to "#01000000")),
+        XmlNode("property", mapOf("name" to "size", "type" to "vec2", "value" to formatFloats(floatArrayOf(w.toFloat(), h / 2f)))),
+    ))
+    val group = Layer(wide.groupNode(linkedMapOf("id" to "$id", "label" to AppText.get(R.string.morph_title), "startTime" to "$start", "endTime" to "$end"), listOf(frame, side(0), side(1)), whole)).withTransform("location", w / 2f, h / 2f, 0f).let { g -> g.copy(node = g.node.copy(children = g.node.children.map { if (it.name == "scene") it.with("precompose", "fixedResolution") else it })) }
     val node = group.node.copy(children = group.node.children + morph)
     edit { s -> s.addAbove(Layer(node), fromId).update(fromId) { it.withHidden(true) }.let { if (toId != null) it.update(toId) { l -> l.withHidden(true) } else it } }
     selectedId = id

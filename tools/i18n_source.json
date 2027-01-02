@@ -9324,5 +9324,6 @@
  "fx:morph:toCenter:label": "Second Center",
  "fx:morph:toSize:label": "Second Size",
  "fx:morph:fromEdge:label": "First Edge",
- "fx:morph:toEdge:label": "Second Edge"
+ "fx:morph:toEdge:label": "Second Edge",
+ "morph_frame": "Frame"
 }
