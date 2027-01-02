@@ -8,6 +8,7 @@ import app.absentmotion.assist.AgentLink
 import app.absentmotion.assist.AgentReply
 import app.absentmotion.assist.AssistSay
 import app.absentmotion.assist.ColorMatch
+import app.absentmotion.assist.ReadyLook
 import app.absentmotion.assist.AssistStep
 import app.absentmotion.assist.LOOK_H
 import app.absentmotion.assist.LOOK_W
@@ -58,6 +59,7 @@ class DeskAssistTest {
 
     private fun desk(name: String, xml: String, test: Desk.() -> Unit) {
         System.setProperty("am.data", File("build/assist-$name").also { it.deleteRecursively(); it.mkdirs() }.absolutePath)
+        app.absentmotion.room.RoomHub.panel = false
         runSkikoComposeUiTest(size = Size(1280f, 800f)) {
             val app = DeskAppState()
             setContent { DeskApp(app) }
@@ -164,18 +166,20 @@ class DeskAssistTest {
             fun still(scene: Scene): BufferedImage { val f = File("build/look-still.png").absoluteFile; assertTrue(work { app.engine.stillPng(scene, 1200, 320, 180, f) }); return ImageIO.read(f) }
             val plain = still(editor.scene)
             fun tone(p: BufferedImage) = (0 until p.width step 4).flatMap { x -> (0 until p.height step 4).map { y -> p.getRGB(x, y).let { c -> ((c shr 16 and 255) * 3 + (c shr 8 and 255) * 6 + (c and 255)) / 10 } } }.sorted()
+            val stops = ReadyLook.stops(IntArray(320 * 180) { plain.getRGB(it % 320, it / 320) or (0xFF shl 24) })
+            println("video looks use $stops stops")
             val problems = ArrayList<String>()
             val sheet = BufferedImage(320 * 5, 180 * 5, BufferedImage.TYPE_INT_RGB)
             sheet.graphics.drawImage(plain, 0, 0, null)
             kit.looks.forEachIndexed { i, look ->
-                val made = kit.hands.run(editor.scene, look.steps(look.id, 1f, 0f, 3f, emptySet()))
+                val made = kit.hands.run(editor.scene, look.steps(look.id, 1f, 0f, 3f, emptySet(), stops = stops))
                 if (made.skipped.isNotEmpty()) problems += "${look.id} skips ${made.skipped.map { it.json }}"
                 val p = still(made.scene)
                 sheet.graphics.drawImage(p, (i + 1) % 5 * 320, (i + 1) / 5 * 180, null)
                 val t = tone(p)
                 if (t[t.size * 9 / 10] - t[t.size / 10] < 60) problems += "${look.id} is flat"
                 if (t[t.size / 2] !in 12..242) problems += "${look.id} is lost at ${t[t.size / 2]}"
-                val weak = tone(still(kit.hands.run(editor.scene, look.steps(look.id, 0.1f, 0f, 3f, emptySet())).scene))
+                val weak = tone(still(kit.hands.run(editor.scene, look.steps(look.id, 0.1f, 0f, 3f, emptySet(), stops = stops)).scene))
                 val base = tone(plain)
                 fun apart(a: List<Int>) = a.indices.sumOf { i -> kotlin.math.abs(a[i] - base[i]).toInt() } / a.size.toFloat()
                 if (apart(weak) > apart(t) * 0.75f + 2) problems += "${look.id} ignores strength ${apart(weak)} ${apart(t)}"

@@ -55,6 +55,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -105,6 +106,11 @@ class DeskWorkToolsTest {
             runBlocking { app.closeEditor() }
             app.engine.close()
         }
+    }
+
+    private fun small(p: BufferedImage, name: String) {
+        val w = 200
+        ImageIO.write(BufferedImage(w, w * p.height / p.width, BufferedImage.TYPE_INT_RGB).also { it.createGraphics().apply { setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR); drawImage(p, 0, 0, w, w * p.height / p.width, null) } }, "jpg", File(dir, "$name.jpg"))
     }
 
     private fun apart(a: BufferedImage, b: BufferedImage): Double = (0 until a.height).sumOf { y -> (0 until a.width).sumOf { x -> val p = a.getRGB(x, y); val q = b.getRGB(x, y); (abs((p shr 16 and 255) - (q shr 16 and 255)) + abs((p shr 8 and 255) - (q shr 8 and 255)) + abs((p and 255) - (q and 255))).toDouble() } } / (a.width * a.height * 3)
@@ -250,7 +256,7 @@ class DeskWorkToolsTest {
         assertTrue("the second light adds", (0 until 320 step 20).sumOf { x -> light(two, x, 120) } > (0 until 320 step 20).sumOf { x -> light(one, x, 120) })
     }
 
-    @Test fun oneLayerMeltsIntoAnother() = desk("morph", scene(box(1, """<location value="150,180,0"/>""", "#ffffb020", half = 60) + """<shape id="2" label="Round" startTime="0" endTime="2000" fillType="color" s=".circle"><transform><location value="480,160,0"/></transform><fillColor value="#ff30a0ff"/><property name="radius" type="float" value="90"/></shape>""")) {
+    @Test fun oneLayerMeltsIntoAnother() = desk("morph", scene(box(1, """<location value="150,180,0"/>""", "#ffffb020", half = 60) + """<shape id="2" label="Round" startTime="0" endTime="2000" fillType="color" s=".circle"><transform><location value="320,40,0"/></transform><fillColor value="#ff30a0ff"/><property name="radius" type="float" value="20"/></shape>""")) {
         val kit = work { AssistKit.of(editor.settings.context) }
         val drawn = kit.hands.run(Scene(editor.scene.node.copy(children = emptyList())), listOf(AssistStep.of("do" to "shape", "shape" to "Star", "w" to 0.3, "color" to "#ff3060", "x" to 0.7, "start" to 0))).scene.layers.single().withId(-7)
         val start = still(editor.scene, 0, 320, 180)
@@ -271,8 +277,8 @@ class DeskWorkToolsTest {
     }
 
     @Test fun builtInOverlaysHavePictures() = desk("overlay-pictures", scene("")) {
-        val shelf = File(dir, "shelf").also { it.mkdirs() }
-        for (o in Overlays.All) { val p = editor.overlayPreview(o) ?: continue; assertTrue(work { app.engine.stillPng(p, 1400, 288, 162, File(shelf, "built-${o.id}.png")) }) }
+        val file = File("build/built.png").absoluteFile
+        for (o in Overlays.All) { val p = editor.overlayPreview(o) ?: continue; assertTrue(work { app.engine.stillPng(p, 1400, 240, 135, file) }); small(ImageIO.read(file), "shelf-built-${o.id}") }
         ui.runOnIdle { editor.openTool("relight", null) }
         settle(4)
         shot("lamp-window")
@@ -318,9 +324,13 @@ class DeskWorkToolsTest {
             println("video overlays: ${counts.map { (t, p) -> "$t ${p?.items?.size}" }}")
             counts.forEach { (t, p) -> println("video overlay $t: ${p?.items?.take(6)?.map { it.title }}") }
             assertTrue(counts.count { (it.second?.items?.size ?: 0) > 0 } >= counts.size / 2)
-            val shelf = File(dir, "shelf").also { it.mkdirs() }
-            OverlayTopics.forEachIndexed { i, (_, topic) -> runCatching { work { OverlayShelf(File(shelf, "topic-$i")).search(topic, 1).items.take(12).forEach { item -> OverlayShelf(File("build/shelf-pictures")).picture(item.picture!!)?.let { File(shelf, item.id + ".img").writeBytes(it) } } } } }
-            File(dir, "shelf-topics.txt").writeText(OverlayTopics.joinToString("\n") { it.second })
+            OverlayTopics.forEachIndexed { i, (_, topic) ->
+                val own = File("build/shelf-$i").also { it.deleteRecursively() }
+                val list = runCatching { work { OverlayShelf(own).search(topic, 1) } }.getOrNull() ?: return@forEachIndexed
+                val docs = JSONObject(own.listFiles()!!.first { it.name.endsWith(".json") }.readText()).getJSONObject("response").getJSONArray("docs")
+                for (d in 0 until docs.length()) println("video shelf $i " + docs.getJSONObject(d).toString())
+                for (item in list.items.take(18)) runCatching { small(ImageIO.read(work { OverlayShelf(own).picture(item.picture!!) }!!.inputStream()), "shelf-${item.id}") }
+            }
             val picks = counts.mapNotNull { it.second?.items?.firstOrNull() }.distinctBy { it.id }.take(4)
             val results = picks.map { item -> item.title to (work { withContext(Dispatchers.Main) { addOverlayToTimeline(android.content.Desk.context, editor, item) } } ?: "added") }
             println("video overlay results: $results")

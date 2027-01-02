@@ -76,7 +76,7 @@ bool TilesLayer(const std::string& id) {
            id == "absent.hexagontileshift" || id == "absent.hexagontilerotate";
 }
 
-bool WrapsLayer(const std::string& id) { return TilesLayer(id) || id == "absent.mirror" || id == "absent.kaleidoscope" || id == "absent.offset"; }
+bool WrapsLayer(const std::string& id) { return TilesLayer(id) || id == "absent.mirror" || id == "absent.kaleidoscope" || id == "absent.offset" || id == "absent.morph"; }
 
 bool CroppedBefore(const Layer& layer, float t, size_t before) {
     for (size_t k = 0; k < std::min(before, layer.effects.size()); k++) {

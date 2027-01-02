@@ -28,7 +28,7 @@ internal val OverlayTopics: List<Pair<Int, String>> = listOf(
     R.string.overlay_topic_snow to "snow falling|snowfall|snow", R.string.overlay_topic_rain to "rain|raindrops|droplets", R.string.overlay_topic_ink to "ink|paint|liquid", R.string.overlay_topic_stars to "stars|starry|milky way|galaxy", R.string.overlay_topic_glitch to "glitch|vhs", R.string.overlay_topic_green to "green screen|chroma key",
 )
 
-private val Unfit = listOf("tutorial", "how to", "macmost", "imovie", "bombing", "bomb ", "hindenburg", "disaster", "disrob", "rectal", "collapse", "nude", "nsfw", "sex", "erotic", "porn", "xxx", "gore", "hitler", "nazi", "trailer", "episode", "podcast", "review", "countdown")
+private val Unfit = listOf("tutorial", "how to", "macmost", "imovie", "bombing", "bomb ", "hindenburg", "disaster", "disrob", "rectal", "collapse", "nude", "nsfw", "sex", "erotic", "porn", "xxx", "gore", "hitler", "nazi", "trailer", "episode", "podcast", "review", "countdown", "dust bowl", "wounded", "iwo jima", "wwii", "battle", "fire department", "fire engine", "marines", "burial", "funeral", "killed", "firefight", "fire station", "youtube--")
 
 private fun encoded(text: String) = URLEncoder.encode(text, "UTF-8")
 private fun words(text: String) = text.lowercase().replace(Regex("[^\\p{L}\\p{N} ]+"), " ").trim().take(60).ifEmpty { "overlay" }

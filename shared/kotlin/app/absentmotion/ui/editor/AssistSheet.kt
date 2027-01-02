@@ -138,10 +138,12 @@ private fun ShelfPage(state: EditorState, kit: AssistKit, onClose: () -> Unit) {
     val looks = remember { kit.looks.sortedByDescending { l -> l.words.count { it in wanted } } }
     val chosen = state.chosenForAssist.filter { id -> scene.layer(id)?.let { it.kind != "audio" && it.kind != "camera" && !it.locked } == true }.toSet()
     val pictures = remember { mutableStateMapOf<String, ImageBitmap>() }
-    fun steps(look: ReadyLook, power: Float = strength) = look.steps(AppText.get(LookNames[look.id] ?: R.string.assist_tab_comp), power, 0f, (scene.totalTime / 1000f).coerceAtLeast(0.5f), chosen, overlays, subject)
+    var stops by remember { mutableFloatStateOf(0f) }
+    fun steps(look: ReadyLook, power: Float = strength) = look.steps(AppText.get(LookNames[look.id] ?: R.string.assist_tab_comp), power, 0f, (scene.totalTime / 1000f).coerceAtLeast(0.5f), chosen, overlays, subject, stops)
     LaunchedEffect(overlays, subject, strength) {
         kotlinx.coroutines.delay(if (pictures.isEmpty()) 0 else 300)
         if (scene.layers.isEmpty()) return@LaunchedEffect
+        if (pictures.isEmpty()) app.absentmotion.editor.mine(context, state, null)?.let { stops = ReadyLook.stops(it) }
         for (look in looks) {
             val made = withContext(Dispatchers.Default) { kit.hands.run(scene, steps(look), chosen).scene }
             val file = File(context.cacheDir, "look-${look.id}.png")
