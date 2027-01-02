@@ -148,7 +148,7 @@ private fun StartRoom(state: EditorState) {
         Text(stringResource(R.string.room_keep), Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp, lineHeight = 18.sp)
         PanelSwitch(keep) { keep = it }
     }
-    CloudSetup(state, switch = false)
+    CloudSetup(state)
     problem?.let { Text(stringResource(it), color = Am.OnDark, fontSize = 14.sp) }
     val ready = !busy && settings.cloudServer.isNotEmpty() && state.liveOut == null
     if (settings.cloudServer.isEmpty()) Text(stringResource(R.string.room_need_server), color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 18.sp)

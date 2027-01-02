@@ -164,7 +164,7 @@ internal val DefaultProjectToolOrder = DefaultToolOrder.toMutableList().apply {
     add("puppet")
     add("models")
     addAll(listOf("camera3d", "adjustment", "sounds", "pins", "fonts", "track"))
-    if (app.absentmotion.platform.PlatformFeatures.studioTools) { addAll(listOf("camtrack", "limbs", "clarity", "photo3d", "relight", "styleart", "textmotion", "overlays")); add(0, "compose"); add(0, "assist") }
+    if (app.absentmotion.platform.PlatformFeatures.studioTools) { addAll(listOf("camtrack", "limbs", "clarity", "photo3d", "relight", "morph", "styleart", "textmotion", "overlays")); add(0, "compose"); add(0, "assist") }
     add(0, "comps")
 }.toList()
 
@@ -215,6 +215,7 @@ internal fun toolInfo(id: String): ToolInfo = when (id) {
     "room" -> ToolInfo(HomeIcons.Devices, R.string.room_title, R.string.room_tool_about, 19)
     "comps" -> ToolInfo(app.absentmotion.ui.editor.SelectionIcons.Group, R.string.comp_title, R.string.comp_about, 0)
     "relight" -> ToolInfo(PanelIcons.Brightness, R.string.relight_title, R.string.relight_about, 0)
+    "morph" -> ToolInfo(PanelIcons.Animate, R.string.morph_title, R.string.morph_tool, 0)
     "photo3d" -> ToolInfo(PanelIcons.Camera, R.string.photo3d_title, R.string.photo3d_tool, 0)
     "styleart" -> ToolInfo(PanelIcons.Spark, R.string.styleart_title, R.string.styleart_tool, 0)
     "overlays" -> ToolInfo(PanelIcons.Effects, R.string.overlay_title, R.string.overlay_about, 20)

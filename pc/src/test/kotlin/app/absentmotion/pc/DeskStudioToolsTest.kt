@@ -1,6 +1,7 @@
 package app.absentmotion.pc
 
 import android.net.Uri
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.*
@@ -23,6 +24,10 @@ import app.absentmotion.ai.EnhanceMode
 import app.absentmotion.ai.EnhanceOptions
 import app.absentmotion.ai.Joint
 import app.absentmotion.ai.Limb
+import app.absentmotion.ai.sizedPose
+import app.absentmotion.ai.paintLimbs
+import app.absentmotion.ai.limbLabels
+import app.absentmotion.ai.LimbStroke
 import app.absentmotion.desk.DeskApp
 import app.absentmotion.desk.DeskAppState
 import app.absentmotion.desk.Strings
@@ -386,6 +391,12 @@ class DeskStudioToolsTest {
             ui.waitUntil(timeoutMillis = 60_000) { ui.waitForIdle(); Thread.sleep(50); ui.onAllNodesWithTag("limb-joints").fetchSemanticsNodes().isNotEmpty() }
             settle(4)
             shot("limb-screen")
+            ui.onNodeWithText(Strings.get(R.string.limb_fix)).performClick()
+            settle(3)
+            ui.onNodeWithTag("limb-pick-Head").performClick()
+            ui.onNodeWithTag("limb-paint").performMouseInput { moveTo(center); press(); moveTo(center + Offset(0f, 30f)); release() }
+            settle(4)
+            shot("limb-fix")
             ui.runOnIdle { editor.toolOpen = 0 }
             settle(2)
             val context = android.content.Desk.context
@@ -394,6 +405,13 @@ class DeskStudioToolsTest {
             val pose = mapOf(Joint.Crown to p(300, 55), Joint.Neck to p(300, 228), Joint.ShoulderL to p(232, 265), Joint.ElbowL to p(172, 368), Joint.WristL to p(268, 410), Joint.HandL to p(305, 428),
                 Joint.ShoulderR to p(368, 265), Joint.ElbowR to p(450, 348), Joint.WristR to p(500, 285), Joint.HandR to p(530, 245), Joint.HipL to p(264, 478), Joint.KneeL to p(250, 640), Joint.AnkleL to p(246, 790), Joint.ToeL to p(212, 822),
                 Joint.HipR to p(336, 478), Joint.KneeR to p(350, 640), Joint.AnkleR to p(354, 790), Joint.ToeR to p(388, 822))
+            val hand = pose.getValue(Joint.ElbowR)
+            val painted = LimbStroke(Limb.Torso, picture.width * 0.03f, false, listOf(hand))
+            val before0 = limbLabels(picture.look, picture.smallWidth, picture.smallHeight, sizedPose(pose, picture.small), limbParts(true))
+            val after0 = before0.copyOf().also { paintLimbs(it, picture.look, picture.smallWidth, picture.smallHeight, listOf(painted), picture.small, limbParts(true)) }
+            val spot = (hand.second * picture.small).toInt() * picture.smallWidth + (hand.first * picture.small).toInt()
+            assertTrue("${before0[spot]} ${after0[spot]}", before0[spot].toInt() != Limb.Torso.ordinal && after0[spot].toInt() == Limb.Torso.ordinal)
+            assertTrue((before0.indices).count { before0[it] != after0[it] } < before0.size / 20)
             val files = work { saveLimbs(context, picture, pose, limbParts(true), File("build/limb-files")) {} }
             assertEquals(Limb.entries.size, files.size)
             work { kotlinx.coroutines.withContext(Dispatchers.Main) { editor.addLimbs(context, 1, files) } }

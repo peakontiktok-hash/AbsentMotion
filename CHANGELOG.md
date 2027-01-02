@@ -9,10 +9,10 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 ## [Unreleased]
 
 ### Added
-- Graph helper: reads what the layer is doing before it suggests a graph. It looks at the property, whether the layer comes in, leaves, swings, spins or passes through, what a null carries, the time it takes and beat markers, names the reason and offers up to four graphs.
+- Graph helper: draws its own graph from the real motion of your keyframes: how far, how fast, where it came from and where it goes next. It names the reason, offers several different ideas, and has an energy slider and a button for new ideas.
 - Null stack: nulls can be stacked like cameras. Both stacks now start with a ready move: float, handheld, push in, pull back, orbit, crane, whip or bounce.
 - Compositions, a new tool: new compositions with their own size, frame rate and length, precompose with the choice to leave the move and effects outside, settings, solids, and one composition used in several places that changes everywhere.
-- 3D Lighting, a new tool and the 3D Light effect: AI reads the depth of a photo or video and a lamp you can place and keyframe lights it, with shaded sides and shadows.
+- 3D lighting, a new tool and the Lamp effect: a point, sun, spot or area light that is a layer of its own and lights everything beneath it, with height, color, power, size, shadows and glow that can be keyframed. AI can read the depth beneath it for real shapes.
 - Smear Frames, a new effect: stretches a layer along its move like hand-drawn smear frames.
 - Motion Blur and Smear Frames on a null work on every layer attached to it.
 - Freehand: Bucket fills the closed area you tap, seen over all visible layers, and goes under the lines.
@@ -20,13 +20,17 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 - Overlay Footage, a new effect: light leaks, light rays, bokeh, dust, smoke, rain, snow, embers, film burn, prism, flare streaks, water light, halftone, speed lines, VHS and sparkles, drawn live. The built-in overlays are remade with it.
 - Topaz-style: a switch for videos over the usual size, up to 4K.
 - Export: AI detail while exporting, on computers. Sharpen, Upscale 2× or Anime 2×.
-- Assistant: ask in your own words for an effect, a change or a place in the app. It works on the device, shows its steps first and does them as one undo step. An optional Cloudflare server answers harder questions.
-- Composition maker: pick a type and a style, write your words and get a scene with editable layers.
+- Assistant: a real AI you can chat with. It looks at your frames, listens to the beat, studies clips, searches pictures, videos, sounds and overlays, and edits the timeline. Every answer can be undone. It works without any setup, or with your own free Gemini key.
+- Look maker: twenty finished looks made of color correction, glows and overlays, shown on your own picture with adjustable strength. They become normal layers.
 - Copy a look: reads the colors, shake, flashes, zooms and cuts of a video and rebuilds them with editable effects.
 - Edit together: up to 8 people edit one project at the same time with live cursors and a chat, encrypted on the devices. The chat is wiped when the session ends.
-- Character rig: a layered .psd of a character is connected by itself and blinks, breathes and sways. The quick cut is still there.
+- Character rig: a layered .psd of a character is connected by itself and blinks, breathes and sways. Flat pictures are split into body parts inside the app, with a brush to repaint parts that were cut wrong.
 - Photo to 3D: one picture becomes layers with real depth and a 3D camera.
-- Style transfer: repaints a picture in the style of any other picture.
+- Color match: gives a clip or the whole project the colors of any picture or video without changing its shapes.
+- Morph: melts any layer into another, such as shapes, text, pictures, videos and 3D objects, with keyframes, graph, spin, swirl, melt and edge glow.
+- Beat markers: smart marks that follow the energy of the song, or only kicks, snares or drops.
+- Text to speech: ElevenLabs voices with your own key.
+- Graphs: 25 more ready curves, bounces, springs, loops and steps.
 - Burmese (မြန်မာ) as a language, with the names and descriptions of effects. Contributed by [kaleedbg-cloud](https://github.com/kaleedbg-cloud) (#221, #236).
 - Puppet Pins, a new tool in + > Tools and in a layer's tools. It opens Puppet Pin with a new Puppet Engine, Rigid Mesh: the visible part of the layer becomes a mesh that keeps its shape as far as it can, with Position, Bend, Advanced, Starch and Overlap pins. Every pin value takes keyframes and easing. Smooth stays the default, and projects with Puppet Pin look as before.
 - 3D Catalog, a new tool in + > Tools and a new Objects tile. Search or scroll free 3D models from Icosa Gallery and add one with a tap as a 3D model layer.

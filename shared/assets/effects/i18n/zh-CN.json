@@ -1821,6 +1821,54 @@
     }
    }
   },
+  "colormatch": {
+   "description": "Gives the layer the colors of another picture without touching its shapes. The Style transfer tool fills in the values for you; Strength fades it in.",
+   "name": "Color Match",
+   "params": {
+    "amount": {
+     "label": "强度"
+    },
+    "bb": {
+     "label": "Blue from Blue"
+    },
+    "bg": {
+     "label": "Blue from Green"
+    },
+    "br": {
+     "label": "Blue from Red"
+    },
+    "gb": {
+     "label": "Green from Blue"
+    },
+    "gg": {
+     "label": "Green from Green"
+    },
+    "gr": {
+     "label": "Green from Red"
+    },
+    "keep": {
+     "label": "Keep my brightness"
+    },
+    "lb": {
+     "label": "Blue Lift"
+    },
+    "lg": {
+     "label": "Green Lift"
+    },
+    "lr": {
+     "label": "Red Lift"
+    },
+    "rb": {
+     "label": "Red from Blue"
+    },
+    "rg": {
+     "label": "Red from Green"
+    },
+    "rr": {
+     "label": "Red from Red"
+    }
+   }
+  },
   "colorwheels": {
    "aliases": [
     "阴影伽马增益"
@@ -5686,6 +5734,76 @@
     }
    }
   },
+  "lamp": {
+   "description": "Lights everything beneath the layer from a lamp you place in 3D: a point, a sun, a spot or a soft area light. The Light tool adds it as a layer of its own.",
+   "name": "Lamp",
+   "params": {
+    "aim": {
+     "label": "Aim"
+    },
+    "ambient": {
+     "label": "环境光"
+    },
+    "ambientColor": {
+     "label": "Ambient Color"
+    },
+    "blend": {
+     "label": "Edge Softness"
+    },
+    "cone": {
+     "label": "Cone"
+    },
+    "flip": {
+     "label": "Flip Depth"
+    },
+    "glow": {
+     "label": "辉光"
+    },
+    "height": {
+     "label": "光源高度"
+    },
+    "kind": {
+     "label": "Kind",
+     "options": [
+      "Point",
+      "太阳",
+      "Spot",
+      "Area"
+     ]
+    },
+    "light": {
+     "label": "Light Position"
+    },
+    "lightColor": {
+     "label": "光照颜色"
+    },
+    "power": {
+     "label": "Power"
+    },
+    "reach": {
+     "label": "Reach"
+    },
+    "relief": {
+     "label": "Relief"
+    },
+    "shadow": {
+     "label": "暗部"
+    },
+    "shine": {
+     "label": "光泽"
+    },
+    "source": {
+     "label": "Shape From",
+     "options": [
+      "亮度",
+      "深度图"
+     ]
+    },
+    "wide": {
+     "label": "大小"
+    }
+   }
+  },
   "lensblur": {
    "description": "旋转模糊，中心周围保持清晰，越靠近边缘越模糊。模糊设为“缩放”时，改为从中心向外拖尾，并延伸到图层边缘之外。",
    "name": "镜头模糊",
@@ -6425,6 +6543,69 @@
     },
     "stand": {
      "label": "支架"
+    }
+   }
+  },
+  "morph": {
+   "description": "Melts the left half of a group into the right half. The Morph tool builds the group for you from any two layers, 3D objects included.",
+   "name": "Morph",
+   "params": {
+    "blur": {
+     "label": "Melt"
+    },
+    "color": {
+     "label": "颜色"
+    },
+    "fromCenter": {
+     "label": "First Center"
+    },
+    "fromEdge": {
+     "label": "First Edge"
+    },
+    "fromSize": {
+     "label": "First Size"
+    },
+    "paint": {
+     "label": "颜色",
+     "options": [
+      "混合",
+      "Keep First",
+      "Keep Second",
+      "One Color"
+     ]
+    },
+    "path": {
+     "label": "Move and Resize"
+    },
+    "pop": {
+     "label": "Bounce Size"
+    },
+    "progress": {
+     "label": "Morph"
+    },
+    "rim": {
+     "label": "Edge Glow"
+    },
+    "rimColor": {
+     "label": "边缘颜色"
+    },
+    "swirl": {
+     "label": "旋涡"
+    },
+    "toCenter": {
+     "label": "Second Center"
+    },
+    "toEdge": {
+     "label": "Second Edge"
+    },
+    "toSize": {
+     "label": "Second Size"
+    },
+    "turn": {
+     "label": "旋转"
+    },
+    "wave": {
+     "label": "Ripple"
     }
    }
   },

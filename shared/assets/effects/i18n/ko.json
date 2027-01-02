@@ -1821,6 +1821,54 @@
     }
    }
   },
+  "colormatch": {
+   "description": "Gives the layer the colors of another picture without touching its shapes. The Style transfer tool fills in the values for you; Strength fades it in.",
+   "name": "Color Match",
+   "params": {
+    "amount": {
+     "label": "강도"
+    },
+    "bb": {
+     "label": "Blue from Blue"
+    },
+    "bg": {
+     "label": "Blue from Green"
+    },
+    "br": {
+     "label": "Blue from Red"
+    },
+    "gb": {
+     "label": "Green from Blue"
+    },
+    "gg": {
+     "label": "Green from Green"
+    },
+    "gr": {
+     "label": "Green from Red"
+    },
+    "keep": {
+     "label": "Keep my brightness"
+    },
+    "lb": {
+     "label": "Blue Lift"
+    },
+    "lg": {
+     "label": "Green Lift"
+    },
+    "lr": {
+     "label": "Red Lift"
+    },
+    "rb": {
+     "label": "Red from Blue"
+    },
+    "rg": {
+     "label": "Red from Green"
+    },
+    "rr": {
+     "label": "Red from Red"
+    }
+   }
+  },
   "colorwheels": {
    "aliases": [
     "리프트 감마 게인"
@@ -5686,6 +5734,76 @@
     }
    }
   },
+  "lamp": {
+   "description": "Lights everything beneath the layer from a lamp you place in 3D: a point, a sun, a spot or a soft area light. The Light tool adds it as a layer of its own.",
+   "name": "Lamp",
+   "params": {
+    "aim": {
+     "label": "Aim"
+    },
+    "ambient": {
+     "label": "주변광"
+    },
+    "ambientColor": {
+     "label": "Ambient Color"
+    },
+    "blend": {
+     "label": "Edge Softness"
+    },
+    "cone": {
+     "label": "Cone"
+    },
+    "flip": {
+     "label": "Flip Depth"
+    },
+    "glow": {
+     "label": "빛 번짐"
+    },
+    "height": {
+     "label": "조명 높이"
+    },
+    "kind": {
+     "label": "Kind",
+     "options": [
+      "Point",
+      "태양",
+      "Spot",
+      "Area"
+     ]
+    },
+    "light": {
+     "label": "Light Position"
+    },
+    "lightColor": {
+     "label": "빛 색상"
+    },
+    "power": {
+     "label": "Power"
+    },
+    "reach": {
+     "label": "Reach"
+    },
+    "relief": {
+     "label": "Relief"
+    },
+    "shadow": {
+     "label": "어두운 영역"
+    },
+    "shine": {
+     "label": "광택"
+    },
+    "source": {
+     "label": "Shape From",
+     "options": [
+      "밝기",
+      "깊이 맵"
+     ]
+    },
+    "wide": {
+     "label": "크기"
+    }
+   }
+  },
   "lensblur": {
    "description": "중심 주변은 선명하게 두고 가장자리로 갈수록 강해지는 회전 블러를 적용합니다. 블러를 줌으로 하면 대신 중심에서 바깥쪽으로 번지며 레이어 가장자리 밖까지 퍼집니다.",
    "name": "렌즈 블러",
@@ -6425,6 +6543,69 @@
     },
     "stand": {
      "label": "받침대"
+    }
+   }
+  },
+  "morph": {
+   "description": "Melts the left half of a group into the right half. The Morph tool builds the group for you from any two layers, 3D objects included.",
+   "name": "Morph",
+   "params": {
+    "blur": {
+     "label": "Melt"
+    },
+    "color": {
+     "label": "색상"
+    },
+    "fromCenter": {
+     "label": "First Center"
+    },
+    "fromEdge": {
+     "label": "First Edge"
+    },
+    "fromSize": {
+     "label": "First Size"
+    },
+    "paint": {
+     "label": "색상",
+     "options": [
+      "블렌딩",
+      "Keep First",
+      "Keep Second",
+      "One Color"
+     ]
+    },
+    "path": {
+     "label": "Move and Resize"
+    },
+    "pop": {
+     "label": "Bounce Size"
+    },
+    "progress": {
+     "label": "Morph"
+    },
+    "rim": {
+     "label": "Edge Glow"
+    },
+    "rimColor": {
+     "label": "가장자리 색상"
+    },
+    "swirl": {
+     "label": "소용돌이"
+    },
+    "toCenter": {
+     "label": "Second Center"
+    },
+    "toEdge": {
+     "label": "Second Edge"
+    },
+    "toSize": {
+     "label": "Second Size"
+    },
+    "turn": {
+     "label": "회전"
+    },
+    "wave": {
+     "label": "Ripple"
     }
    }
   },

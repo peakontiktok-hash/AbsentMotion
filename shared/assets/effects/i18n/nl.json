@@ -1821,6 +1821,54 @@
     }
    }
   },
+  "colormatch": {
+   "description": "Gives the layer the colors of another picture without touching its shapes. The Style transfer tool fills in the values for you; Strength fades it in.",
+   "name": "Color Match",
+   "params": {
+    "amount": {
+     "label": "Sterkte"
+    },
+    "bb": {
+     "label": "Blue from Blue"
+    },
+    "bg": {
+     "label": "Blue from Green"
+    },
+    "br": {
+     "label": "Blue from Red"
+    },
+    "gb": {
+     "label": "Green from Blue"
+    },
+    "gg": {
+     "label": "Green from Green"
+    },
+    "gr": {
+     "label": "Green from Red"
+    },
+    "keep": {
+     "label": "Keep my brightness"
+    },
+    "lb": {
+     "label": "Blue Lift"
+    },
+    "lg": {
+     "label": "Green Lift"
+    },
+    "lr": {
+     "label": "Red Lift"
+    },
+    "rb": {
+     "label": "Red from Blue"
+    },
+    "rg": {
+     "label": "Red from Green"
+    },
+    "rr": {
+     "label": "Red from Red"
+    }
+   }
+  },
   "colorwheels": {
    "aliases": [
     "Lift Gamma Gain"
@@ -5686,6 +5734,76 @@
     }
    }
   },
+  "lamp": {
+   "description": "Lights everything beneath the layer from a lamp you place in 3D: a point, a sun, a spot or a soft area light. The Light tool adds it as a layer of its own.",
+   "name": "Lamp",
+   "params": {
+    "aim": {
+     "label": "Aim"
+    },
+    "ambient": {
+     "label": "Omgevingslicht"
+    },
+    "ambientColor": {
+     "label": "Ambient Color"
+    },
+    "blend": {
+     "label": "Edge Softness"
+    },
+    "cone": {
+     "label": "Cone"
+    },
+    "flip": {
+     "label": "Flip Depth"
+    },
+    "glow": {
+     "label": "Gloed"
+    },
+    "height": {
+     "label": "Lichthoogte"
+    },
+    "kind": {
+     "label": "Kind",
+     "options": [
+      "Point",
+      "Zon",
+      "Spot",
+      "Area"
+     ]
+    },
+    "light": {
+     "label": "Light Position"
+    },
+    "lightColor": {
+     "label": "Lichtkleur"
+    },
+    "power": {
+     "label": "Power"
+    },
+    "reach": {
+     "label": "Reach"
+    },
+    "relief": {
+     "label": "Relief"
+    },
+    "shadow": {
+     "label": "Schaduwen"
+    },
+    "shine": {
+     "label": "Glans"
+    },
+    "source": {
+     "label": "Shape From",
+     "options": [
+      "Helderheid",
+      "Dieptekaart"
+     ]
+    },
+    "wide": {
+     "label": "Grootte"
+    }
+   }
+  },
   "lensblur": {
    "description": "Een draaiende vervaging die een scherp gebied rond het midden laat en naar de randen toe sterker wordt. Vervaging Zoomen smeert in plaats daarvan vanuit het midden naar buiten, tot voorbij de randen van de laag.",
    "name": "Lensvervaging",
@@ -6425,6 +6543,69 @@
     },
     "stand": {
      "label": "Voet"
+    }
+   }
+  },
+  "morph": {
+   "description": "Melts the left half of a group into the right half. The Morph tool builds the group for you from any two layers, 3D objects included.",
+   "name": "Morph",
+   "params": {
+    "blur": {
+     "label": "Melt"
+    },
+    "color": {
+     "label": "Kleur"
+    },
+    "fromCenter": {
+     "label": "First Center"
+    },
+    "fromEdge": {
+     "label": "First Edge"
+    },
+    "fromSize": {
+     "label": "First Size"
+    },
+    "paint": {
+     "label": "Kleuren",
+     "options": [
+      "Mengen",
+      "Keep First",
+      "Keep Second",
+      "One Color"
+     ]
+    },
+    "path": {
+     "label": "Move and Resize"
+    },
+    "pop": {
+     "label": "Bounce Size"
+    },
+    "progress": {
+     "label": "Morph"
+    },
+    "rim": {
+     "label": "Edge Glow"
+    },
+    "rimColor": {
+     "label": "Randkleur"
+    },
+    "swirl": {
+     "label": "Werveling"
+    },
+    "toCenter": {
+     "label": "Second Center"
+    },
+    "toEdge": {
+     "label": "Second Edge"
+    },
+    "toSize": {
+     "label": "Second Size"
+    },
+    "turn": {
+     "label": "Draaiing"
+    },
+    "wave": {
+     "label": "Ripple"
     }
    }
   },

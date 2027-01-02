@@ -86,7 +86,7 @@ private fun List<Keyframe>.leaving(end: Int, seconds: Float, here: MindCurve): F
     return sqrt(here.leave.coerceIn(0.05f, TOP_SPEED) * max(back, 0.05f)).coerceAtMost(min(TOP_SPEED, TOP_SPEED / through))
 }
 
-private fun List<Keyframe>.entering(end: Int, before: Easing?): Float? {
+internal fun List<Keyframe>.entering(end: Int, before: Easing?): Float? {
     val here = stretch(end) ?: return null
     val last = stretch(end - 1) ?: return null
     return (carried(last, here, (before ?: last.easing).edgeSlope(true)) ?: 0f).coerceIn(0f, TOP_SPEED)

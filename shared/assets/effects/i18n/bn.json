@@ -1821,6 +1821,54 @@
     }
    }
   },
+  "colormatch": {
+   "description": "Gives the layer the colors of another picture without touching its shapes. The Style transfer tool fills in the values for you; Strength fades it in.",
+   "name": "Color Match",
+   "params": {
+    "amount": {
+     "label": "স্ট্রেংথ"
+    },
+    "bb": {
+     "label": "Blue from Blue"
+    },
+    "bg": {
+     "label": "Blue from Green"
+    },
+    "br": {
+     "label": "Blue from Red"
+    },
+    "gb": {
+     "label": "Green from Blue"
+    },
+    "gg": {
+     "label": "Green from Green"
+    },
+    "gr": {
+     "label": "Green from Red"
+    },
+    "keep": {
+     "label": "Keep my brightness"
+    },
+    "lb": {
+     "label": "Blue Lift"
+    },
+    "lg": {
+     "label": "Green Lift"
+    },
+    "lr": {
+     "label": "Red Lift"
+    },
+    "rb": {
+     "label": "Red from Blue"
+    },
+    "rg": {
+     "label": "Red from Green"
+    },
+    "rr": {
+     "label": "Red from Red"
+    }
+   }
+  },
   "colorwheels": {
    "aliases": [
     "লিফট গামা গেইন"
@@ -5686,6 +5734,76 @@
     }
    }
   },
+  "lamp": {
+   "description": "Lights everything beneath the layer from a lamp you place in 3D: a point, a sun, a spot or a soft area light. The Light tool adds it as a layer of its own.",
+   "name": "Lamp",
+   "params": {
+    "aim": {
+     "label": "Aim"
+    },
+    "ambient": {
+     "label": "অ্যাম্বিয়েন্ট"
+    },
+    "ambientColor": {
+     "label": "Ambient Color"
+    },
+    "blend": {
+     "label": "Edge Softness"
+    },
+    "cone": {
+     "label": "Cone"
+    },
+    "flip": {
+     "label": "Flip Depth"
+    },
+    "glow": {
+     "label": "গ্লো"
+    },
+    "height": {
+     "label": "আলোর উচ্চতা"
+    },
+    "kind": {
+     "label": "Kind",
+     "options": [
+      "Point",
+      "সূর্য",
+      "Spot",
+      "Area"
+     ]
+    },
+    "light": {
+     "label": "Light Position"
+    },
+    "lightColor": {
+     "label": "আলোর কালার"
+    },
+    "power": {
+     "label": "Power"
+    },
+    "reach": {
+     "label": "Reach"
+    },
+    "relief": {
+     "label": "Relief"
+    },
+    "shadow": {
+     "label": "শ্যাডো"
+    },
+    "shine": {
+     "label": "শাইন"
+    },
+    "source": {
+     "label": "Shape From",
+     "options": [
+      "ব্রাইটনেস",
+      "ডেপথ ম্যাপ"
+     ]
+    },
+    "wide": {
+     "label": "সাইজ"
+    }
+   }
+  },
   "lensblur": {
    "description": "ঘোরানো ব্লার, যা কেন্দ্রের চারপাশে একটি স্পষ্ট এলাকা রেখে প্রান্তের দিকে বাড়তে থাকে। ব্লার জুম হলে এর বদলে ব্লার কেন্দ্র থেকে বাইরের দিকে, লেয়ারের প্রান্ত ছাড়িয়েও ছড়িয়ে পড়ে।",
    "name": "লেন্স ব্লার",
@@ -6425,6 +6543,69 @@
     },
     "stand": {
      "label": "স্ট্যান্ড"
+    }
+   }
+  },
+  "morph": {
+   "description": "Melts the left half of a group into the right half. The Morph tool builds the group for you from any two layers, 3D objects included.",
+   "name": "Morph",
+   "params": {
+    "blur": {
+     "label": "Melt"
+    },
+    "color": {
+     "label": "কালার"
+    },
+    "fromCenter": {
+     "label": "First Center"
+    },
+    "fromEdge": {
+     "label": "First Edge"
+    },
+    "fromSize": {
+     "label": "First Size"
+    },
+    "paint": {
+     "label": "কালার",
+     "options": [
+      "ব্লেন্ড",
+      "Keep First",
+      "Keep Second",
+      "One Color"
+     ]
+    },
+    "path": {
+     "label": "Move and Resize"
+    },
+    "pop": {
+     "label": "Bounce Size"
+    },
+    "progress": {
+     "label": "Morph"
+    },
+    "rim": {
+     "label": "Edge Glow"
+    },
+    "rimColor": {
+     "label": "এজ কালার"
+    },
+    "swirl": {
+     "label": "ঘূর্ণি"
+    },
+    "toCenter": {
+     "label": "Second Center"
+    },
+    "toEdge": {
+     "label": "Second Edge"
+    },
+    "toSize": {
+     "label": "Second Size"
+    },
+    "turn": {
+     "label": "স্পিন"
+    },
+    "wave": {
+     "label": "Ripple"
     }
    }
   },

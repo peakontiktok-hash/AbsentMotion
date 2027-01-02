@@ -111,12 +111,7 @@ internal enum class AiModel(val folder: String, @StringRes val title: Int, val l
         hosted(STEM_REST_BIN, 19_660_432, "2b65f73be0c174391adefaddc69e09796ed313f16d4eac08c6a1a8e130b3460c", MODEL_RELEASE_10))),
     Depth("depth-anything-v2-small", R.string.ai_model_depth, "Depth Anything V2 Small (Apache-2.0)", 380.0, listOf(
         hosted("depth-anything-v2-small-392.param", 22_779, "8bb14284c48401df369cad3b7eb4d122bc94852450e5bd9768d90c9764bb8202", MODEL_RELEASE_10),
-        hosted("depth-anything-v2-small-392.bin", 49_685_216, "5dff8a825304cf32a7a41fd9bf35c395553ddb52fa203cdbc8c94a850253e8e8", MODEL_RELEASE_10))),
-    StyleArt("style-art-1", R.string.ai_model_style, "AdaIN style transfer (MIT)", 260.0, listOf(
-        hosted("style-see.param", 1_485, "66623f8a0b163894726d0d5d1584a0e4ac2a56868bf07a65cc9685ed7dcf9327", FORK_MODELS),
-        hosted("style-see.bin", 7_015_368, "58e48d6c121d04445cc22f3e080944f66e44bac52c71f5e2043e55146f0e5681", FORK_MODELS),
-        hosted("style-paint.param", 1_401, "fddde44b6b0902f38596f5db4e4c85e77c03fbf9519222067cebbbbb36cc16ee", FORK_MODELS),
-        hosted("style-paint.bin", 7_013_296, "636eba6fa7a2720a6718b580b74b9f3060df65a567c14fe89057e544e25c1baa", FORK_MODELS)));
+        hosted("depth-anything-v2-small-392.bin", 49_685_216, "5dff8a825304cf32a7a41fd9bf35c395553ddb52fa203cdbc8c94a850253e8e8", MODEL_RELEASE_10)));
 
     val bytes: Long get() = files.sumOf { it.bytes }
     val param: String? get() = files.firstOrNull { it.name.endsWith(".param") }?.name

@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.*
 import app.absentmotion.ai.PhotoLayers
-import app.absentmotion.ai.StyleArt
 import app.absentmotion.desk.DeskApp
 import app.absentmotion.desk.DeskAppState
 import app.absentmotion.editor.AssistKit
@@ -13,7 +12,9 @@ import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.RigMoves
 import app.absentmotion.editor.RigPart
 import app.absentmotion.editor.addPhotoDepth
-import app.absentmotion.editor.addStyled
+import app.absentmotion.editor.LampKind
+import app.absentmotion.editor.addLamp
+import app.absentmotion.editor.readLampDepth
 import app.absentmotion.editor.rigPartOf
 import app.absentmotion.model.Scene
 import app.absentmotion.ui.editor.addCharacter
@@ -178,14 +179,14 @@ class DeskRigTest {
             shot("photo-editor")
             ui.runOnIdle { editor.undo() }
             settle(2)
-            val media = editor.scene.media.first { it.uri == uri }
-            val style = File(dir.parentFile, "style.png").absoluteFile
-            ImageIO.write(BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB).also { p -> val r = java.util.Random(1); p.createGraphics().apply { color = Color(20, 40, 110); fillRect(0, 0, 400, 400); repeat(900) { stroke = BasicStroke(3f + r.nextInt(7)); color = Color(r.nextInt(255), 90 + r.nextInt(165), 30 + r.nextInt(200)); val x = r.nextInt(400); val y = r.nextInt(400); drawArc(x, y, 20 + r.nextInt(60), 20 + r.nextInt(60), r.nextInt(360), 120) } } }, "png", style)
-            val made = work { StyleArt.paint(context, uri, media, style.toURI().toString(), 1f, false, 768) {} }
-            val own = work { StyleArt.paint(context, uri, media, style.toURI().toString(), 0.8f, true, 768) {} }
-            sheet("style-art", listOf(ImageIO.read(style), ImageIO.read(made.file), ImageIO.read(own.file)).map { p -> BufferedImage(w, h, BufferedImage.TYPE_INT_RGB).also { it.graphics.drawImage(p, 0, 0, w, h, null) } })
-            assertTrue(work { withContext(Dispatchers.Main) { editor.addStyled(context, 1, made) } })
-            assertEquals(2, editor.scene.layers.size)
+            val lamp = work { withContext(Dispatchers.Main) { editor.addLamp(kit.effects, LampKind.Point) } }!!
+            settle(2)
+            val guessed = still(editor.scene, 500, w, h)
+            assertTrue(work { withContext(Dispatchers.Main) { editor.readLampDepth(context, lamp) {} } })
+            settle(2)
+            val real = still(editor.scene, 500, w, h)
+            sheet("lamp-depth", listOf(plain, guessed, real))
+            assertTrue(editor.scene.layer(lamp)!!.mediaFill != null)
         }
     }
 }

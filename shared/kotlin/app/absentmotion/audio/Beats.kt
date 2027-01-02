@@ -39,6 +39,8 @@ class BeatAnalysis internal constructor(
     private val found: BeatGrid? = null,
     private val singles: ((Float) -> List<BeatHit>)? = null,
 ) {
+    internal fun marks(tempo: Int = 0, shift: Boolean = false) = SongMarks(kick, snare, frameRms, hopMs, levels(tempo, shift))
+
     val rhythmic: Boolean get() = found != null || rhythm >= Beats.RHYTHM_GATE
 
     internal val even: Boolean get() {
@@ -376,6 +378,7 @@ object Beats {
                 snare = envSnare,
                 rhythm = rhythm,
                 found = found,
+                singles = singles.takeIf { found == null },
             )
         }
 

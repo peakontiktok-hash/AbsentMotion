@@ -4,20 +4,15 @@ import android.content.Context
 import androidx.annotation.StringRes
 import app.absentmotion.R
 import app.absentmotion.assist.AssistBrain
-import app.absentmotion.assist.AssistComposer
 import app.absentmotion.assist.AssistFilter
 import app.absentmotion.assist.AssistFinder
 import app.absentmotion.assist.AssistHands
 import app.absentmotion.assist.AssistStep
-import app.absentmotion.assist.CompBrief
-import app.absentmotion.assist.CompKind
 import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.i18n.AppText
 import app.absentmotion.model.Animations
 import app.absentmotion.model.CameraMove
-import app.absentmotion.model.Layer
 import app.absentmotion.model.Overlays
-import app.absentmotion.model.Scene
 import app.absentmotion.model.ShapeCatalog
 import app.absentmotion.model.TransitionKind
 import app.absentmotion.ui.home.toolInfo
@@ -29,6 +24,7 @@ internal class AssistKit(context: Context) {
         for (e in effects.listed()) if (e.isAdded) finder.add("effect:${e.id}", "${e.name} ${e.name} ${e.description} ${e.aliases.joinToString(" ")}")
     }
     val brain = AssistBrain(finder) { query -> if (query.length < 2) emptyList() else effects.listed().filter { it.name.equals(query, true) }.map { "effect:${it.id}" } }
+    val looks = app.absentmotion.assist.ReadyLook.read(context)
     val hands: AssistHands
 
     init {
@@ -88,7 +84,7 @@ internal class AssistKit(context: Context) {
             else -> null
         }.orEmpty()
         return AppText.get(when (step.kind) {
-            "effect", "overlay", "background", "shape", "adjust" -> R.string.assist_step_add
+            "effect", "overlay", "background", "shape", "adjust", "light" -> R.string.assist_step_add
             "uneffect", "remove" -> R.string.assist_step_remove
             "animate", "key" -> R.string.assist_step_animate
             "transition" -> R.string.assist_step_transition
@@ -125,27 +121,4 @@ internal fun EditorState.assist(kit: AssistKit, steps: List<AssistStep>): Int {
     edit { result.scene }
     result.made.lastOrNull()?.takeIf { selectedId == null }?.let { id -> if (scene.layer(id)?.locked == false) selectedId = id }
     return result.done
-}
-
-internal fun compScene(kit: AssistKit, brief: CompBrief, seed: Int, fps: Int): Scene {
-    val empty = Scene.create("", brief.width, brief.height, fps, 0xFF000000.toInt())
-    return kit.hands.run(empty, AssistComposer.compose(brief, seed)).scene
-}
-
-internal fun EditorState.addComp(kit: AssistKit, brief: CompBrief, seed: Int): Boolean {
-    val own = brief.kind == CompKind.Showcase && brief.media.isNotEmpty()
-    if (own || scene.layers.isEmpty()) {
-        val steps = AssistComposer.compose(brief, seed)
-        val result = kit.hands.run(scene, steps)
-        if (result.done == 0) return false
-        edit { result.scene }
-        return true
-    }
-    val made = compScene(kit, brief, seed, scene.fps)
-    val layers = made.layers.filter { it.kind != "camera" }
-    if (layers.isEmpty()) return false
-    val start = scene.frameStart(frame)
-    val attrs = linkedMapOf("id" to "${scene.freeLayerId()}", "label" to AppText.get(R.string.assist_tab_comp), "startTime" to "$start", "endTime" to "${scene.endTimeFor(frame, made.totalTime)}")
-    addAndSelect(scene.groupNode(attrs, layers.map { it.node }, made.totalTime))
-    return true
 }

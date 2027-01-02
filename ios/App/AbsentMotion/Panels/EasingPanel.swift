@@ -195,7 +195,7 @@ private struct Presets: View {
     private let names = [R.easing_linear, R.easing_ease_in, R.easing_ease_out, R.easing_ease_in_out]
 
     var body: some View {
-        let list = EasingCatalog.shared.families[family], bare = easing.doCopy(type: easing.type, p: easing.p, prefixes: [])
+        let list = Array(EasingCatalog.shared.families[family].prefix(4)), bare = easing.doCopy(type: easing.type, p: easing.p, prefixes: [])
         VStack(spacing: 0) {
             ForEach(Array(list.enumerated()), id: \.offset) { i, preset in
                 let lit = EasingCatalog.shared.matches(a: preset.easing, b: bare) || (easing.type != "cubicBezier" && preset.easing.type == easing.type)

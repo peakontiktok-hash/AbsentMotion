@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +45,13 @@ import app.absentmotion.platform.sheetDialogProperties
 import app.absentmotion.audio.audioDeclaration
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.addAudio
+import app.absentmotion.editor.keepCopy
+import app.absentmotion.media.CloudVoice
+import app.absentmotion.media.ELEVEN_KEYS
+import app.absentmotion.media.ElevenVoice
+import app.absentmotion.media.VoiceFailure
+import app.absentmotion.media.VoiceStyle
+import app.absentmotion.media.VoiceTrouble
 import app.absentmotion.model.MediaDeclaration
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.Speech
@@ -63,6 +71,7 @@ private var lastText = ""
 private var lastVoice: String? = null
 private var lastSpeed = 100
 private var lastPitch = 100
+private var lastCloud: Boolean? = null
 
 @Composable
 internal fun VoiceSheet(state: EditorState, onClose: () -> Unit) {
@@ -80,12 +89,51 @@ internal fun VoiceSheet(state: EditorState, onClose: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<Job?>(null) }
 
+    val settings = state.settings
+    var cloud by remember { mutableStateOf(lastCloud ?: settings.elevenKey.isNotBlank()) }
+    var key by remember { mutableStateOf(settings.elevenKey) }
+    var typing by remember { mutableStateOf(settings.elevenKey.isBlank()) }
+    var cloudVoices by remember { mutableStateOf<List<CloudVoice>?>(null) }
+    var cloudVoice by remember { mutableStateOf<CloudVoice?>(null) }
+    var style by remember { mutableStateOf(VoiceStyle.Expressive) }
+    var steady by remember { mutableStateOf(50) }
+    val sample = remember { SoundPreview(context) }
+    DisposableEffect(Unit) { onDispose { sample.stop(); lastCloud = cloud } }
+    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    fun trouble(e: VoiceFailure) = context.getString(when (e.trouble) { VoiceTrouble.Key -> R.string.eleven_key_wrong; VoiceTrouble.Credits -> R.string.eleven_credits; VoiceTrouble.Plan -> R.string.eleven_plan; VoiceTrouble.Offline -> R.string.eleven_offline; VoiceTrouble.Busy -> R.string.eleven_busy })
+    androidx.compose.runtime.LaunchedEffect(cloud, settings.elevenKey, typing) {
+        if (!cloud || typing || settings.elevenKey.isBlank()) return@LaunchedEffect
+        cloudVoices = null
+        message = ""
+        try { cloudVoices = ElevenVoice.voices(settings.elevenKey).also { list -> cloudVoice = list.firstOrNull { it.id == settings.elevenVoice } ?: list.firstOrNull() } }
+        catch (e: VoiceFailure) { message = trouble(e); if (e.trouble == VoiceTrouble.Key) typing = true }
+    }
+
     val all = voices.orEmpty()
     val languages = all.map { it.language }.distinct().sortedBy { if (it == Locale.getDefault().displayName) "" else it }
     val voice = all.firstOrNull { it.id == voiceId }
         ?: all.firstOrNull { it.language == Locale.getDefault().displayName } ?: all.firstOrNull()
     val inLanguage = all.filter { it.language == voice?.language }
 
+    fun addCloud() {
+        val chosen = cloudVoice ?: return
+        if (text.isBlank()) { message = context.getString(R.string.voice_type_something); return }
+        message = ""
+        lastText = text
+        sample.stop()
+        job = scope.launch {
+            try {
+                val file = ElevenVoice.speak(settings.elevenKey, chosen, text.trim(), style, speed / 100f, steady / 100f, java.io.File(context.cacheDir, "voice"))
+                val media = checkNotNull(audioDeclaration(context, android.net.Uri.fromFile(file))) { context.getString(R.string.voice_unreadable) }
+                state.addAudio(state.keepCopy(context, MediaDeclaration(media.node.with("title", text.trim().take(40).trim())), always = true))
+                onClose()
+            }
+            catch (e: VoiceFailure) { message = trouble(e) }
+            catch (_: CancellationException) { message = context.getString(R.string.voice_cancelled) }
+            catch (e: Exception) { message = app.absentmotion.i18n.failureText(context.getString(R.string.voice_unable), e) }
+            finally { job = null }
+        }
+    }
     fun add() {
         val chosen = voice ?: return
         if (text.isBlank()) { message = context.getString(R.string.voice_type_something); return }
@@ -124,6 +172,32 @@ internal fun VoiceSheet(state: EditorState, onClose: () -> Unit) {
                         if (text.isEmpty()) Text(stringResource(R.string.type_what_the_voice_says), color = Am.OnDarkDim, fontSize = 15.sp)
                     }
                     }
+                    val cloudControls: @Composable () -> Unit = {
+                        if (typing) Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.eleven_about), color = Am.OnDarkDim, fontSize = 12.sp, lineHeight = 17.sp)
+                            TypeField(key, { key = it.trim().take(200) }, stringResource(R.string.eleven_key), Modifier.fillMaxWidth().testTag("eleven-key"), secret = true) {}
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Action(stringResource(R.string.agent_gemini_get), Modifier.weight(1f)) { runCatching { links.openUri(ELEVEN_KEYS) } }
+                                Action(stringResource(R.string.done), Modifier.weight(1f), primary = true) { if (key.isNotBlank()) { settings.elevenKey = key; typing = false } }
+                            }
+                        } else {
+                            Box {
+                                Line(stringResource(R.string.voice_voice), Modifier.clickable(enabled = !cloudVoices.isNullOrEmpty()) { menu = "cloud" }) { Picked(cloudVoice?.name) }
+                                Presence(menu == "cloud") { ChoiceList(cloudVoices.orEmpty().map { v -> if (v.about.isEmpty()) v.name else "${v.name} (${v.about})" }, { menu = null }) { i -> cloudVoice = cloudVoices.orEmpty()[i]; settings.elevenVoice = cloudVoices.orEmpty()[i].id } }
+                            }
+                            Row(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(6.dp)) {
+                                Chip(stringResource(R.string.eleven_expressive), style == VoiceStyle.Expressive) { style = VoiceStyle.Expressive }
+                                Chip(stringResource(R.string.eleven_steady), style == VoiceStyle.Steady) { style = VoiceStyle.Steady }
+                                Chip(stringResource(R.string.eleven_key_change), false) { typing = true }
+                            }
+                            Line(stringResource(R.string.eleven_stability)) { Steps(steady, 0..100, if (style == VoiceStyle.Expressive) 50 else 10, "$steady%", "%") { steady = it } }
+                            if (style == VoiceStyle.Steady) Line(stringResource(R.string.voice_speed)) { Steps(speed.coerceIn(70, 120), 70..120, 5, "${speed.coerceIn(70, 120)}%", "%") { speed = it } }
+                        }
+                    }
+                    Row(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(6.dp)) {
+                        Chip("ElevenLabs", cloud, Modifier.testTag("voice-eleven")) { cloud = true; message = "" }
+                        Chip(stringResource(R.string.eleven_device), !cloud, Modifier.testTag("voice-device")) { cloud = false; message = "" }
+                    }
                     val controls: @Composable () -> Unit = {
                     Box {
                         Line(stringResource(R.string.voice_language), Modifier.clickable(enabled = languages.isNotEmpty()) { menu = "language" }) { Picked(voice?.language) }
@@ -140,14 +214,18 @@ internal fun VoiceSheet(state: EditorState, onClose: () -> Unit) {
                     }
                     if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         Column(Modifier.weight(1f)) { input() }
-                        Column(Modifier.weight(1f)) { controls() }
+                        Column(Modifier.weight(1f)) { if (cloud) cloudControls() else controls() }
                     } else {
                         input()
-                        controls()
+                        if (cloud) cloudControls() else controls()
                     }
                     Column(Modifier.fillMaxWidth().heightIn(min = 100.dp * textScale).padding(vertical = 12.dp)) {
                         val note = when {
                             message.isNotEmpty() -> message
+                            cloud && job != null -> stringResource(R.string.voice_making)
+                            cloud && typing -> ""
+                            cloud && cloudVoices == null -> stringResource(R.string.voice_loading)
+                            cloud -> stringResource(R.string.eleven_cost, text.trim().length)
                             voices == null -> stringResource(R.string.voice_loading)
                             all.isEmpty() -> stringResource(speech.noVoices)
                             job != null -> stringResource(R.string.voice_making)
@@ -155,8 +233,8 @@ internal fun VoiceSheet(state: EditorState, onClose: () -> Unit) {
                         }
                         Text(note, Modifier.fillMaxWidth().heightIn(min = 36.dp * textScale), color = if (message.isNotEmpty()) Warning else Am.OnDarkDim, fontSize = 13.sp, lineHeight = 17.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Action(stringResource(R.string.voice_preview), Modifier.weight(1f)) { voice?.let { if (text.isNotBlank()) speech.preview(text.trim(), it, speed / 100f, pitch / 100f) } }
-                            Action(stringResource(if (job != null) R.string.cancel else R.string.voice_add), Modifier.weight(1f), primary = true) { job?.cancel() ?: add() }
+                            Action(stringResource(R.string.voice_preview), Modifier.weight(1f)) { if (cloud) cloudVoice?.let { v -> scope.launch { ElevenVoice.sample(v, java.io.File(context.cacheDir, "voice"))?.let { sample.toggle(android.net.Uri.fromFile(it).toString()) } } } else voice?.let { if (text.isNotBlank()) speech.preview(text.trim(), it, speed / 100f, pitch / 100f) } }
+                            Action(stringResource(if (job != null) R.string.cancel else R.string.voice_add), Modifier.weight(1f), primary = true) { job?.cancel() ?: if (cloud) addCloud() else add() }
                         }
                     }
                 }

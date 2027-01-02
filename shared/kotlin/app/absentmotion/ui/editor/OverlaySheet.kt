@@ -51,6 +51,8 @@ internal fun OverlaySheet(state: EditorState, onClose: () -> Unit) {
     LaunchedEffect(Unit) {
         for (overlay in Overlays.All) {
             if (overlay.id in Pictures) continue
+            withContext(Dispatchers.IO) { runCatching { context.assets.open("overlays/built-${overlay.id}.webp").use { BitmapFactory.decodeStream(it) } }.getOrNull() }?.let { Pictures[overlay.id] = it.asImageBitmap() }
+            if (overlay.id in Pictures) continue
             val file = File(context.cacheDir, "overlay-${overlay.id}.png")
             val scene = state.overlayPreview(overlay) ?: continue
             if (state.engine.stillPng(scene, 1400, 192, 108, file)) withContext(Dispatchers.IO) { BitmapFactory.decodeFile(file.path) }?.let { Pictures[overlay.id] = it.asImageBitmap() }

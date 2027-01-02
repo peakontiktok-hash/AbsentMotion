@@ -3,6 +3,9 @@ package app.absentmotion.ui.editor.panels
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +34,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,10 +72,12 @@ internal fun curveGuide(state: EditorState, easing: Easing): CurveGuide? {
     if (end < 1) return null
     val seconds = (layer.endTime - layer.startTime) / 1000f
     val around = remember(keys, end, state.scene, layer.id) { state.curveScene(layer, ref) }
-    val choices = remember(keys, end, around) { keys.curveChoices(end, around) }
+    val energy = state.curveEnergy
+    val round = state.curveRound
+    val choices = remember(keys, end, around, energy, round) { keys.curveChoices(end, around, energy, round) }
     if (choices.isEmpty()) return null
     val spot = Triple(layer.id, ref, end)
-    if (state.curvePick.first != spot) state.curvePick = spot to 0
+    if (state.curvePick.first != spot) { state.curvePick = spot to 0; state.curveRound = 0 }
     val at = state.curvePick.second.coerceIn(choices.indices)
     return CurveGuide(end, CurvePlan(choices[at].now, choices[at].next), keys.size > 2, choices, at)
 }
@@ -102,6 +108,26 @@ internal fun CurveGuideBar(state: EditorState, guide: CurveGuide) {
                 }
             }
         }
+        Row(Modifier.fillMaxWidth().height(27.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(stringResource(R.string.curve_energy), color = Am.OnDarkDim, fontSize = 11.sp, maxLines = 1, softWrap = false)
+            Canvas(Modifier.weight(1f).height(27.dp).testTag("curve-energy").pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    fun put(x: Float) { state.curveEnergy = ((x - 8.dp.toPx()) / (size.width - 16.dp.toPx()).coerceAtLeast(1f)).coerceIn(0f, 1f) }
+                    put(down.position.x)
+                    drag(down.id) { it.consume(); put(it.position.x) }
+                }
+            }) {
+                val pad = 8.dp.toPx()
+                val y = size.height / 2f
+                val x = pad + (size.width - 2 * pad) * state.curveEnergy
+                drawLine(Am.OnDark.copy(alpha = 0.2f), Offset(pad, y), Offset(size.width - pad, y), 3.dp.toPx(), StrokeCap.Round)
+                drawLine(Am.Gold, Offset(pad, y), Offset(x, y), 3.dp.toPx(), StrokeCap.Round)
+                drawCircle(Am.Gold, 6.dp.toPx(), Offset(x, y))
+            }
+            Text(stringResource(R.string.curve_another), Modifier.testTag("curve-another").clip(RoundedCornerShape(6.dp)).background(Am.Button).clickable { state.curveRound++ }.padding(horizontal = 9.dp, vertical = 5.dp), color = Am.OnDark, fontSize = 11.sp, maxLines = 1, softWrap = false)
+        }
         GuideButton(stringResource(R.string.curve_apply), "curve-apply", true, guide.plan.now, Modifier.fillMaxWidth()) { state.applyCurvePlan(guide.end, guide.plan, false) }
         if (guide.longPath) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(5.dp)) {
             guide.plan.next?.let { next -> GuideButton(stringResource(R.string.curve_apply_next), "curve-apply-next", false, next, Modifier.weight(1f)) { state.applyCurvePlan(guide.end, guide.plan, true) } }
@@ -126,6 +152,12 @@ internal fun reasonName(reason: CurveReason): Int = when (reason) {
     CurveReason.Lead -> R.string.curve_why_lead
     CurveReason.Flow -> R.string.curve_why_flow
     CurveReason.Fade -> R.string.curve_why_fade
+    CurveReason.Over -> R.string.curve_why_over
+    CurveReason.Windup -> R.string.curve_why_windup
+    CurveReason.Sharp -> R.string.curve_why_sharp
+    CurveReason.Soft -> R.string.curve_why_soft
+    CurveReason.Drop -> R.string.curve_why_drop
+    CurveReason.Spring -> R.string.curve_why_spring
 }
 
 internal fun EditorState.curveScene(layer: Layer, ref: PropRef): CurveScene {

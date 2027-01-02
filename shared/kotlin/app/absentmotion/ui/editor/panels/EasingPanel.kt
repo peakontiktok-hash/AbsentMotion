@@ -433,14 +433,19 @@ internal fun DrawScope.drawGraph(g: Geo, samples: FloatArray, handles: List<Easi
 @Composable
 private fun Presets(state: EditorState, easing: Easing, family: Int, modifier: Modifier) {
     val clock = app.absentmotion.ui.editor.rememberClock()
-    Column(modifier.background(Am.Field)) {
-        EasingCatalog.families[family].forEachIndexed { i, preset ->
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.background(Am.Field)) {
+        val tile = maxHeight / 4
+        val list = EasingCatalog.families[family]
+        val spot = androidx.compose.foundation.lazy.rememberLazyListState((list.indexOfFirst { EasingCatalog.matches(it.easing, easing.copy(prefixes = emptyList())) } - 1).coerceAtLeast(0))
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().testTag("curve-presets"), spot) {
+        items(list.size) { i ->
+            val preset = list[i]
             val lit = EasingCatalog.matches(preset.easing, easing.copy(prefixes = emptyList())) ||
-                (easing.type != "cubicBezier" && preset.easing.type == easing.type)
+                (easing.type != "cubicBezier" && preset.easing.type == easing.type && preset.title == preset.label && list.none { EasingCatalog.matches(it.easing, easing.copy(prefixes = emptyList())) })
             val press = remember { MutableInteractionSource() }
-            val name = stringResource(if (family == 0) CurveNames[i] else preset.label)
+            val name = stringResource(preset.title)
             Box(
-                Modifier.weight(1f).fillMaxWidth().buttonLabel(name).clickable(press, null) { state.setEasing(preset.easing) }
+                Modifier.height(tile).fillMaxWidth().buttonLabel(name).clickable(press, null) { state.setEasing(preset.easing) }
                     .padding(start = 22.px, end = 22.px, top = 11.px, bottom = 12.px)
                     .pressShape(press, TileShape).then(if (lit) Modifier.background(PresetTile) else Modifier),
                 Alignment.Center,
@@ -457,10 +462,10 @@ private fun Presets(state: EditorState, easing: Easing, family: Int, modifier: M
                 HoldName(name)
             }
         }
+        }
     }
 }
 
-internal val CurveNames = listOf(R.string.easing_linear, R.string.easing_ease_in, R.string.easing_ease_out, R.string.easing_ease_in_out)
 internal val FamilyNames = listOf(R.string.easing_family_curves, R.string.easing_family_bounce, R.string.easing_family_steps)
 
 internal fun DrawScope.drawFamilyArrow(family: Int) {

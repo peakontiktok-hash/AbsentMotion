@@ -3,11 +3,12 @@ package app.absentmotion.pc
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.*
-import app.absentmotion.assist.AssistComposer
+import app.absentmotion.assist.AgentCall
+import app.absentmotion.assist.AgentLink
+import app.absentmotion.assist.AgentReply
 import app.absentmotion.assist.AssistSay
+import app.absentmotion.assist.ColorMatch
 import app.absentmotion.assist.AssistStep
-import app.absentmotion.assist.CompBrief
-import app.absentmotion.assist.CompKind
 import app.absentmotion.assist.LOOK_H
 import app.absentmotion.assist.LOOK_W
 import app.absentmotion.assist.LookFrame
@@ -15,9 +16,10 @@ import app.absentmotion.assist.LookMath
 import app.absentmotion.assist.readLook
 import app.absentmotion.desk.DeskApp
 import app.absentmotion.desk.DeskAppState
+import app.absentmotion.editor.AgentChat
 import app.absentmotion.editor.AssistKit
+import app.absentmotion.editor.isLamp
 import app.absentmotion.editor.EditorState
-import app.absentmotion.editor.compScene
 import app.absentmotion.model.Scene
 import app.absentmotion.model.content
 import app.absentmotion.model.effects
@@ -39,6 +41,7 @@ import kotlin.random.Random
 
 @OptIn(ExperimentalTestApi::class)
 class DeskAssistTest {
+    private val root = File(System.getProperty("am.repo") ?: "..").canonicalFile
     private val dir = File("build/ui-shots/puppet").also { it.mkdirs() }
     private val clip = File("src/test/resources/camera-track.mp4").absoluteFile
 
@@ -81,33 +84,59 @@ class DeskAssistTest {
             assertTrue("$words ${answer.steps.map { it.json }}", made.skipped.isEmpty() && made.scene.layer(7)!!.effects.any { effect in it["id"].orEmpty() })
         }
         assertEquals("effect:absent.vhs", ask("where is the VHS effect?").found.first { it.startsWith("effect") })
+        assertEquals(AssistSay.Comp, ask("give me a neon look").say)
+    }
+
+    private fun call(name: String, vararg args: Pair<String, Any>) = AgentCall("call_$name${args.size}", name, JSONObject(args.toMap()))
+
+    private fun answer(say: String, vararg calls: AgentCall) = AgentReply(say, calls.toList(), JSONObject().put("role", "assistant").put("content", say).also { m ->
+        if (calls.isNotEmpty()) m.put("tool_calls", JSONArray(calls.map { JSONObject().put("id", it.id).put("type", "function").put("function", JSONObject().put("name", it.name).put("arguments", it.args.toString())) }))
+    })
+
+    @Test fun theAssistantLooksWorksAndAnswers() = desk("agent", simple) {
+        val kit = work { AssistKit.of(editor.settings.context) }
+        val heard = ArrayList<JSONArray>()
+        val script = listOf(
+            answer("Let me look first.", call("look"), call("find", "text" to "glow", "kind" to "effect")),
+            answer("", call("edit", "why" to "Neon night look", "steps" to JSONArray("""[{"do":"adjust","name":"CC","effects":[{"id":"absent.coloradjust","values":{"contrast":0.3,"saturation":1.3}}]},{"do":"overlay","id":"embers","opacity":0.7},{"do":"light","kind":"point","x":0.3,"y":0.3,"color":"#ff66aa"},{"do":"effect","id":"absent.nothing","on":"#7"},{"do":"split","on":"#7","at":[2.0]}]"""))),
+            answer("", call("edit", "steps" to JSONArray("""[{"do":"tune","id":"absent.coloradjust","on":"CC","values":{"contrast":0.1}}]""")), call("layer", "id" to 7), call("look", "at" to JSONArray(listOf(0.5, 3)))),
+            answer("Done. I added a neon color correction, embers and a pink light, and cut the square at 2 seconds."),
+            answer("Press the graph button under the timeline to open it."),
+        )
         val before = editor.scene
         ui.runOnIdle { editor.selectedId = 7; editor.openTool("assist", null) }
         settle(8)
-        shot("assist-open")
-        ui.onNodeWithTag("assist-field").performTextInput("add a strong glow and add text \"HELLO\" at the top in red")
-        settle(2)
-        ui.onNodeWithTag("assist-send").performClick()
-        settle(6)
-        shot("assist-plan")
-        assertEquals(before, editor.scene)
-        ui.onNodeWithTag("assist-do").performClick()
+        shot("agent-start")
+        ui.runOnIdle { editor.agent = AgentChat(editor.settings.context, editor, kit) { AgentLink { all -> heard += JSONArray(all.toString()); script[heard.size - 1] } } }
+        settle(4)
+        shot("agent-empty")
+        fun say(text: String) {
+            ui.onNodeWithTag("assist-field").performTextInput(text)
+            settle(1)
+            ui.onNodeWithTag("assist-send").performClick()
+            ui.waitUntil(timeoutMillis = 120_000) { ui.waitForIdle(); Thread.sleep(50); !editor.agent!!.busy && heard.size >= if (text.startsWith("how")) 5 else 4 }
+            settle(4)
+        }
+        say("make a neon night look, my mail is someone@example.com")
+        shot("agent-done")
+        val scene = editor.scene
+        assertTrue("${scene.layers.map { it.label }}", scene.layers.size == before.layers.size + 4)
+        assertTrue(scene.layers.any { isLamp(it) })
+        assertTrue(heard[0].toString().let { "PROJECT" in it && "someone@example.com" !in it })
+        val results = heard[2].toString()
+        assertTrue(results, "no effect with this id" in results)
+        assertTrue("one picture is sent", heard[1].toString().contains("data:image/jpeg;base64,"))
+        assertTrue("old pictures are dropped", Regex("data:image/jpeg").findAll(heard[3].toString()).count() in 2..4)
+        assertEquals(6, editor.agent!!.lines.size + 3)
+        say("how do I open the graph?")
+        assertEquals("Press the graph button under the timeline to open it.", editor.agent!!.lines.last().text)
+        ui.onNodeWithTag("agent-undo").performScrollTo().performClick()
         settle(3)
-        assertEquals(2, editor.scene.layers.size)
-        assertTrue(editor.scene.layer(7)!!.effects.isNotEmpty())
-        shot("assist-done")
-        ui.onNodeWithTag("assist-do").performClick()
-        settle(2)
         assertEquals(before.layers.map { it.node }, editor.scene.layers.map { it.node })
-        ui.onNodeWithTag("assist-field").performTextInput("make me a neon intro that says \"NIGHT DRIVE\"")
-        ui.onNodeWithTag("assist-send").performClick()
-        settle(30)
-        ui.waitUntil(timeoutMillis = 180_000) { ui.waitForIdle(); Thread.sleep(50); ui.onAllNodes(hasTestTag("comp-1") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
-        shot("assist-comp")
-        ui.onNodeWithTag("comp-1").performScrollTo().performClick()
-        settle(5)
-        shot("assist-comp-added")
-        assertEquals(2, editor.scene.layers.size)
+        shot("agent-undone")
+        ui.onNodeWithTag("agent-setup").performClick()
+        settle(3)
+        shot("agent-setup")
     }
 
     @Test fun strangePlansCannotBreakTheProject() = desk("bad", simple) {
@@ -126,39 +155,55 @@ class DeskAssistTest {
         repeat(400) { kit.hands.run(editor.scene, listOf(AssistStep(JSONObject(words.shuffled(noise).take(7).associateWith { junk(0) }).put("do", AssistStep.Kinds.random(noise)))), setOf(7L)).scene.toXml() }
     }
 
-    @Test fun everyStyleMakesARealComposition() = desk("comps", simple) {
-        val kit = work { AssistKit.of(editor.settings.context) }
-        val words = mapOf(CompKind.Title to listOf("NIGHT DRIVE", "a film by Amr"), CompKind.Lyrics to listOf("i never knew", "you would stay", "until the end"), CompKind.Quote to listOf("Every frame is a choice.", "Amr"), CompKind.Countdown to listOf("3", "2", "1", "GO"),
-            CompKind.Outro to listOf("SEE YOU SOON"), CompKind.Showcase to listOf("MY CLIPS"), CompKind.List to listOf("TOP 3", "Blur", "Glow", "Shake"))
-        val kinds = listOf(CompKind.Title, CompKind.Lyrics, CompKind.Quote, CompKind.Countdown, CompKind.Outro, CompKind.List)
-        val problems = ArrayList<String>()
-        for (tall in listOf(false, true)) {
-            val w = if (tall) 540 else 960
-            val h = if (tall) 960 else 540
-            val tw = if (tall) 108 else 240
-            val th = if (tall) 192 else 135
-            val sheet = BufferedImage(kinds.size * 2 * tw, AssistComposer.Styles.size * th, BufferedImage.TYPE_INT_RGB)
-            AssistComposer.Styles.forEachIndexed { row, style ->
-                kinds.forEachIndexed { k, kind ->
-                    for (seed in 0..1) {
-                        val brief = CompBrief(kind, style.id, words.getValue(kind), width = w, height = h)
-                        val made = kit.hands.run(Scene.create("", w, h, 30, 0xFF000000.toInt()), AssistComposer.compose(brief, seed))
-                        if (made.skipped.isNotEmpty()) problems += "${style.id} ${kind.id} $seed ${made.skipped.map { it.json }}"
-                        val file = File(dir.parentFile, "comp.png").absoluteFile
-                        val at = (made.scene.totalTime * (if (kind == CompKind.Lyrics) 0.24f + 0.33f * seed else 0.6f)).toInt()
-                        if (!work { app.engine.stillPng(made.scene, at, tw, th, file) }) problems += "no picture ${style.id} ${kind.id}"
-                        else ImageIO.read(file).let { p ->
-                            val lights = (0 until p.width step 3).flatMap { x -> (0 until p.height step 3).map { y -> p.getRGB(x, y).let { c -> ((c shr 16 and 255) * 3 + (c shr 8 and 255) * 6 + (c and 255)) / 10 } } }
-                            if (lights.max() - lights.min() < 50) problems += "flat ${style.id} ${kind.id} $seed ${lights.min()} ${lights.max()}"
-                            sheet.graphics.drawImage(p, (k * 2 + seed) * tw, row * th, null)
-                        }
-                    }
-                }
-                File(dir, "style-$tall-${style.id}.txt").writeText("done")
+    @Test fun everyLookChangesThePictureAndKeepsItReadable() {
+        val photo = root.resolve("shared/assets/enhance/after.jpg")
+        val size = ImageIO.read(photo)
+        val uri = photo.toURI().toString()
+        desk("looks", """<scene width="960" height="540" fps="30" totalTime="3000" bgcolor="#ff101010"><media uri="$uri" width="${size.width}" height="${size.height}" type="image/jpeg"/><shape id="7" label="Photo" startTime="0" endTime="3000" fillType="media" mediaFillMode="fill" fillImage="$uri" s=".rect"><transform><location value="480,270,0"/></transform><property name="size" type="vec2" value="480,270"/></shape></scene>""") {
+            val kit = work { AssistKit.of(editor.settings.context) }
+            fun still(scene: Scene): BufferedImage { val f = File("build/look-still.png").absoluteFile; assertTrue(work { app.engine.stillPng(scene, 1200, 320, 180, f) }); return ImageIO.read(f) }
+            val plain = still(editor.scene)
+            fun tone(p: BufferedImage) = (0 until p.width step 4).flatMap { x -> (0 until p.height step 4).map { y -> p.getRGB(x, y).let { c -> ((c shr 16 and 255) * 3 + (c shr 8 and 255) * 6 + (c and 255)) / 10 } } }.sorted()
+            val problems = ArrayList<String>()
+            val sheet = BufferedImage(320 * 5, 180 * 5, BufferedImage.TYPE_INT_RGB)
+            sheet.graphics.drawImage(plain, 0, 0, null)
+            kit.looks.forEachIndexed { i, look ->
+                val made = kit.hands.run(editor.scene, look.steps(look.id, 1f, 0f, 3f, emptySet()))
+                if (made.skipped.isNotEmpty()) problems += "${look.id} skips ${made.skipped.map { it.json }}"
+                val p = still(made.scene)
+                sheet.graphics.drawImage(p, (i + 1) % 5 * 320, (i + 1) / 5 * 180, null)
+                val t = tone(p)
+                if (t[t.size * 9 / 10] - t[t.size / 10] < 60) problems += "${look.id} is flat"
+                if (t[t.size / 2] !in 12..242) problems += "${look.id} is lost at ${t[t.size / 2]}"
+                val weak = tone(still(kit.hands.run(editor.scene, look.steps(look.id, 0.1f, 0f, 3f, emptySet())).scene))
+                val base = tone(plain)
+                fun apart(a: List<Int>) = a.indices.sumOf { i -> kotlin.math.abs(a[i] - base[i]).toInt() } / a.size.toFloat()
+                if (apart(weak) > apart(t) * 0.75f + 2) problems += "${look.id} ignores strength ${apart(weak)} ${apart(t)}"
             }
-            ImageIO.write(sheet, "png", File(dir, if (tall) "comps-tall.png" else "comps-wide.png"))
+            ImageIO.write(sheet, "png", File(dir, "looks.png"))
+            ui.runOnIdle { editor.selectedId = 7; editor.openTool("compose", null) }
+            settle(40)
+            shot("looks-window")
+            assertTrue(problems.joinToString("\n"), problems.isEmpty())
         }
-        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test fun colorsAreMatchedWithoutChangingTheShapes() {
+        val random = Random(8)
+        fun cloud(r: Int, g: Int, b: Int, wide: Int): IntArray = IntArray(6000) {
+            val l = random.nextInt(-wide, wide)
+            val (x, y, z) = listOf(r, g, b).map { v -> (v + l + random.nextInt(-9, 9)).coerceIn(0, 255) }
+            (0xFF shl 24) or (x shl 16) or (y shl 8) or z
+        }
+        val mine = cloud(120, 130, 125, 60)
+        val warm = cloud(170, 110, 70, 40)
+        val v = ColorMatch.values(mine, warm)!!
+        fun turned(p: Int): List<Double> { val f = listOf(16, 8, 0).map { (p shr it and 255) / 255.0 }; return "rgb".map { o -> "rgb".indices.sumOf { f[it] * v.getDouble("$o${"rgb"[it]}") } + v.getDouble("l$o") } }
+        val out = mine.map(::turned)
+        val mean = (0..2).map { c -> out.sumOf { it[c] } / out.size * 255 }
+        assertTrue("$mean", kotlin.math.abs(mean[0] - 170) < 4 && kotlin.math.abs(mean[1] - 110) < 4 && kotlin.math.abs(mean[2] - 70) < 4)
+        val same = ColorMatch.values(mine, mine)!!
+        assertTrue("$same", kotlin.math.abs(same.getDouble("rr") - 1) < 0.02 && kotlin.math.abs(same.getDouble("rg")) < 0.02)
     }
 
     @Test fun aLookIsReadAndRebuilt() {

@@ -2,6 +2,9 @@ package app.absentmotion.assist
 
 import app.absentmotion.editor.adjustmentSheet
 import app.absentmotion.editor.cameraZoom
+import app.absentmotion.editor.isLamp
+import app.absentmotion.editor.lampSheet
+import app.absentmotion.editor.withSplits
 import app.absentmotion.editor.unparentChildrenOf
 import app.absentmotion.editor.seesDepth
 import app.absentmotion.effects.EffectCatalog
@@ -86,6 +89,41 @@ class AssistHands(private val effects: EffectCatalog, private val shapes: List<S
                 "effect" -> {
                     val definition = effect(s.id) ?: return false
                     return each(s.on, { it.kind !in NoEffects }) { it.addEffect(tuned(definition, j.optJSONObject("values"), it.endTime - it.startTime)) }
+                }
+                "tune" -> {
+                    val definition = effect(s.id) ?: return false
+                    val targets = targets(s.on).filter { l -> l.effects.any { it["id"] == definition.id } }
+                    return each(targets) { l ->
+                        val at = l.node.children.indexOfLast { it.name == "effect" && it["id"] == definition.id }
+                        l.copy(node = l.node.copy(children = l.node.children.mapIndexed { i, c -> if (i == at) tuned(definition, j.optJSONObject("values"), c) else c }))
+                    }
+                }
+                "split" -> {
+                    val times = j.optJSONArray("at")?.let { a -> List(min(a.length(), 100)) { (a.opt(it) as? Number)?.toFloat() } } ?: listOf(number(j, "at", 0f, 3600f))
+                    val whole = targets(s.on).map { it.id to (it.startTime to it.endTime) }
+                    var any = false
+                    for (t in times.filterNotNull().filter { it.isFinite() }.sorted()) {
+                        val ms = (t * 1000).roundToInt()
+                        val frame = scene.frameAt(ms)
+                        val spans = whole.map { it.second }
+                        val known = scene.layers.mapTo(HashSet()) { it.id }
+                        val ids = scene.layers.filter { l -> (whole.any { it.first == l.id } || l.id in made) && !l.locked && spans.any { l.startTime >= it.first - 1 && l.endTime <= it.second + 1 } && scene.frameStart(frame) in l.startTime + 1 until l.endTime }.map { it.id }
+                        val next = scene.withSplits(ids, frame, scene.frameStart(frame)) ?: continue
+                        scene = next
+                        made += next.layers.map { it.id }.filter { it !in known }
+                        any = true
+                    }
+                    return any
+                }
+                "light" -> {
+                    val lamp = effect("lamp") ?: return false
+                    val first = scene.layers.none(::isLamp)
+                    val kind = when (j.optString("kind")) { "sun" -> 1; "spot" -> 2; "area" -> 3; else -> 0 }
+                    val values = JSONObject().put("kind", kind).put("light", "${number(j, "x", -2f, 3f) ?: 0.3f},${number(j, "y", -2f, 3f) ?: 0.25f}")
+                    if (!first) values.put("ambient", 1).put("ambientColor", "#ffffff")
+                    for ((from, to) in listOf("z" to "height", "power" to "power", "size" to "reach", "soft" to "wide", "cone" to "cone", "ambient" to "ambient", "shadow" to "shadow", "glow" to "glow", "relief" to "relief")) number(j, from, -20f, 200f)?.let { values.put(to, it) }
+                    AssistWords.color(j.optString("color"))?.let { values.put("lightColor", formatColor(it)) }
+                    add(Layer(lampSheet(attrs(j, "Light", whole = true), scene.width, scene.height, tuned(lamp, values, scene.totalTime))), JSONObject().put("as", j.optString("as")))
                 }
                 "uneffect" -> {
                     val id = effect(s.id)?.id ?: return false
@@ -272,7 +310,8 @@ class AssistHands(private val effects: EffectCatalog, private val shapes: List<S
         }
 
         fun adjust(j: JSONObject): Layer {
-            return Layer(adjustmentSheet(attrs(j, "Look", whole = true), scene.width, scene.height))
+            val sheet = Layer(adjustmentSheet(attrs(j, "Look", whole = true), scene.width, scene.height))
+            return number(j, "opacity", 0f, 1f)?.let { sheet.withTransform("opacity", it) } ?: sheet
         }
 
         fun camera(j: JSONObject): Boolean {
@@ -352,8 +391,10 @@ class AssistHands(private val effects: EffectCatalog, private val shapes: List<S
         return filter?.check(tidy)?.text ?: tidy
     }
 
-    fun tuned(definition: EffectDefinition, values: JSONObject?, lengthMs: Int): XmlNode {
-        var node = definition.instance()
+    fun tuned(definition: EffectDefinition, values: JSONObject?, lengthMs: Int): XmlNode = tuned(definition, values, definition.instance())
+
+    fun tuned(definition: EffectDefinition, values: JSONObject?, from: XmlNode): XmlNode {
+        var node = from
         val force = (values?.opt("*") as? Number)?.toFloat()?.takeIf { it.isFinite() }?.coerceIn(0.1f, 4f)
         if (force != null) definition.params.firstOrNull { it.id in Strength && it.kind == "float" }?.let { p ->
             val now = p.default.toFloatOrNull()?.takeIf { it != 0f }
@@ -367,7 +408,7 @@ class AssistHands(private val effects: EffectCatalog, private val shapes: List<S
                 val a = value(param, value.opt("from")) ?: continue
                 val b = value(param, value.opt("to")) ?: continue
                 property.withKeyframes(listOf(Keyframe(0f, a), Keyframe(1f, b)))
-            } else property.with("value", value(param, value) ?: continue)
+            } else XmlNode(property.name, property.attrs - "value" + ("value" to (value(param, value) ?: continue)))
             node = node.copy(children = node.children.map { if (it === property) next else it })
         }
         return node

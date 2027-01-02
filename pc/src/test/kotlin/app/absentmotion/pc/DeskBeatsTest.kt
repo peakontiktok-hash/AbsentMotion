@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
@@ -172,6 +173,10 @@ class DeskBeatsTest {
             shot("beats-reading")
             waitUntil(timeoutMillis = 60_000) { onAllNodesWithText("112 BPM", substring = true).fetchSemanticsNodes().isNotEmpty() }
             shot("beats-found")
+            onNodeWithTag("beat-kind-Beats").performClick()
+            waitForIdle()
+            Thread.sleep(300)
+            waitForIdle()
             onAllNodes(hasContentDescription(Strings.get(R.string.menu_mark_beats)) and hasClickAction()).onFirst().performClick()
             waitUntil(timeoutMillis = 10_000) { app.editor!!.scene.bookmarks.size >= beats.size - 1 }
             val marks = app.editor!!.scene.bookmarks.map { it / 1000.0 - 1 }

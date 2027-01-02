@@ -33,7 +33,16 @@ import app.absentmotion.export.ExportDetail
 import app.absentmotion.export.ExportEnhance
 import app.absentmotion.export.ExportSettings
 import app.absentmotion.export.exportVideo
-import app.absentmotion.media.searchOverlays
+import app.absentmotion.media.OverlayShelf
+import app.absentmotion.editor.overlayPreview
+import app.absentmotion.model.Overlays
+import app.absentmotion.assist.AssistStep
+import app.absentmotion.editor.AssistKit
+import app.absentmotion.editor.LampKind
+import app.absentmotion.editor.addLamp
+import app.absentmotion.editor.addMorph
+import app.absentmotion.editor.isLamp
+import app.absentmotion.model.effects
 import app.absentmotion.model.DrawTool
 import app.absentmotion.model.Scene
 import app.absentmotion.model.strokes
@@ -223,6 +232,55 @@ class DeskWorkToolsTest {
         }
     }
 
+    @Test fun lampsLightEverythingBeneath() = desk("lamp", scene("""<shape id="1" label="Wall" startTime="0" endTime="2000" fillType="color" s=".rect"><transform><location value="320,180,0"/></transform><fillColor value="#ff909090"/><property name="size" type="vec2" value="320,180"/></shape>""" + box(2, """<location value="460,180,0"/>""", "#ff50a0ff", half = 50))) {
+        val kit = work { AssistKit.of(editor.settings.context) }
+        val plain = still(editor.scene, 500, 320, 180)
+        ui.runOnIdle { assertTrue(editor.addLamp(kit.effects, LampKind.Point) != null) }
+        settle(4)
+        shot("lamp-editor")
+        val one = still(editor.scene, 500, 320, 180)
+        fun light(p: BufferedImage, x: Int, y: Int) = Color(p.getRGB(x, y)).let { it.red + it.green + it.blue }
+        assertTrue("${light(one, 90, 45)} ${light(one, 300, 170)}", light(one, 90, 45) > light(one, 300, 170) + 90)
+        ui.runOnIdle { editor.addLamp(kit.effects, LampKind.Spot) }
+        settle(3)
+        val two = still(editor.scene, 500, 320, 180)
+        val kinds = listOf("sun", "spot", "area").map { k -> still(kit.hands.run(Scene.parse(scene(box(1, """<location value="200,180,0"/>""", "#ffd0d0d0", half = 90) + box(2, """<location value="460,180,0"/>""", "#ff50a0ff", half = 70))), listOf(AssistStep.of("do" to "light", "kind" to k, "x" to 0.3, "y" to 0.2, "power" to 2))).scene, 500, 320, 180) }
+        sheet("lamps", listOf(plain, one, two) + kinds)
+        assertTrue(editor.scene.layers.count(::isLamp) == 2 && isLamp(editor.scene.layers.last()))
+        assertTrue("the second light adds", (0 until 320 step 20).sumOf { x -> light(two, x, 120) } > (0 until 320 step 20).sumOf { x -> light(one, x, 120) })
+    }
+
+    @Test fun oneLayerMeltsIntoAnother() = desk("morph", scene(box(1, """<location value="150,180,0"/>""", "#ffffb020", half = 60) + """<shape id="2" label="Round" startTime="0" endTime="2000" fillType="color" s=".circle"><transform><location value="480,160,0"/></transform><fillColor value="#ff30a0ff"/><property name="radius" type="float" value="90"/></shape>""")) {
+        val kit = work { AssistKit.of(editor.settings.context) }
+        val drawn = kit.hands.run(Scene(editor.scene.node.copy(children = emptyList())), listOf(AssistStep.of("do" to "shape", "shape" to "Star", "w" to 0.3, "color" to "#ff3060", "x" to 0.7, "start" to 0))).scene.layers.single().withId(-7)
+        val start = still(editor.scene, 0, 320, 180)
+        val id = work { withContext(Dispatchers.Main) { editor.addMorph(editor.settings.context, kit.effects, 1, null, drawn, 1000, 1000) } }
+        assertTrue(id != null)
+        settle(4)
+        shot("morph-editor")
+        val steps = listOf(0, 600, 800, 1000, 1200, 1400, 1900).map { still(editor.scene, it, 320, 180) }
+        sheet("morph", listOf(start) + steps)
+        fun ink(p: BufferedImage, x: Int, y: Int) = Color(p.getRGB(x, y))
+        assertTrue("${ink(steps[0], 75, 90)}", ink(steps[0], 75, 90).let { it.red > 200 && it.blue < 90 })
+        assertTrue("${ink(steps.last(), 224, 90)}", ink(steps.last(), 224, 90).let { it.red > 200 && it.green < 110 })
+        assertTrue("${ink(steps[3], 149, 90)}", ink(steps[3], 149, 90).let { it.red > 150 })
+        assertTrue(editor.scene.layer(id!!)!!.effects.any { it["id"] == "absent.morph" } && editor.scene.layer(1)!!.hidden)
+        ui.runOnIdle { editor.openTool("morph", null) }
+        settle(6)
+        shot("morph-window")
+    }
+
+    @Test fun builtInOverlaysHavePictures() = desk("overlay-pictures", scene("")) {
+        val shelf = File(dir, "shelf").also { it.mkdirs() }
+        for (o in Overlays.All) { val p = editor.overlayPreview(o) ?: continue; assertTrue(work { app.engine.stillPng(p, 1400, 288, 162, File(shelf, "built-${o.id}.png")) }) }
+        ui.runOnIdle { editor.openTool("relight", null) }
+        settle(4)
+        shot("lamp-window")
+        ui.runOnIdle { editor.studioSheet = null; editor.openTool("styleart", null) }
+        settle(4)
+        shot("match-window")
+    }
+
     @Test fun theBucketFillsInsideTheDrawnLine() = desk("bucket", scene("")) {
         ui.runOnIdle { editor.startFreehand() }
         settle(2)
@@ -256,10 +314,13 @@ class DeskWorkToolsTest {
             ui.runOnIdle { editor.toolOpen = 20 }
             settle(60)
             shot("overlay-live")
-            val counts = OverlayTopics.map { (_, topic) -> topic to runCatching { work { searchOverlays(topic, 1) } }.getOrNull() }
+            val counts = OverlayTopics.map { (_, topic) -> topic to runCatching { work { OverlayShelf.of(android.content.Desk.context).search(topic, 1) } }.getOrNull() }
             println("video overlays: ${counts.map { (t, p) -> "$t ${p?.items?.size}" }}")
             counts.forEach { (t, p) -> println("video overlay $t: ${p?.items?.take(6)?.map { it.title }}") }
             assertTrue(counts.count { (it.second?.items?.size ?: 0) > 0 } >= counts.size / 2)
+            val shelf = File(dir, "shelf").also { it.mkdirs() }
+            OverlayTopics.forEachIndexed { i, (_, topic) -> runCatching { work { OverlayShelf(File(shelf, "topic-$i")).search(topic, 1).items.take(12).forEach { item -> OverlayShelf(File("build/shelf-pictures")).picture(item.picture!!)?.let { File(shelf, item.id + ".img").writeBytes(it) } } } } }
+            File(dir, "shelf-topics.txt").writeText(OverlayTopics.joinToString("\n") { it.second })
             val picks = counts.mapNotNull { it.second?.items?.firstOrNull() }.distinctBy { it.id }.take(4)
             val results = picks.map { item -> item.title to (work { withContext(Dispatchers.Main) { addOverlayToTimeline(android.content.Desk.context, editor, item) } } ?: "added") }
             println("video overlay results: $results")

@@ -301,26 +301,51 @@ private fun blend(a: String, b: String, u: Float): String {
     return formatFloats(FloatArray(x.size) { x[it]!! + (y[it]!! - x[it]!!) * u })
 }
 
-data class EasingPreset(@StringRes val label: Int, val easing: Easing)
+data class EasingPreset(@StringRes val label: Int, val easing: Easing, @StringRes val title: Int = label)
 
 object EasingCatalog {
     private val BEZIER = R.string.keyframe_easing_cubic_bezier
     val families: List<List<EasingPreset>> = listOf(
         listOf(
-            EasingPreset(BEZIER, Easing.Linear),
-            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.42f, 0f, 1f, 1f))),
-            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0f, 0f, 0.58f, 1f))),
-            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.42f, 0f, 0.58f, 1f))),
+            EasingPreset(BEZIER, Easing.Linear, R.string.easing_linear),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.42f, 0f, 1f, 1f)), R.string.easing_ease_in),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0f, 0f, 0.58f, 1f)), R.string.easing_ease_out),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.42f, 0f, 0.58f, 1f)), R.string.easing_ease_in_out),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.37f, 0f, 0.63f, 1f)), R.string.easing_soft),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.76f, 0f, 0.24f, 1f)), R.string.easing_strong),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.9f, 0f, 0.1f, 1f)), R.string.easing_snap),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.16f, 1f, 0.3f, 1f)), R.string.easing_fast_out),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.05f, 0.9f, 0.1f, 1f)), R.string.easing_burst),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.7f, 0f, 0.84f, 0f)), R.string.easing_slow_start),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.95f, 0.05f, 0.8f, 0.04f)), R.string.easing_fall),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.1f, 0.65f, 0.9f, 0.35f)), R.string.easing_slow_middle),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.34f, 1.56f, 0.64f, 1f)), R.string.easing_overshoot),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.36f, 0f, 0.66f, -0.56f)), R.string.easing_windup),
+            EasingPreset(BEZIER, Easing("cubicBezier", listOf(0.68f, -0.6f, 0.32f, 1.6f)), R.string.easing_both_ways),
         ),
         listOf(
             EasingPreset(R.string.keyframe_easing_bounce, Easing("bounce", listOf(0.3f, 0.8f))),
             EasingPreset(R.string.keyframe_easing_elastic, Easing("elastic", listOf(0.25f, 1f, 0.5f, 1f))),
             EasingPreset(R.string.keyframe_easing_cyclic, Easing("cyclic", listOf(0.2857143f, 0f, 0.5f, 0f, 0f))),
             EasingPreset(R.string.keyframe_easing_random, Easing("random", listOf(0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0f))),
+            EasingPreset(R.string.keyframe_easing_bounce, Easing("bounce", listOf(0.5f, 0.35f)), R.string.easing_bounce_soft),
+            EasingPreset(R.string.keyframe_easing_bounce, Easing("bounce", listOf(0.42f, 0.55f)), R.string.easing_bounce_heavy),
+            EasingPreset(R.string.keyframe_easing_elastic, Easing("elastic", listOf(0.1f, 1.0f, 0.7f, 0.7f)), R.string.easing_spring_tight),
+            EasingPreset(R.string.keyframe_easing_elastic, Easing("elastic", listOf(0.3f, 1.0f, 0.3f, 1.0f)), R.string.easing_spring_loose),
+            EasingPreset(R.string.keyframe_easing_elastic, Easing("elastic", listOf(0.07f, 1.0f, 0.45f, 0.6f)), R.string.easing_wobble),
+            EasingPreset(R.string.keyframe_easing_cyclic, Easing("cyclic", listOf(0.25f, 0.1f, 0.25f, 0.0f, 0.0f)), R.string.easing_pulse),
+            EasingPreset(R.string.keyframe_easing_cyclic, Easing("cyclic", listOf(0.1f, 0.0f, 0.5f, 0.0f, 0.0f)), R.string.easing_shake),
+            EasingPreset(R.string.keyframe_easing_random, Easing("random", listOf(0.9f, 0.7f, 0.3f, 0.9f, 0.5f, 0.0f)), R.string.easing_jitter),
         ),
         listOf(
             EasingPreset(R.string.keyframe_easing_steps, Easing("step", listOf(0.25f, 0f))),
             EasingPreset(R.string.keyframe_easing_elastic_steps, Easing("elasticStep", listOf(0.2f, 0.5f))),
+            EasingPreset(R.string.keyframe_easing_steps, Easing("step", listOf(0.5f, 0.0f)), R.string.easing_steps_two),
+            EasingPreset(R.string.keyframe_easing_steps, Easing("step", listOf(0.0833f, 0.0f)), R.string.easing_steps_many),
+            EasingPreset(R.string.keyframe_easing_steps, Easing("step", listOf(0.25f, 0.6f)), R.string.easing_steps_soft),
+            EasingPreset(R.string.keyframe_easing_steps, Easing("step", listOf(0.3333f, 1.0f)), R.string.easing_steps_glide),
+            EasingPreset(R.string.keyframe_easing_elastic_steps, Easing("elasticStep", listOf(0.3333f, 0.25f)), R.string.easing_steps_snap),
+            EasingPreset(R.string.keyframe_easing_elastic_steps, Easing("elasticStep", listOf(0.125f, 0.8f)), R.string.easing_steps_spring),
         ),
     )
 

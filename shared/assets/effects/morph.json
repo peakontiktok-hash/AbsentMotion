@@ -1,0 +1,216 @@
+{
+ "id": "morph",
+ "name": "Morph",
+ "category": "distort",
+ "since": "3.0.0",
+ "description": "Melts the left half of a group into the right half. The Morph tool builds the group for you from any two layers, 3D objects included.",
+ "params": [
+  {
+   "id": "progress",
+   "label": "Morph",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "blur",
+   "label": "Melt",
+   "type": "float",
+   "default": 70,
+   "min": 0,
+   "max": 300,
+   "step": 0.1
+  },
+  {
+   "id": "paint",
+   "label": "Colors",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Blend",
+    "Keep First",
+    "Keep Second",
+    "One Color"
+   ]
+  },
+  {
+   "id": "color",
+   "label": "Color",
+   "type": "color",
+   "default": "#ffffffff",
+   "when": {
+    "paint": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "path",
+   "label": "Move and Resize",
+   "type": "float",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "turn",
+   "label": "Spin",
+   "type": "angle",
+   "default": 0,
+   "min": -1440,
+   "max": 1440,
+   "step": 1
+  },
+  {
+   "id": "swirl",
+   "label": "Swirl",
+   "type": "float",
+   "default": 0,
+   "min": -3,
+   "max": 3,
+   "step": 0.01
+  },
+  {
+   "id": "wave",
+   "label": "Ripple",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "pop",
+   "label": "Bounce Size",
+   "type": "float",
+   "default": 0,
+   "min": -1,
+   "max": 2,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "rim",
+   "label": "Edge Glow",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 3,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "rimColor",
+   "label": "Edge Color",
+   "type": "color",
+   "default": "#ff8fe3ff"
+  },
+  {
+   "id": "fromCenter",
+   "label": "First Center",
+   "type": "point",
+   "default": [
+    0.25,
+    0.5
+   ],
+   "min": -3,
+   "max": 4,
+   "step": 0.001,
+   "when": {
+    "paint": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "fromSize",
+   "label": "First Size",
+   "type": "point",
+   "default": [
+    0.3,
+    0.6
+   ],
+   "min": 0.001,
+   "max": 4,
+   "step": 0.001,
+   "when": {
+    "paint": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "toCenter",
+   "label": "Second Center",
+   "type": "point",
+   "default": [
+    0.75,
+    0.5
+   ],
+   "min": -3,
+   "max": 4,
+   "step": 0.001,
+   "when": {
+    "paint": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "toSize",
+   "label": "Second Size",
+   "type": "point",
+   "default": [
+    0.3,
+    0.6
+   ],
+   "min": 0.001,
+   "max": 4,
+   "step": 0.001,
+   "when": {
+    "paint": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "fromEdge",
+   "label": "First Edge",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.02,
+   "max": 0.5,
+   "step": 0.001,
+   "when": {
+    "paint": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "toEdge",
+   "label": "Second Edge",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.02,
+   "max": 0.5,
+   "step": 0.001,
+   "when": {
+    "paint": [
+     9
+    ]
+   }
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform shader blurred;\nuniform float2 size;\nuniform float time;\nuniform float progress;\nuniform float blur;\nuniform float paint;\nlayout(color) uniform half4 color;\nuniform float path;\nuniform float turn;\nuniform float swirl;\nuniform float wave;\nuniform float pop;\nuniform float rim;\nlayout(color) uniform half4 rimColor;\nuniform float2 fromCenter;\nuniform float2 fromSize;\nuniform float2 toCenter;\nuniform float2 toSize;\nuniform float fromEdge;\nuniform float toEdge;\nfloat2 spin(float2 v, float a) { float c = cos(a); float s = sin(a); return float2(v.x * c - v.y * s, v.x * s + v.y * c); }\nfloat hold(float2 p, float half_) { return step(0.0, p.x - half_ * size.x * 0.5) * step(p.x, (half_ + 1.0) * size.x * 0.5) * step(0.0, p.y) * step(p.y, size.y); }\nfloat4 sharp(float2 p, float h) { return float4(image.eval(p)) * hold(p, h); }\nfloat4 soft(float2 p, float h) { return float4(blurred.eval(p)) * hold(p, h); }\nfloat3 paintOf(float4 near, float4 far) { float3 b = far.a > 0.002 ? far.rgb / far.a : float3(0.5); return mix(b, near.a > 0.002 ? near.rgb / near.a : b, clamp(near.a, 0.0, 1.0)); }\nhalf4 main(float2 p) {\n    float t = clamp(progress, 0.0, 1.0);\n    float mid = sin(3.14159265 * t);\n    float k = pow(max(mid, 0.0), 0.6);\n    float unit = min(size.x * 0.5, size.y);\n    float2 shift = float2(size.x * 0.25, 0.0);\n    float2 ca = fromCenter * size + shift;\n    float2 cb = toCenter * size - shift;\n    float2 sa = max(fromSize * size, float2(1.0));\n    float2 sb = max(toSize * size, float2(1.0));\n    float2 c = mix(ca, cb, t);\n    float2 s = exp(mix(log(sa), log(sb), t));\n    float2 q = p - c;\n    float far = length(q / max(s.x, s.y)) * 2.0;\n    q = spin(q, -radians(turn) * t - swirl * mid * max(1.5 - far, 0.0));\n    q += wave * mid * unit * 0.06 * float2(sin(q.y / unit * 21.0 + time * 5.0), cos(q.x / unit * 19.0 + time * 4.0));\n    q /= max(1.0 + pop * mid * 0.6, 0.05);\n    float2 pa = mix(c + q, ca + q * sa / s, path);\n    float2 pb = mix(c + q, cb + q * sb / s, path);\n    pa -= shift;\n    pb += shift;\n    float4 a1 = sharp(pa, 0.0);\n    float4 b1 = sharp(pb, 1.0);\n    float4 a2 = soft(pa, 0.0);\n    float4 b2 = soft(pb, 1.0);\n    float melt = blur > 0.5 ? k : 0.0;\n    float field = mix(mix(a1.a, min(a2.a * 0.5 / fromEdge, 1.0), melt), mix(b1.a, min(b2.a * 0.5 / toEdge, 1.0), melt), t);\n    float ease = smoothstep(0.15, 0.85, t);\n    float e = mix(0.5, clamp(0.8 / (max(blur, 1.0) * min(fromEdge, toEdge)), 0.008, 0.5), smoothstep(0.0, 0.25, melt));\n    float cut = mix(a1.a, b1.a, ease);\n    float body = blur > 0.5 ? smoothstep(0.5 - e, 0.5 + e, field) : cut;\n    float end = smoothstep(0.0, 0.04, t) * (1.0 - smoothstep(0.96, 1.0, t));\n    body = mix(t < 0.5 ? a1.a : b1.a, body, end);\n    float3 first = paintOf(a1, a2);\n    float3 second = paintOf(b1, b2);\n    float3 col = paint < 0.5 ? mix(first, second, ease) : paint < 1.5 ? first : paint < 2.5 ? second : mix(mix(first, float3(color.rgb), smoothstep(0.0, 0.2, t)), second, smoothstep(0.8, 1.0, t));\n    float4 o = float4(col * body, body);\n    if (rim > 0.0) {\n        float edge = exp(-pow(abs(field - 0.5) * 7.0, 2.0)) * mid * rim;\n        float halo = smoothstep(0.05, 0.5, field) * mid * rim * 0.45;\n        o.rgb += float3(rimColor.rgb) * (edge + halo * (1.0 - body)) ;\n        o.a = clamp(max(o.a, max(o.r, max(o.g, o.b))), 0.0, 1.0);\n        o.rgb = min(o.rgb, float3(o.a));\n    }\n    return half4(o);\n}\n"
+}

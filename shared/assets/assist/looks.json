@@ -1,0 +1,993 @@
+[
+ {
+  "id": "manga-gold",
+  "words": "manga anime gold black white dark power",
+  "cc": [
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "saturation": 0,
+     "contrast": 0.4
+    }
+   },
+   {
+    "id": "absent.levels",
+    "values": {
+     "inBlack": 0.1,
+     "inWhite": 0.84,
+     "gamma": 0.92
+    }
+   },
+   {
+    "id": "absent.deepglow",
+    "values": {
+     "blur": 40,
+     "intensity": 0.5,
+     "threshold": 0.75
+    }
+   },
+   {
+    "id": "absent.vignette",
+    "values": {
+     "strength": 0.75
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "bolt",
+    "opacity": 0.7
+   },
+   {
+    "id": "embers",
+    "opacity": 0.9
+   },
+   {
+    "id": "grain",
+    "opacity": 0.35
+   }
+  ],
+  "subject": [
+   {
+    "id": "absent.outline",
+    "values": {
+     "radius": 4,
+     "color": "#ffd985"
+    }
+   },
+   {
+    "id": "absent.glow",
+    "values": {
+     "radius": 70,
+     "alpha": 0.9,
+     "color": "#ffb52e"
+    }
+   }
+  ]
+ },
+ {
+  "id": "manga-duel",
+  "words": "manga anime blue orange 3d fire ice fight",
+  "cc": [
+   {
+    "id": "absent.levels",
+    "values": {
+     "inBlack": 0.07,
+     "inWhite": 0.88
+    }
+   },
+   {
+    "id": "absent.gradientmap",
+    "values": {
+     "color1": "#ff07122e",
+     "color2": "#ff2f78d6",
+     "color3": "#fff6f1e4",
+     "opacity": 0.72
+    }
+   },
+   {
+    "id": "absent.colorbalance",
+    "values": {
+     "shadows": "#2458a8",
+     "highlights": "#ff9a4a",
+     "amount": 0.6
+    }
+   },
+   {
+    "id": "absent.deepglow",
+    "values": {
+     "blur": 55,
+     "intensity": 0.7,
+     "threshold": 0.6
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "embers",
+    "opacity": 0.95
+   },
+   {
+    "id": "rays",
+    "opacity": 0.35
+   },
+   {
+    "id": "grain",
+    "opacity": 0.3
+   }
+  ],
+  "subject": [
+   {
+    "id": "absent.outline",
+    "values": {
+     "radius": 4,
+     "color": "#ffffff"
+    }
+   },
+   {
+    "id": "absent.glow",
+    "values": {
+     "radius": 90,
+     "alpha": 0.85,
+     "color": "#ff7a1f"
+    }
+   }
+  ]
+ },
+ {
+  "id": "neon-panel",
+  "words": "manga neon red pink navy flat poster panel",
+  "cc": [
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "saturation": 0,
+     "contrast": 0.25
+    }
+   },
+   {
+    "id": "absent.posterize",
+    "values": {
+     "levels": 6
+    }
+   },
+   {
+    "id": "absent.gradientmap",
+    "values": {
+     "color1": "#ff0b0f3a",
+     "color2": "#ffe0184f",
+     "color3": "#ffffd3dc"
+    }
+   },
+   {
+    "id": "absent.filmgrain",
+    "values": {
+     "amount": 0.25,
+     "grainSize": 2
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "halftone",
+    "opacity": 0.25
+   },
+   {
+    "id": "grunge",
+    "opacity": 0.3
+   }
+  ],
+  "subject": [
+   {
+    "id": "absent.roughenedges",
+    "values": {
+     "strength": 0.35,
+     "blur": 6
+    }
+   }
+  ]
+ },
+ {
+  "id": "ink",
+  "words": "manga ink black white comic paper",
+  "cc": [
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "saturation": 0,
+     "contrast": 0.6
+    }
+   },
+   {
+    "id": "absent.levels",
+    "values": {
+     "inBlack": 0.14,
+     "inWhite": 0.78
+    }
+   },
+   {
+    "id": "absent.filmgrain",
+    "values": {
+     "amount": 0.18,
+     "grainSize": 2
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "halftone",
+    "opacity": 0.35
+   },
+   {
+    "id": "focus-lines",
+    "opacity": 0.45
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "teal-orange",
+  "words": "cinematic movie film teal orange",
+  "cc": [
+   {
+    "id": "absent.levels",
+    "values": {
+     "inBlack": 0.04,
+     "inWhite": 0.94
+    }
+   },
+   {
+    "id": "absent.splittone",
+    "values": {
+     "shadowHue": 195,
+     "shadowAmount": 0.45,
+     "highlightHue": 32,
+     "highlightAmount": 0.4
+    }
+   },
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.14,
+     "saturation": 1.08
+    }
+   },
+   {
+    "id": "absent.softglow",
+    "values": {
+     "diffusion": 0.06,
+     "blend": 0.14,
+     "color": "#ffb070"
+    }
+   },
+   {
+    "id": "absent.vignette",
+    "values": {
+     "strength": 0.55
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "grain",
+    "opacity": 0.3
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "night-city",
+  "words": "night cyber city neon purple blue street",
+  "cc": [
+   {
+    "id": "absent.exposure",
+    "values": {
+     "stops": -0.25
+    }
+   },
+   {
+    "id": "absent.splittone",
+    "values": {
+     "shadowHue": 238,
+     "shadowAmount": 0.55,
+     "highlightHue": 318,
+     "highlightAmount": 0.5
+    }
+   },
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.2,
+     "saturation": 1.25
+    }
+   },
+   {
+    "id": "absent.deepglow",
+    "values": {
+     "blur": 70,
+     "intensity": 0.8,
+     "threshold": 0.55
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "bokeh",
+    "opacity": 0.35
+   },
+   {
+    "id": "rain",
+    "opacity": 0.3
+   },
+   {
+    "id": "streak",
+    "opacity": 0.3
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "golden-hour",
+  "words": "golden sunset warm soft summer",
+  "cc": [
+   {
+    "id": "absent.temperature",
+    "values": {
+     "kelvin": 5100
+    }
+   },
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.06,
+     "saturation": 1.1,
+     "vibrance": 0.2
+    }
+   },
+   {
+    "id": "absent.softglow",
+    "values": {
+     "diffusion": 0.14,
+     "blend": 0.24,
+     "color": "#ffb861"
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "leak-amber",
+    "opacity": 0.5
+   },
+   {
+    "id": "dust",
+    "opacity": 0.45
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "dream",
+  "words": "dreamy soft pink fairy cute",
+  "cc": [
+   {
+    "id": "absent.levels",
+    "values": {
+     "outBlack": 0.06,
+     "inWhite": 0.94
+    }
+   },
+   {
+    "id": "absent.splittone",
+    "values": {
+     "shadowHue": 270,
+     "shadowAmount": 0.25,
+     "highlightHue": 335,
+     "highlightAmount": 0.3
+    }
+   },
+   {
+    "id": "absent.softglow",
+    "values": {
+     "diffusion": 0.25,
+     "blend": 0.38,
+     "color": "#ffb9dc"
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "leak-rose",
+    "opacity": 0.4
+   },
+   {
+    "id": "bokeh",
+    "opacity": 0.35
+   },
+   {
+    "id": "petals",
+    "opacity": 0.7
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "moody",
+  "words": "moody dark sad cold blue",
+  "cc": [
+   {
+    "id": "absent.exposure",
+    "values": {
+     "stops": -0.35
+    }
+   },
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.18,
+     "saturation": 0.62
+    }
+   },
+   {
+    "id": "absent.splittone",
+    "values": {
+     "shadowHue": 212,
+     "shadowAmount": 0.5,
+     "highlightHue": 205,
+     "highlightAmount": 0.15
+    }
+   },
+   {
+    "id": "absent.vignette",
+    "values": {
+     "strength": 0.85
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "fog",
+    "opacity": 0.35
+   },
+   {
+    "id": "grain",
+    "opacity": 0.4
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "blood-moon",
+  "words": "red dark villain evil horror",
+  "cc": [
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "saturation": 0,
+     "contrast": 0.35
+    }
+   },
+   {
+    "id": "absent.levels",
+    "values": {
+     "inBlack": 0.1,
+     "inWhite": 0.88
+    }
+   },
+   {
+    "id": "absent.gradientmap",
+    "values": {
+     "color1": "#ff050204",
+     "color2": "#ffa30d1c",
+     "color3": "#ffffe2d6"
+    }
+   },
+   {
+    "id": "absent.deepglow",
+    "values": {
+     "blur": 60,
+     "intensity": 0.6,
+     "threshold": 0.6
+    }
+   },
+   {
+    "id": "absent.vignette",
+    "values": {
+     "strength": 0.85
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "smoke",
+    "opacity": 0.45
+   },
+   {
+    "id": "embers",
+    "opacity": 0.8
+   },
+   {
+    "id": "grain",
+    "opacity": 0.4
+   }
+  ],
+  "subject": [
+   {
+    "id": "absent.glow",
+    "values": {
+     "radius": 70,
+     "alpha": 0.8,
+     "color": "#ff1f2e"
+    }
+   }
+  ]
+ },
+ {
+  "id": "electric",
+  "words": "electric blue lightning power energy",
+  "cc": [
+   {
+    "id": "absent.levels",
+    "values": {
+     "inBlack": 0.08,
+     "inWhite": 0.88
+    }
+   },
+   {
+    "id": "absent.splittone",
+    "values": {
+     "shadowHue": 225,
+     "shadowAmount": 0.6,
+     "highlightHue": 190,
+     "highlightAmount": 0.35
+    }
+   },
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.25,
+     "saturation": 1.15
+    }
+   },
+   {
+    "id": "absent.deepglow",
+    "values": {
+     "blur": 80,
+     "intensity": 0.9,
+     "threshold": 0.5
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "bolt",
+    "opacity": 0.85
+   },
+   {
+    "id": "streak",
+    "opacity": 0.35
+   }
+  ],
+  "subject": [
+   {
+    "id": "absent.outline",
+    "values": {
+     "radius": 3,
+     "color": "#c9f4ff"
+    }
+   },
+   {
+    "id": "absent.glow",
+    "values": {
+     "radius": 80,
+     "alpha": 0.9,
+     "color": "#2aa8ff"
+    }
+   }
+  ]
+ },
+ {
+  "id": "vhs-90s",
+  "words": "vhs retro 90s tape old",
+  "cc": [
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": -0.05,
+     "saturation": 0.85
+    }
+   },
+   {
+    "id": "absent.splittone",
+    "values": {
+     "shadowHue": 255,
+     "shadowAmount": 0.25,
+     "highlightHue": 45,
+     "highlightAmount": 0.25
+    }
+   },
+   {
+    "id": "absent.rgbsplit",
+    "values": {
+     "strength": 0.08
+    }
+   },
+   {
+    "id": "absent.softglow",
+    "values": {
+     "diffusion": 0.08,
+     "blend": 0.18,
+     "color": "#ffd0a0"
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "vhs",
+    "opacity": 0.7
+   },
+   {
+    "id": "scanlines",
+    "opacity": 0.45
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "old-film",
+  "words": "old film vintage sepia memory",
+  "cc": [
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "saturation": 0,
+     "contrast": 0.1
+    }
+   },
+   {
+    "id": "absent.sepia",
+    "values": {}
+   },
+   {
+    "id": "absent.levels",
+    "values": {
+     "outBlack": 0.05,
+     "inWhite": 0.95
+    }
+   },
+   {
+    "id": "absent.vignette",
+    "values": {
+     "strength": 0.8
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "old-film",
+    "opacity": 0.8
+   },
+   {
+    "id": "dust",
+    "opacity": 0.6
+   },
+   {
+    "id": "burn",
+    "opacity": 0.35
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "analog",
+  "words": "analog photo film kodak warm",
+  "cc": [
+   {
+    "id": "absent.levels",
+    "values": {
+     "outBlack": 0.05,
+     "outWhite": 0.96
+    }
+   },
+   {
+    "id": "absent.splittone",
+    "values": {
+     "shadowHue": 160,
+     "shadowAmount": 0.2,
+     "highlightHue": 42,
+     "highlightAmount": 0.3
+    }
+   },
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.1,
+     "saturation": 0.92
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "grain",
+    "opacity": 0.5
+   },
+   {
+    "id": "dust",
+    "opacity": 0.3
+   },
+   {
+    "id": "leak-amber",
+    "opacity": 0.25
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "clean-pop",
+  "words": "clean bright pop vivid sharp hdr",
+  "cc": [
+   {
+    "id": "absent.levels",
+    "values": {
+     "inBlack": 0.05,
+     "inWhite": 0.92
+    }
+   },
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.12,
+     "saturation": 1.18,
+     "vibrance": 0.35
+    }
+   },
+   {
+    "id": "absent.unsharpmask",
+    "values": {
+     "blurRadius": 0.02,
+     "amount": 0.5
+    }
+   }
+  ],
+  "overlays": [],
+  "subject": []
+ },
+ {
+  "id": "silver",
+  "words": "silver cold clean luxury steel",
+  "cc": [
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "saturation": 0.25,
+     "contrast": 0.22
+    }
+   },
+   {
+    "id": "absent.splittone",
+    "values": {
+     "shadowHue": 215,
+     "shadowAmount": 0.25,
+     "highlightHue": 210,
+     "highlightAmount": 0.1
+    }
+   },
+   {
+    "id": "absent.softglow",
+    "values": {
+     "diffusion": 0.08,
+     "blend": 0.15,
+     "color": "#dfe9ff"
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "streak",
+    "opacity": 0.3
+   },
+   {
+    "id": "grain",
+    "opacity": 0.25
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "snowfall",
+  "words": "winter snow ice cold white",
+  "cc": [
+   {
+    "id": "absent.temperature",
+    "values": {
+     "kelvin": 8600
+    }
+   },
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.05,
+     "saturation": 0.8
+    }
+   },
+   {
+    "id": "absent.exposure",
+    "values": {
+     "stops": 0.15,
+     "soft": true
+    }
+   },
+   {
+    "id": "absent.softglow",
+    "values": {
+     "diffusion": 0.15,
+     "blend": 0.22,
+     "color": "#d8ecff"
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "snow",
+    "opacity": 0.9
+   },
+   {
+    "id": "fog",
+    "opacity": 0.25
+   }
+  ],
+  "subject": []
+ },
+ {
+  "id": "galaxy",
+  "words": "space galaxy stars purple cosmic",
+  "cc": [
+   {
+    "id": "absent.levels",
+    "values": {
+     "inBlack": 0.07
+    }
+   },
+   {
+    "id": "absent.splittone",
+    "values": {
+     "shadowHue": 262,
+     "shadowAmount": 0.65,
+     "highlightHue": 300,
+     "highlightAmount": 0.35
+    }
+   },
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.15,
+     "saturation": 1.2
+    }
+   },
+   {
+    "id": "absent.deepglow",
+    "values": {
+     "blur": 75,
+     "intensity": 0.8,
+     "threshold": 0.5
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "stars",
+    "opacity": 0.8
+   },
+   {
+    "id": "prism",
+    "opacity": 0.35
+   }
+  ],
+  "subject": [
+   {
+    "id": "absent.glow",
+    "values": {
+     "radius": 70,
+     "alpha": 0.8,
+     "color": "#a46bff"
+    }
+   }
+  ]
+ },
+ {
+  "id": "toxic",
+  "words": "toxic green acid glitch poison",
+  "cc": [
+   {
+    "id": "absent.levels",
+    "values": {
+     "inBlack": 0.1,
+     "inWhite": 0.9
+    }
+   },
+   {
+    "id": "absent.splittone",
+    "values": {
+     "shadowHue": 140,
+     "shadowAmount": 0.55,
+     "highlightHue": 90,
+     "highlightAmount": 0.45
+    }
+   },
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.3,
+     "saturation": 1.1
+    }
+   },
+   {
+    "id": "absent.deepglow",
+    "values": {
+     "blur": 50,
+     "intensity": 0.7,
+     "threshold": 0.55
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "smoke",
+    "opacity": 0.35
+   },
+   {
+    "id": "static",
+    "opacity": 0.15
+   }
+  ],
+  "subject": [
+   {
+    "id": "absent.glow",
+    "values": {
+     "radius": 60,
+     "alpha": 0.8,
+     "color": "#7dff3a"
+    }
+   }
+  ]
+ },
+ {
+  "id": "comic",
+  "words": "comic pop art cartoon bold dots",
+  "cc": [
+   {
+    "id": "absent.coloradjust",
+    "values": {
+     "contrast": 0.2,
+     "saturation": 1.5
+    }
+   },
+   {
+    "id": "absent.posterize",
+    "values": {
+     "levels": 9
+    }
+   },
+   {
+    "id": "absent.cartoon",
+    "values": {
+     "strength": 24
+    }
+   }
+  ],
+  "overlays": [
+   {
+    "id": "halftone",
+    "opacity": 0.4
+   }
+  ],
+  "subject": [
+   {
+    "id": "absent.outline",
+    "values": {
+     "radius": 5,
+     "color": "#ffffff"
+    }
+   }
+  ]
+ }
+]

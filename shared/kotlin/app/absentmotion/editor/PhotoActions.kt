@@ -48,12 +48,3 @@ internal suspend fun EditorState.addPhotoDepth(context: android.content.Context,
     }
     return true
 }
-
-internal suspend fun EditorState.addStyled(context: android.content.Context, sourceId: Long, made: app.absentmotion.ai.AiMedia): Boolean {
-    val kept = keepCopy(context, made.declaration, always = true).takeIf { store.inMediaFolder(it.uri) } ?: return false
-    val source = scene.layer(sourceId) ?: return false
-    val id = scene.freeLayerId()
-    edit { now -> now.withMedia(kept).let { s -> s.addAbove(source.withId(id).withMediaFill(kept).withLabel(source.label), source.id) }.update(source.id) { it.withHidden(true) } }
-    selectedId = id
-    return true
-}

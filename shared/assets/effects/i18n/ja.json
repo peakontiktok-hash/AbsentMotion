@@ -1821,6 +1821,54 @@
     }
    }
   },
+  "colormatch": {
+   "description": "Gives the layer the colors of another picture without touching its shapes. The Style transfer tool fills in the values for you; Strength fades it in.",
+   "name": "Color Match",
+   "params": {
+    "amount": {
+     "label": "強さ"
+    },
+    "bb": {
+     "label": "Blue from Blue"
+    },
+    "bg": {
+     "label": "Blue from Green"
+    },
+    "br": {
+     "label": "Blue from Red"
+    },
+    "gb": {
+     "label": "Green from Blue"
+    },
+    "gg": {
+     "label": "Green from Green"
+    },
+    "gr": {
+     "label": "Green from Red"
+    },
+    "keep": {
+     "label": "Keep my brightness"
+    },
+    "lb": {
+     "label": "Blue Lift"
+    },
+    "lg": {
+     "label": "Green Lift"
+    },
+    "lr": {
+     "label": "Red Lift"
+    },
+    "rb": {
+     "label": "Red from Blue"
+    },
+    "rg": {
+     "label": "Red from Green"
+    },
+    "rr": {
+     "label": "Red from Red"
+    }
+   }
+  },
   "colorwheels": {
    "aliases": [
     "リフトガンマゲイン"
@@ -5686,6 +5734,76 @@
     }
    }
   },
+  "lamp": {
+   "description": "Lights everything beneath the layer from a lamp you place in 3D: a point, a sun, a spot or a soft area light. The Light tool adds it as a layer of its own.",
+   "name": "Lamp",
+   "params": {
+    "aim": {
+     "label": "Aim"
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "ambientColor": {
+     "label": "Ambient Color"
+    },
+    "blend": {
+     "label": "Edge Softness"
+    },
+    "cone": {
+     "label": "Cone"
+    },
+    "flip": {
+     "label": "Flip Depth"
+    },
+    "glow": {
+     "label": "グロー"
+    },
+    "height": {
+     "label": "光の高さ"
+    },
+    "kind": {
+     "label": "Kind",
+     "options": [
+      "Point",
+      "太陽",
+      "Spot",
+      "Area"
+     ]
+    },
+    "light": {
+     "label": "Light Position"
+    },
+    "lightColor": {
+     "label": "ライトの色"
+    },
+    "power": {
+     "label": "Power"
+    },
+    "reach": {
+     "label": "Reach"
+    },
+    "relief": {
+     "label": "Relief"
+    },
+    "shadow": {
+     "label": "シャドウ"
+    },
+    "shine": {
+     "label": "光沢"
+    },
+    "source": {
+     "label": "Shape From",
+     "options": [
+      "明るさ",
+      "深度マップ"
+     ]
+    },
+    "wide": {
+     "label": "サイズ"
+    }
+   }
+  },
   "lensblur": {
    "description": "中心付近はシャープなまま、外側に向かって強くなる回転ブラーです。ぼかしを「ズーム」にすると、代わりに中心から外側へ伸び、レイヤーの端の外まで広がります。",
    "name": "レンズブラー",
@@ -6425,6 +6543,69 @@
     },
     "stand": {
      "label": "スタンド"
+    }
+   }
+  },
+  "morph": {
+   "description": "Melts the left half of a group into the right half. The Morph tool builds the group for you from any two layers, 3D objects included.",
+   "name": "Morph",
+   "params": {
+    "blur": {
+     "label": "Melt"
+    },
+    "color": {
+     "label": "色"
+    },
+    "fromCenter": {
+     "label": "First Center"
+    },
+    "fromEdge": {
+     "label": "First Edge"
+    },
+    "fromSize": {
+     "label": "First Size"
+    },
+    "paint": {
+     "label": "色",
+     "options": [
+      "ブレンド",
+      "Keep First",
+      "Keep Second",
+      "One Color"
+     ]
+    },
+    "path": {
+     "label": "Move and Resize"
+    },
+    "pop": {
+     "label": "Bounce Size"
+    },
+    "progress": {
+     "label": "Morph"
+    },
+    "rim": {
+     "label": "Edge Glow"
+    },
+    "rimColor": {
+     "label": "エッジの色"
+    },
+    "swirl": {
+     "label": "渦"
+    },
+    "toCenter": {
+     "label": "Second Center"
+    },
+    "toEdge": {
+     "label": "Second Edge"
+    },
+    "toSize": {
+     "label": "Second Size"
+    },
+    "turn": {
+     "label": "スピン"
+    },
+    "wave": {
+     "label": "Ripple"
     }
    }
   },

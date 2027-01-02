@@ -1821,6 +1821,54 @@
     }
    }
   },
+  "colormatch": {
+   "description": "Gives the layer the colors of another picture without touching its shapes. The Style transfer tool fills in the values for you; Strength fades it in.",
+   "name": "Color Match",
+   "params": {
+    "amount": {
+     "label": "வலிமை"
+    },
+    "bb": {
+     "label": "Blue from Blue"
+    },
+    "bg": {
+     "label": "Blue from Green"
+    },
+    "br": {
+     "label": "Blue from Red"
+    },
+    "gb": {
+     "label": "Green from Blue"
+    },
+    "gg": {
+     "label": "Green from Green"
+    },
+    "gr": {
+     "label": "Green from Red"
+    },
+    "keep": {
+     "label": "Keep my brightness"
+    },
+    "lb": {
+     "label": "Blue Lift"
+    },
+    "lg": {
+     "label": "Green Lift"
+    },
+    "lr": {
+     "label": "Red Lift"
+    },
+    "rb": {
+     "label": "Red from Blue"
+    },
+    "rg": {
+     "label": "Red from Green"
+    },
+    "rr": {
+     "label": "Red from Red"
+    }
+   }
+  },
   "colorwheels": {
    "aliases": [
     "லிஃப்ட் காமா கெய்ன்"
@@ -5686,6 +5734,76 @@
     }
    }
   },
+  "lamp": {
+   "description": "Lights everything beneath the layer from a lamp you place in 3D: a point, a sun, a spot or a soft area light. The Light tool adds it as a layer of its own.",
+   "name": "Lamp",
+   "params": {
+    "aim": {
+     "label": "Aim"
+    },
+    "ambient": {
+     "label": "ஆம்பியன்ட்"
+    },
+    "ambientColor": {
+     "label": "Ambient Color"
+    },
+    "blend": {
+     "label": "Edge Softness"
+    },
+    "cone": {
+     "label": "Cone"
+    },
+    "flip": {
+     "label": "Flip Depth"
+    },
+    "glow": {
+     "label": "குளோ"
+    },
+    "height": {
+     "label": "லைட் உயரம்"
+    },
+    "kind": {
+     "label": "Kind",
+     "options": [
+      "Point",
+      "சூரியன்",
+      "Spot",
+      "Area"
+     ]
+    },
+    "light": {
+     "label": "Light Position"
+    },
+    "lightColor": {
+     "label": "லைட் கலர்"
+    },
+    "power": {
+     "label": "Power"
+    },
+    "reach": {
+     "label": "Reach"
+    },
+    "relief": {
+     "label": "Relief"
+    },
+    "shadow": {
+     "label": "ஷேடோக்கள்"
+    },
+    "shine": {
+     "label": "பளபளப்பு"
+    },
+    "source": {
+     "label": "Shape From",
+     "options": [
+      "பிரைட்னஸ்",
+      "டெப்த் மேப்"
+     ]
+    },
+    "wide": {
+     "label": "அளவு"
+    }
+   }
+  },
   "lensblur": {
    "description": "மையத்தைச் சுற்றிக் கூர்மையான பகுதியை விட்டு, ஓரங்களை நோக்கி அதிகரிக்கும் சுழல் பிளர். பிளர் ஜூம் அதற்குப் பதிலாக மையத்திலிருந்து வெளிநோக்கி, லேயரின் ஓரங்களைத் தாண்டி, இழுக்கும்.",
    "name": "லென்ஸ் பிளர்",
@@ -6425,6 +6543,69 @@
     },
     "stand": {
      "label": "ஸ்டாண்ட்"
+    }
+   }
+  },
+  "morph": {
+   "description": "Melts the left half of a group into the right half. The Morph tool builds the group for you from any two layers, 3D objects included.",
+   "name": "Morph",
+   "params": {
+    "blur": {
+     "label": "Melt"
+    },
+    "color": {
+     "label": "கலர்"
+    },
+    "fromCenter": {
+     "label": "First Center"
+    },
+    "fromEdge": {
+     "label": "First Edge"
+    },
+    "fromSize": {
+     "label": "First Size"
+    },
+    "paint": {
+     "label": "கலர்கள்",
+     "options": [
+      "பிளெண்டு",
+      "Keep First",
+      "Keep Second",
+      "One Color"
+     ]
+    },
+    "path": {
+     "label": "Move and Resize"
+    },
+    "pop": {
+     "label": "Bounce Size"
+    },
+    "progress": {
+     "label": "Morph"
+    },
+    "rim": {
+     "label": "Edge Glow"
+    },
+    "rimColor": {
+     "label": "ஓரக் கலர்"
+    },
+    "swirl": {
+     "label": "சுழல்"
+    },
+    "toCenter": {
+     "label": "Second Center"
+    },
+    "toEdge": {
+     "label": "Second Edge"
+    },
+    "toSize": {
+     "label": "Second Size"
+    },
+    "turn": {
+     "label": "சுழல்"
+    },
+    "wave": {
+     "label": "Ripple"
     }
    }
   },

@@ -346,13 +346,31 @@ class AppSettings(internal val context: Context) {
         get() = assistCloudState
         set(value) { assistCloudState = value; prefs.edit().putBoolean("assistCloud", value).apply() }
 
+    private var geminiKeyState by mutableStateOf(prefs.getString("geminiKey", "")!!)
+
+    var geminiKey: String
+        get() = geminiKeyState
+        set(value) { geminiKeyState = value; prefs.edit().putString("geminiKey", value).apply() }
+
+    private var elevenKeyState by mutableStateOf(prefs.getString("elevenKey", "")!!)
+
+    var elevenKey: String
+        get() = elevenKeyState
+        set(value) { elevenKeyState = value; prefs.edit().putString("elevenKey", value).apply() }
+
+    private var elevenVoiceState by mutableStateOf(prefs.getString("elevenVoice", "")!!)
+
+    var elevenVoice: String
+        get() = elevenVoiceState
+        set(value) { elevenVoiceState = value; prefs.edit().putString("elevenVoice", value).apply() }
+
     private var pexelsKeyState by mutableStateOf(prefs.getString("pexelsKey", "")!!)
 
     var pexelsKey: String
         get() = pexelsKeyState
         set(value) { pexelsKeyState = value; prefs.edit().putString("pexelsKey", value).apply() }
 
-    private var cloudServerState by mutableStateOf(prefs.getString("cloudServer", "")!!)
+    private var cloudServerState by mutableStateOf(prefs.getString("cloudServer", "")!!.ifEmpty { app.absentmotion.assist.HOME_SERVER })
 
     var cloudServer: String
         get() = cloudServerState

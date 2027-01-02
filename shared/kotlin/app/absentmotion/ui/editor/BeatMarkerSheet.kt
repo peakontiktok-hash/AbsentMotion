@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,6 +65,7 @@ import app.absentmotion.R
 import app.absentmotion.audio.AUDIO_FX_TAG
 import app.absentmotion.audio.BeatAnalysis
 import app.absentmotion.audio.BeatHit
+import app.absentmotion.audio.MarkKind
 import app.absentmotion.audio.soundUri
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.analyzeLayerBeats
@@ -581,6 +583,7 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
     var intensity by remember(layer.id) { mutableIntStateOf(2) }
     var tempo by remember(layer.id) { mutableIntStateOf(0) }
     var shift by remember(layer.id) { mutableStateOf(false) }
+    var kind by remember(layer.id) { mutableStateOf(MarkKind.Smart) }
     var levelSets by remember(layer.id) { mutableStateOf<List<List<Double>>?>(null) }
     var manualBeats by remember(layer.id) { mutableStateOf(existingClipBeats) }
     var deletedAuto by remember(layer.id) { mutableStateOf<List<Double>>(emptyList()) }
@@ -596,7 +599,7 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
         analysis = null
         progress = 0f
         error = null
-        val result = runCatching { analyzeLayerBeats(context, state.scene, layer) { progress = it } }
+        val result = runCatching { analyzeLayerBeats(context, state.scene, layer, full = true) { progress = it } }
         (result.exceptionOrNull() as? CancellationException)?.let { throw it }
         analysis = result.getOrNull()
         if (result.isFailure) error = noSoundText
@@ -615,10 +618,11 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
     DisposableEffect(Unit) {
         onDispose { state.playing = false }
     }
-    LaunchedEffect(analysis, tempo, shift) {
+    LaunchedEffect(analysis, tempo, shift, kind) {
         val ready = analysis
         levelSets = if (ready == null) null else withContext(Dispatchers.Default) {
-            ready.levels(tempo, shift).map { level -> level.map { it.atMs } }
+            val marks = ready.marks(tempo, shift)
+            List(BeatIntensitySteps) { step -> marks.pick(kind, step / (BeatIntensitySteps - 1f)).map { it.atMs } }
         }
     }
     val autoBeats = remember(levelSets, autoGenerate, intensity) {
@@ -854,6 +858,10 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
                         },
                         modifier = Modifier.weight(1f),
                     )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (k in MarkKind.entries) BeatTempoChip(stringResource(k.label), kind == k, autoGenerate, Modifier.weight(1f).testTag("beat-kind-${k.name}")) { kind = k; deletedAuto = emptyList() }
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -4,7 +4,6 @@ import app.absentmotion.model.Layer
 import app.absentmotion.model.Scene
 import app.absentmotion.model.effects
 import org.json.JSONObject
-import kotlin.math.roundToInt
 
 object AssistWords {
     val Colors: Map<String, Int> = mapOf(
@@ -14,7 +13,7 @@ object AssistWords {
     val Less = setOf("slight", "slightly", "subtle", "little", "bit", "less", "soft", "softer", "light", "lightly", "small", "weak", "gentle")
     val More = setOf("strong", "stronger", "heavy", "intense", "extreme", "lots", "super", "crazy", "insane", "huge", "max", "maximum", "hard", "harder", "much", "really")
     val Make = setOf("make", "create", "design", "generate", "build", "compose", "give", "do")
-    val Comp = setOf("comp", "composition", "intro", "outro", "scene", "edit", "opener", "template", "promo", "trailer", "lyrics", "lyric", "quote", "countdown", "showcase", "slideshow", "titles", "credits", "endscreen", "list", "animation", "poster")
+    val Comp = setOf("comp", "composition", "look", "grade", "cc", "vibe", "aesthetic", "style", "edit")
     val Act = setOf("add", "put", "apply", "use", "give", "make", "set", "turn", "insert", "attach", "animate", "change", "try")
     val Ask = setOf("where", "how", "what", "which", "find", "show", "search", "is", "does", "explain", "whats", "why")
     val Off = setOf("remove", "delete", "erase", "without", "clear")
@@ -35,14 +34,14 @@ object AssistWords {
 
 enum class AssistSay { Found, Plan, Comp, Nothing, Empty, NeedLayer, Filtered, LookNeeded }
 
-class AssistReply(val say: AssistSay, val found: List<String> = emptyList(), val steps: List<AssistStep> = emptyList(), val brief: CompBrief? = null)
+class AssistReply(val say: AssistSay, val found: List<String> = emptyList(), val steps: List<AssistStep> = emptyList(), val style: String = "")
 
 class AssistBrain(private val finder: AssistFinder, private val exact: (String) -> List<String> = { emptyList() }) {
     fun answer(text: String, scene: Scene, selected: Set<Long>): AssistReply {
         val plain = text.trim()
         if (plain.isEmpty()) return AssistReply(AssistSay.Empty)
         val words = Token.findAll(unquoted(plain).lowercase()).map { it.value }.toList()
-        brief(plain, words, scene, selected)?.let { return AssistReply(AssistSay.Comp, brief = it) }
+        if (wantsLook(words)) return AssistReply(AssistSay.Comp, style = words.joinToString(" "))
         val asks = words.firstOrNull() in AssistWords.Ask || plain.endsWith("?")
         if (!asks && (words.any { it in AssistWords.Act || it in AssistWords.Off || it in Direct } || words.size <= 4)) {
             val steps = commands(plain, scene, selected)
@@ -62,33 +61,9 @@ class AssistBrain(private val finder: AssistFinder, private val exact: (String) 
 
     private fun needsLayer(steps: List<AssistStep>) = steps.any { it.kind in setOf("effect", "animate", "set", "key", "uneffect", "remove", "transition") } && steps.none { it.kind in setOf("text", "shape", "background", "overlay", "adjust") }
 
-    fun brief(text: String, words: List<String>, scene: Scene, selected: Set<Long>): CompBrief? {
+    fun wantsLook(words: List<String>): Boolean {
         val set = words.toSet()
-        val comp = set.intersect(AssistWords.Comp)
-        if (comp.isEmpty() || set.none { it in AssistWords.Make || it == "a" || it == "an" } && words.size > 6) return null
-        if (set.any { it in setOf("effect", "transition", "overlay", "where", "how", "keyframes", "layer") }) return null
-        val kind = when {
-            "countdown" in set -> CompKind.Countdown
-            "outro" in set || "endscreen" in set || "credits" in set -> CompKind.Outro
-            "lyrics" in set || "lyric" in set -> CompKind.Lyrics
-            "quote" in set -> CompKind.Quote
-            "list" in set -> CompKind.List
-            "showcase" in set || "slideshow" in set || "edit" in set && scene.layers.any { it.mediaFill != null } -> CompKind.Showcase
-            else -> CompKind.Title
-        }
-        val quoted = Quoted.findAll(text).map { it.groupValues.drop(1).first { g -> g.isNotEmpty() }.trim() }.filter { it.isNotEmpty() }.toList()
-        val said = quoted.ifEmpty { Said.find(text)?.groupValues?.get(1)?.trim()?.trimEnd('.', '!')?.takeIf { it.isNotBlank() }?.let(::listOf).orEmpty() }
-        val lines = said.flatMap { it.split('\n', '|').map(String::trim).filter(String::isNotEmpty) }
-        val seconds = Seconds.find(text.lowercase())?.groupValues?.get(1)?.toFloatOrNull()
-        val number = if (kind == CompKind.Countdown) Regex("from (\\d{1,2})").find(text.lowercase())?.groupValues?.get(1)?.toInt()?.coerceIn(2, 20) else null
-        val media = scene.layers.filter { it.mediaFill != null && !it.locked }
-        return CompBrief(kind, style(words), number?.let { n -> (n downTo 1).map { "$it" } + "GO" } ?: lines, words.mapNotNull(AssistWords.Colors::get).map(AssistWords::hex).distinct().take(3),
-            (seconds ?: if (lines.size > 3) lines.size * 1.2f else 5f).coerceIn(1.5f, 120f), media = (media.filter { it.id in selected }.ifEmpty { media }).map { it.id }.take(40), width = scene.width, height = scene.height)
-    }
-
-    fun style(words: List<String>): String {
-        AssistComposer.Styles.map { s -> s to words.count { it in s.words.split(' ') } }.maxByOrNull { it.second }?.takeIf { it.second > 0 }?.let { return it.first.id }
-        return if ("gold" in words) "luxury" else "clean"
+        return set.any { it in AssistWords.Comp } && (set.any { it in AssistWords.Make || it == "a" || it == "an" } || words.size <= 6) && set.none { it in setOf("effect", "transition", "overlay", "where", "how", "keyframes", "layer") }
     }
 
     fun commands(text: String, scene: Scene, selected: Set<Long>): List<AssistStep> {
@@ -181,8 +156,6 @@ class AssistBrain(private val finder: AssistFinder, private val exact: (String) 
         private const val SLOT = "quotedwords"
         private val Token = Regex("[\\p{L}\\p{N}]+")
         private val Quoted = Regex("\"([^\"]{1,400})\"|“([^”]{1,400})”|(?<![\\p{L}])'([^']{1,400})'(?![\\p{L}])")
-        private val Said = Regex("(?is)\\b(?:that says|saying|called|named|with the words|with the text|text:|titled)\\s+(.{1,300})$")
-        private val Seconds = Regex("(\\d+(?:\\.\\d+)?)\\s*(?:s|sec|secs|second|seconds)\\b")
         private val Number = Regex("(-?\\d+(?:\\.\\d+)?)")
         private val Splitter = Regex("(?i)\\s*(?:,|;|\\.\\s|\\n|\\bthen\\b|\\band\\b(?!\\s+white)|\\bplus\\b|\\balso\\b)\\s*")
         private val Places = setOf("everything", "texts", "media", "all", "last", "selected")

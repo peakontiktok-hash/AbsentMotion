@@ -212,6 +212,57 @@ private fun along(ax: Float, ay: Float, bx: Float, by: Float, each: (Int, Int) -
     for (i in 0..n) each((ax + (bx - ax) * i / n).roundToInt(), (ay + (by - ay) * i / n).roundToInt())
 }
 
+internal class LimbStroke(val limb: Limb?, val radius: Float, val smart: Boolean, val points: List<Pair<Float, Float>>)
+
+internal fun paintLimbs(labels: ByteArray, argb: IntArray, width: Int, height: Int, strokes: List<LimbStroke>, scale: Float, parts: Set<Limb>) {
+    for (stroke in strokes) {
+        val limb = stroke.limb
+        if (limb != null && limb != Limb.Torso && limb !in parts) continue
+        val mark = (limb?.ordinal ?: -1).toByte()
+        val radius = max(stroke.radius * scale, 0.7f)
+        val reached = BooleanArray(labels.size)
+        val queue = IntArray(labels.size)
+        fun near(a: Int, b: Int) = max(abs(((a shr 16) and 255) - ((b shr 16) and 255)), max(abs(((a shr 8) and 255) - ((b shr 8) and 255)), abs((a and 255) - (b and 255)))) < 42
+        fun dab(cx: Float, cy: Float) {
+            val x0 = max(0, (cx - radius).toInt()); val x1 = min(width - 1, (cx + radius).toInt() + 1)
+            val y0 = max(0, (cy - radius).toInt()); val y1 = min(height - 1, (cy + radius).toInt() + 1)
+            if (!stroke.smart) { for (y in y0..y1) for (x in x0..x1) if (hypot(x - cx, y - cy) <= radius && (argb[y * width + x] ushr 24) > 0) labels[y * width + x] = mark; return }
+            val sx = cx.roundToInt(); val sy = cy.roundToInt()
+            if (sx !in 0 until width || sy !in 0 until height) return
+            val start = sy * width + sx
+            if ((argb[start] ushr 24) == 0) return
+            val core = radius * 0.3f
+            var head = 0; var tail = 0
+            queue[tail++] = start
+            reached[start] = true
+            while (head < tail) {
+                val p = queue[head++]
+                labels[p] = mark
+                val x = p % width; val y = p / width
+                for (k in 0 until 4) {
+                    val nx = x + (if (k == 0) 1 else if (k == 1) -1 else 0); val ny = y + (if (k == 2) 1 else if (k == 3) -1 else 0)
+                    if (nx !in x0..x1 || ny !in y0..y1) continue
+                    val q = ny * width + nx
+                    val far = hypot(nx - cx, ny - cy)
+                    if (reached[q] || far > radius || (argb[q] ushr 24) == 0 || far > core && !near(argb[q], argb[p])) continue
+                    reached[q] = true
+                    queue[tail++] = q
+                }
+            }
+            for (i in 0 until tail) reached[queue[i]] = false
+        }
+        val step = max(radius * 0.35f, 0.7f)
+        var last: Pair<Float, Float>? = null
+        for (raw in stroke.points) {
+            val now = raw.first * scale to raw.second * scale
+            val from = last ?: now
+            val n = max(1, (hypot(now.first - from.first, now.second - from.second) / step).toInt())
+            for (i in (if (last == null) n else 1)..n) dab(from.first + (now.first - from.first) * i / n, from.second + (now.second - from.second) * i / n)
+            last = now
+        }
+    }
+}
+
 internal fun limbLabels(argb: IntArray, width: Int, height: Int, pose: Pose, parts: Set<Limb>): ByteArray {
     val labels = ByteArray(width * height) { -1 }
     val best = FloatArray(width * height) { Float.MAX_VALUE }
@@ -386,10 +437,10 @@ internal fun fillFrom(pixels: IntArray, hole: BooleanArray, width: Int, height: 
 }
 
 internal suspend fun cutLimbs(
-    argb: IntArray, width: Int, height: Int, pose: Pose, parts: Set<Limb>, overlap: Float = 1f,
+    argb: IntArray, width: Int, height: Int, pose: Pose, parts: Set<Limb>, overlap: Float = 1f, strokes: List<LimbStroke> = emptyList(),
     mend: suspend (pixels: IntArray, hole: BooleanArray) -> Unit = { pixels, hole -> fillFrom(pixels, hole, width, height) },
 ): List<LimbPiece> {
-    val labels = limbLabels(argb, width, height, pose, parts)
+    val labels = limbLabels(argb, width, height, pose, parts).also { paintLimbs(it, argb, width, height, strokes, 1f, parts) }
     val reach = edgeReach(argb, width, height)
     val used = Limb.entries.filter { limb -> (limb in parts || limb == Limb.Torso) && labels.any { it.toInt() == limb.ordinal } }
     val chest = hypot(pose.getValue(Joint.ShoulderL).first - pose.getValue(Joint.ShoulderR).first, pose.getValue(Joint.ShoulderL).second - pose.getValue(Joint.ShoulderR).second) / 2f

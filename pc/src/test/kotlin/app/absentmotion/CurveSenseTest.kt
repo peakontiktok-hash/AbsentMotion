@@ -16,6 +16,30 @@ import kotlin.math.hypot
 class CurveSenseTest {
     private fun keys(vararg k: Pair<Float, String>) = k.map { Keyframe(it.first, it.second) }
     private fun scene(property: String, kind: String = "shape", children: Int = 0, camera: Boolean = false, ms: Float = 2000f, beats: List<Int> = emptyList(), name: String = "") = CurveScene(property, kind, 1080f, 1920f, 100f, 100f, children, camera, name = name, layerMs = ms, beats = beats)
+    @Test fun curvesAreMadeFromTheMotionItself() {
+        val scenes = listOf("short" to keys(0f to "500,900,0", 0.15f to "560,900,0"), "far" to keys(0f to "150,300,0", 0.15f to "900,1700,0"), "slow" to keys(0f to "150,300,0", 1f to "900,1700,0"), "middle" to keys(0f to "150,300,0", 0.5f to "900,900,0"))
+        val made = scenes.map { (_, k) -> k.curveChoices(1, scene("location")) }
+        for ((i, list) in made.withIndex()) {
+            assertTrue("${scenes[i].first}: ${list.size}", list.size >= 4)
+            for (c in list) assertTrue("${c.reason} ${c.now}", c.now.p.all { it.isFinite() })
+            assertEquals(list.size, list.map { it.now }.toSet().size)
+        }
+        assertEquals("${made.map { it.first().now }}", made.size, made.map { it.first().now }.toSet().size)
+        val calm = scenes[3].second.curveChoices(1, scene("location"), 0.1f).first().now
+        val wild = scenes[3].second.curveChoices(1, scene("location"), 0.9f).first().now
+        fun steep(e: app.absentmotion.model.Easing) = (1..40).maxOf { e.at(it / 40f) - e.at((it - 1) / 40f) }
+        assertTrue("$calm $wild", steep(wild) > steep(calm) * 1.3f)
+        assertEquals(6, (0 until 6).map { scenes[3].second.curveChoices(1, scene("location"), 0.5f, it).first().now }.toSet().size)
+        val through = keys(0f to "100,900,0", 0.3f to "500,900,0", 0.6f to "900,900,0")
+        val first = through[1].copy(e = "cubicBezier 0.3 0.1 0.7 0.5")
+        val follow = listOf(through[0], first, through[2]).curveChoices(2, scene("location")).first { it.reason == CurveReason.Follow }.now
+        val leaving = (1f - app.absentmotion.model.Easing.parse(first.e).at(0.98f)) / 0.02f
+        assertTrue("$follow starts at ${follow.at(0.02f) / 0.02f}, came with $leaving", abs(follow.at(0.02f) / 0.02f - leaving) < 0.7f)
+        val over = scenes[3].second.curveChoices(1, scene("location")).first { it.reason == CurveReason.Over }.now
+        val top = (1..100).maxOf { over.at(it / 100f) }
+        assertTrue("$over $top", top in 1.015f..1.35f)
+    }
+
     private fun why(list: List<Keyframe>, end: Int, scene: CurveScene) = list.curveChoices(end, scene).first().reason
 
     @Test fun eachSituationGetsItsOwnCurve() {

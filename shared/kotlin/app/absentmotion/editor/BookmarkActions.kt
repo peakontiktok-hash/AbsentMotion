@@ -61,16 +61,16 @@ internal fun Scene.isClipBeat(layer: Layer, t: Int): Boolean = frameAt(t) in fra
 
 private const val READING_SHARE = 0.25f
 
-private class HeardBeats(val layer: XmlNode, val bands: Boolean, val beats: BeatAnalysis)
+private class HeardBeats(val layer: XmlNode, val bands: Boolean, val full: Boolean, val beats: BeatAnalysis)
 
 @Volatile private var lastHeard: HeardBeats? = null
 
-internal suspend fun analyzeLayerBeats(context: Context, scene: Scene, layer: Layer, bands: Boolean = false, progress: (Float) -> Unit = {}): BeatAnalysis {
+internal suspend fun analyzeLayerBeats(context: Context, scene: Scene, layer: Layer, bands: Boolean = false, full: Boolean = false, progress: (Float) -> Unit = {}): BeatAnalysis {
     if (layer.soundUri == null) error(AppText.get(R.string.edit_beats_select_layer))
     val lengthMs = layer.endTime - layer.startTime
     if (lengthMs <= 0) error(AppText.get(R.string.edit_beats_no_sound))
     val own = layer.node.with("hidden", null).let { node -> node.copy(children = node.children.filterNot { it.name == "gain" }) }
-    lastHeard?.takeIf { it.bands == bands && it.layer == own }?.let { return it.beats }
+    lastHeard?.takeIf { it.bands == bands && it.full == full && it.layer == own }?.let { return it.beats }
     val alone = Scene(scene.node.copy(children = scene.node.children.filter { it.name !in Scene.LAYER_TAGS } + own))
     var told = 0f
     fun tell(share: Float) {
@@ -116,7 +116,7 @@ internal suspend fun analyzeLayerBeats(context: Context, scene: Scene, layer: La
     }
     val found = withContext(Dispatchers.IO) {
         BeatModel.open(context)?.use { model ->
-            val stream = Beats.Stream(BeatModel.RATE, bands)
+            val stream = Beats.Stream(BeatModel.RATE, bands || full)
             val meter = AttackMeter(BeatModel.RATE)
             try {
                 listen(BeatModel.RATE, Resampler.ULTRA) { pcm, count ->
@@ -142,7 +142,7 @@ internal suspend fun analyzeLayerBeats(context: Context, scene: Scene, layer: La
         listen(Beats.ANALYSIS_RATE, Resampler.HIGH, stream::add)
         withContext(Dispatchers.Default) { stream.analyze().takeIf { found == null || it.even } } ?: found!!
     }
-    lastHeard = HeardBeats(own, bands, beats)
+    lastHeard = HeardBeats(own, bands, full, beats)
     return beats
 }
 

@@ -1,0 +1,230 @@
+{
+ "id": "lamp",
+ "name": "Lamp",
+ "category": "color",
+ "since": "3.0.0",
+ "description": "Lights everything beneath the layer from a lamp you place in 3D: a point, a sun, a spot or a soft area light. The Light tool adds it as a layer of its own.",
+ "params": [
+  {
+   "id": "kind",
+   "label": "Kind",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Point",
+    "Sun",
+    "Spot",
+    "Area"
+   ]
+  },
+  {
+   "id": "light",
+   "label": "Light Position",
+   "type": "point",
+   "default": [
+    0.3,
+    0.25
+   ],
+   "min": -3,
+   "max": 4,
+   "step": 0.001
+  },
+  {
+   "id": "height",
+   "label": "Light Height",
+   "type": "float",
+   "default": 0.5,
+   "min": -1,
+   "max": 3,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "aim",
+   "label": "Aim",
+   "type": "point",
+   "default": [
+    0.5,
+    0.55
+   ],
+   "min": -3,
+   "max": 4,
+   "step": 0.001,
+   "when": {
+    "kind": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "lightColor",
+   "label": "Light Color",
+   "type": "color",
+   "default": "#ffffe2b8"
+  },
+  {
+   "id": "power",
+   "label": "Power",
+   "type": "float",
+   "default": 1.6,
+   "min": 0,
+   "max": 10,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    4
+   ]
+  },
+  {
+   "id": "reach",
+   "label": "Reach",
+   "type": "float",
+   "default": 0.9,
+   "min": 0.05,
+   "max": 8,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    2
+   ],
+   "when": {
+    "kind": [
+     0,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "wide",
+   "label": "Size",
+   "type": "float",
+   "default": 0.15,
+   "min": 0,
+   "max": 3,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "cone",
+   "label": "Cone",
+   "type": "float",
+   "default": 45,
+   "min": 1,
+   "max": 170,
+   "step": 0.5,
+   "when": {
+    "kind": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "blend",
+   "label": "Edge Softness",
+   "type": "float",
+   "default": 0.35,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "kind": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "ambientColor",
+   "label": "Ambient Color",
+   "type": "color",
+   "default": "#ffb9c6ff"
+  },
+  {
+   "id": "ambient",
+   "label": "Ambient",
+   "type": "float",
+   "default": 0.55,
+   "min": 0,
+   "max": 2,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "relief",
+   "label": "Relief",
+   "type": "float",
+   "default": 0.6,
+   "min": 0,
+   "max": 4,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    2
+   ]
+  },
+  {
+   "id": "shine",
+   "label": "Shine",
+   "type": "float",
+   "default": 0.15,
+   "min": 0,
+   "max": 2,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "shadow",
+   "label": "Shadows",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "glow",
+   "label": "Glow",
+   "type": "float",
+   "default": 0.2,
+   "min": 0,
+   "max": 2,
+   "step": 0.01,
+   "percent": true,
+   "slider": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "source",
+   "label": "Shape From",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Brightness",
+    "Depth Map"
+   ]
+  },
+  {
+   "id": "flip",
+   "label": "Flip Depth",
+   "type": "switch",
+   "default": false
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform shader backdrop;\nuniform float kind;\nuniform float2 light;\nuniform float height;\nuniform float2 aim;\nlayout(color) uniform half4 lightColor;\nuniform float power;\nuniform float reach;\nuniform float wide;\nuniform float cone;\nuniform float blend;\nlayout(color) uniform half4 ambientColor;\nuniform float ambient;\nuniform float relief;\nuniform float shine;\nuniform float shadow;\nuniform float glow;\nuniform float source;\nuniform float flip;\nfloat tone(half4 c) { return c.a > 0.0 ? float(dot(c.rgb, half3(0.2126, 0.7152, 0.0722)) / c.a) : 0.0; }\nfloat deep(float2 p) {\n    p = clamp(p, float2(0.5), size - 0.5);\n    half4 b = backdrop.eval(p);\n    float v = source > 0.5 ? tone(image.eval(p)) : (tone(b) * 0.16 + 0.2) * float(b.a);\n    return flip > 0.5 ? 1.0 - v : v;\n}\nfloat soft(float2 p, float r) {\n    float v = deep(p) * 0.2;\n    for (int i = 0; i < 8; i++) {\n        float a = float(i) * 0.785398 + 0.39;\n        v += deep(p + float2(cos(a), sin(a)) * r * (mod(float(i), 2.0) < 0.5 ? 1.0 : 0.5)) * 0.1;\n    }\n    return v;\n}\nhalf4 main(float2 p) {\n    half4 src = backdrop.eval(p);\n    float unit = min(size.x, size.y);\n    float d = source > 0.5 ? deep(p) : soft(p, unit * 0.03);\n    float2 slope = float2(0.0);\n    for (int i = 0; i < 2; i++) {\n        float s = unit * (i == 0 ? 0.012 : 0.034) * (source > 0.5 ? 1.0 : 2.0);\n        float2 g = float2(soft(p + float2(s, 0.0), s) - soft(p - float2(s, 0.0), s), soft(p + float2(0.0, s), s) - soft(p - float2(0.0, s), s)) * 3.0;\n        slope += g / (2.0 * s / unit) * (i == 0 ? 0.16 : 0.24);\n    }\n    slope *= min(1.0, 3.0 / max(length(slope), 0.001));\n    float3 n = normalize(float3(-slope * relief * 1.6, 1.0));\n    float3 at = float3(p / unit, d * 0.5);\n    float3 lamp = float3(light * size / unit, height);\n    float3 goal = float3(aim * size / unit, 0.0);\n    float3 to = lamp - at;\n    bool sun = kind > 0.5 && kind < 1.5;\n    bool spot = kind > 1.5 && kind < 2.5;\n    bool area = kind > 2.5;\n    if (area) { float2 half_ = float2(wide * 0.5 + 0.02); to.xy = lamp.xy + clamp(at.xy - lamp.xy, -half_, half_) - at.xy; }\n    if (sun) to = normalize(lamp - goal + float3(0.0, 0.0, 0.0001)) * 1.2;\n    float far = length(to);\n    float3 dir = to / max(far, 0.0001);\n    float fall = sun ? 0.75 : 1.0 / (1.0 + (far / max(reach, 0.01)) * (far / max(reach, 0.01)) * 1.6);\n    if (spot) {\n        float3 beam = normalize(goal - lamp + float3(0.0, 0.0, -0.0001));\n        float c = dot(-dir, beam);\n        float outer = cos(radians(cone * 0.5));\n        float inner = cos(radians(cone * 0.5 * (1.0 - clamp(blend, 0.02, 1.0))));\n        fall *= smoothstep(outer, max(inner, outer + 0.0005), c) * 1.5;\n    }\n    float wrap = clamp(wide * 0.35, 0.0, 0.5);\n    float lit = max((dot(n, dir) + wrap) / (1.0 + wrap), 0.0);\n    float dark = 0.0;\n    if (shadow > 0.0) {\n        float jitter = fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);\n        for (int i = 0; i < 20; i++) {\n            float k = (float(i) + 0.3 + 0.7 * jitter) / 20.0;\n            k = k * k * 0.9;\n            float3 q = at + to * k;\n            float over = deep(q.xy * unit) * 0.5 - q.z - 0.012;\n            dark = max(dark, smoothstep(0.0, 0.05 + wide * 0.12, over) * (1.0 - k * 0.7));\n        }\n        if (source < 0.5) dark *= 0.35;\n    }\n    float seen = 1.0 - shadow * dark;\n    float spec = pow(max(dot(n, normalize(dir + float3(0.0, 0.0, 1.0))), 0.0), mix(60.0, 8.0, clamp(wide, 0.0, 1.0))) * shine * 2.0;\n    float3 base = src.a > 0.0 ? float3(src.rgb) / float(src.a) : float3(0.0);\n    float3 lamps = float3(lightColor.rgb) * power * fall * seen;\n    float3 color = base * (float3(ambientColor.rgb) * ambient + lamps * lit) + lamps * spec * (0.3 + 0.7 * tone(src));\n    float away = length(p / unit - light * size / unit) / max(reach * 0.45 + wide * 0.3, 0.01);\n    float halo = sun ? 0.0 : glow * exp(-away * away);\n    color += float3(lightColor.rgb) * halo * power * 0.5;\n    color = color / (1.0 + max(color - 0.8, 0.0) * 0.55);\n    float a = max(float(src.a), halo * 0.9 * float(src.a > 0.0 ? 1.0 : 0.0));\n    return half4(half3(clamp(color, 0.0, 1.0) * a), half(a));\n}\n"
+}

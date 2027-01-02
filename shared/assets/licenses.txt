@@ -4378,10 +4378,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ISNet trained on anime characters by SkyTNT, https://github.com/SkyTNT/anime-segmentation, Apache License 2.0. Converted to ncnn with half precision weights. The app downloads it only when the anime background remover is chosen.
 
-## Style transfer
-
-AdaIN style transfer (Huang and Belongie), PyTorch version and decoder weights by Naoto Inoue, https://github.com/naoto0804/pytorch-AdaIN, MIT License, Copyright (c) 2018 Naoto Inoue. The encoder is the first part of VGG-19 by Karen Simonyan and Andrew Zisserman, Creative Commons Attribution 4.0. Converted to ncnn with half precision weights. The app downloads it only when the tool is used.
-
 ## Assistant word finder
 
 The assistant's finder is a small model trained for this project on the app's own effect descriptions. It starts from the GloVe Twitter word vectors by Jeffrey Pennington, Richard Socher and Christopher D. Manning, https://nlp.stanford.edu/projects/glove/, Public Domain Dedication and License.

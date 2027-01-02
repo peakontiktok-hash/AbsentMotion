@@ -96,12 +96,53 @@ private fun read(url: String, limit: Int, headers: Map<String, String> = emptyMa
 
 private val answers = object : LinkedHashMap<String, OverlayPage>(16, 0.75f, true) { override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, OverlayPage>) = size > 40 }
 
-internal suspend fun searchOverlays(text: String, page: Int, key: String = ""): OverlayPage = runInterruptible(Dispatchers.IO) {
-    val url = if (key.isBlank()) archiveSearchUrl(text, page) else "https://api.pexels.com/v1/videos/search?query=${encoded(words(text.substringBefore('|')) + if ("green" in text || "overlay" in text) "" else " overlay black background")}&per_page=$PAGE_ITEMS&page=$page"
-    synchronized(answers) { answers[url] } ?: (if (key.isBlank()) parseArchive(String(read(url, PAGE_BYTES), Charsets.UTF_8)) else parsePexels(String(read(url, PAGE_BYTES, mapOf("Authorization" to key.trim())), Charsets.UTF_8))).also { synchronized(answers) { answers[url] = it } }
+private const val KEPT_MS = 14L * 24 * 60 * 60 * 1000
+private const val KEPT_FILES = 400
+
+internal class OverlayShelf(private val folder: File, private val packed: (String) -> ByteArray? = { null }) {
+    private fun place(url: String, ending: String) = File(folder, java.security.MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).take(12).joinToString("") { "%02x".format(it) } + ending)
+
+    private fun keep(file: File, bytes: ByteArray) {
+        runCatching {
+            folder.mkdirs()
+            val part = File(folder, file.name + ".part")
+            part.writeBytes(bytes)
+            if (!part.renameTo(file)) part.delete()
+            folder.listFiles()?.takeIf { it.size > KEPT_FILES }?.sortedBy { it.lastModified() }?.take(KEPT_FILES / 4)?.forEach { it.delete() }
+        }
+    }
+
+    private val topics: Map<String, OverlayPage> by lazy {
+        runCatching {
+            val all = JSONObject(String(packed("overlays/catalog.json")!!, Charsets.UTF_8))
+            all.keys().asSequence().associateWith { parseArchive(all.getJSONObject(it).toString()) }
+        }.getOrDefault(emptyMap())
+    }
+
+    suspend fun search(text: String, page: Int, key: String = ""): OverlayPage = runInterruptible(Dispatchers.IO) {
+        val url = if (key.isBlank()) archiveSearchUrl(text, page) else "https://api.pexels.com/v1/videos/search?query=${encoded(words(text.substringBefore('|')) + if ("green" in text || "overlay" in text) "" else " overlay black background")}&per_page=$PAGE_ITEMS&page=$page"
+        fun parse(bytes: ByteArray) = String(bytes, Charsets.UTF_8).let { if (key.isBlank()) parseArchive(it) else parsePexels(it) }
+        synchronized(answers) { answers[url] }?.let { return@runInterruptible it }
+        if (key.isBlank() && page == 1) topics[text]?.takeIf { it.items.isNotEmpty() }?.let { return@runInterruptible it }
+        val file = place(url, ".json")
+        val kept = runCatching { file.takeIf { it.isFile }?.let { parse(it.readBytes()) } }.getOrNull()
+        val found = if (kept != null && System.currentTimeMillis() - file.lastModified() < KEPT_MS) kept else try {
+            read(url, PAGE_BYTES, if (key.isBlank()) emptyMap() else mapOf("Authorization" to key.trim())).let { bytes -> parse(bytes).also { keep(file, bytes) } }
+        } catch (e: IOException) { kept ?: throw e }
+        found.also { synchronized(answers) { answers[url] = it } }
+    }
+
+    suspend fun picture(url: String): ByteArray? = runInterruptible(Dispatchers.IO) {
+        val file = place(url, ".img")
+        runCatching { file.takeIf { it.length() > 0 }?.readBytes() }.getOrNull() ?: packed("overlays/" + url.substringAfterLast('/') + ".webp") ?: runCatching { read(url, PICTURE_BYTES) }.getOrNull()?.also { keep(file, it) }
+    }
+
+    companion object {
+        fun of(context: android.content.Context) = OverlayShelf(File(context.cacheDir, "overlay-shelf")) { name -> if (Regex("[A-Za-z0-9._/-]{1,160}").matches(name) && ".." !in name) runCatching { context.assets.open(name).use { it.readBytes() } }.getOrNull() else null }
+    }
 }
 
-internal suspend fun overlayPicture(url: String): ByteArray? = runInterruptible(Dispatchers.IO) { runCatching { read(url, PICTURE_BYTES) }.getOrNull() }
+internal suspend fun searchOverlays(text: String, page: Int, key: String = ""): OverlayPage = OverlayShelf(File(System.getProperty("java.io.tmpdir") ?: ".", "overlay-shelf")).search(text, page, key)
 
 internal suspend fun downloadOverlay(item: OverlayItem, folder: File): File = runInterruptible(Dispatchers.IO) {
     folder.mkdirs()

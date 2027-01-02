@@ -122,18 +122,11 @@ private fun SmoothUpdates(state: EditorState) {
             tools.enhance = tools.enhance.copy(mode = mode, tune = Clarity())
         }
     }
-    LaunchedEffect(state.relightAsk) {
-        val id = state.relightAsk ?: return@LaunchedEffect
-        state.relightAsk = null
-        if (tools.running != null || state.selected?.id != id) return@LaunchedEffect
-        tools.depthLook = app.absentmotion.ai.DepthLook.Light
-        tools.apply(AiAction.Depth)
-    }
     AiEnhanceDialog(tools, state.scene, tuned = true) {}
     StudioSheetHost(state)
     CompSheetHost(state)
     CameraHoldNotice(state)
-    if (state.assistOpen) AssistSheet(state) { state.assistOpen = false }
+    if (state.looksOpen) LooksSheet(state) { state.looksOpen = false }
     if (state.overlaysOpen) OverlaySheet(state) { state.overlaysOpen = false }
     if (state.textMotions) state.selectedId?.let { AnimationSheet(state, it) { state.textMotions = false } }
     AiSmoothDialog(tools, state.scene)

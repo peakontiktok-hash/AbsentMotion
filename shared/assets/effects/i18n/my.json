@@ -1821,6 +1821,54 @@
     }
    }
   },
+  "colormatch": {
+   "description": "Gives the layer the colors of another picture without touching its shapes. The Style transfer tool fills in the values for you; Strength fades it in.",
+   "name": "Color Match",
+   "params": {
+    "amount": {
+     "label": "အားအင်"
+    },
+    "bb": {
+     "label": "Blue from Blue"
+    },
+    "bg": {
+     "label": "Blue from Green"
+    },
+    "br": {
+     "label": "Blue from Red"
+    },
+    "gb": {
+     "label": "Green from Blue"
+    },
+    "gg": {
+     "label": "Green from Green"
+    },
+    "gr": {
+     "label": "Green from Red"
+    },
+    "keep": {
+     "label": "Keep my brightness"
+    },
+    "lb": {
+     "label": "Blue Lift"
+    },
+    "lg": {
+     "label": "Green Lift"
+    },
+    "lr": {
+     "label": "Red Lift"
+    },
+    "rb": {
+     "label": "Red from Blue"
+    },
+    "rg": {
+     "label": "Red from Green"
+    },
+    "rr": {
+     "label": "Red from Red"
+    }
+   }
+  },
   "colorwheels": {
    "aliases": [
     "လစ်ဖ် ဂမ်မာ ဂိန်း"
@@ -5686,6 +5734,76 @@
     }
    }
   },
+  "lamp": {
+   "description": "Lights everything beneath the layer from a lamp you place in 3D: a point, a sun, a spot or a soft area light. The Light tool adds it as a layer of its own.",
+   "name": "Lamp",
+   "params": {
+    "aim": {
+     "label": "Aim"
+    },
+    "ambient": {
+     "label": "ပတ်ဝန်းကျင်အလင်း"
+    },
+    "ambientColor": {
+     "label": "Ambient Color"
+    },
+    "blend": {
+     "label": "Edge Softness"
+    },
+    "cone": {
+     "label": "Cone"
+    },
+    "flip": {
+     "label": "Flip Depth"
+    },
+    "glow": {
+     "label": "လင်းရောင်"
+    },
+    "height": {
+     "label": "အလင်းအမြင့်"
+    },
+    "kind": {
+     "label": "Kind",
+     "options": [
+      "Point",
+      "နေ",
+      "Spot",
+      "Area"
+     ]
+    },
+    "light": {
+     "label": "Light Position"
+    },
+    "lightColor": {
+     "label": "အလင်းအရောင်"
+    },
+    "power": {
+     "label": "Power"
+    },
+    "reach": {
+     "label": "Reach"
+    },
+    "relief": {
+     "label": "Relief"
+    },
+    "shadow": {
+     "label": "အရိပ်များ"
+    },
+    "shine": {
+     "label": "အရောင်တောက်"
+    },
+    "source": {
+     "label": "Shape From",
+     "options": [
+      "အလင်းရောင်",
+      "အနက်ပြမြေပုံ"
+     ]
+    },
+    "wide": {
+     "label": "အရွယ်အစား"
+    }
+   }
+  },
   "lensblur": {
    "description": "အလယ်ပတ်လည်တွင် ထက်မြက်သောဧရိယာ ချန်ထားပြီး အနားများဆီသို့ ကြီးလာသော လှည့်နေသည့်အမှုန်ဝါးမှု။ Blur Zoom ဆိုလျှင် အလယ်မှ အပြင်သို့ မှုန်ဝါးစေပြီး အလွှာ၏အနားကျော်လွန်သွားသည်။",
    "name": "မှန်ဘီလူး မှုန်ဝါးမှု",
@@ -6425,6 +6543,69 @@
     },
     "stand": {
      "label": "ခြေထောက်"
+    }
+   }
+  },
+  "morph": {
+   "description": "Melts the left half of a group into the right half. The Morph tool builds the group for you from any two layers, 3D objects included.",
+   "name": "Morph",
+   "params": {
+    "blur": {
+     "label": "Melt"
+    },
+    "color": {
+     "label": "အရောင်"
+    },
+    "fromCenter": {
+     "label": "First Center"
+    },
+    "fromEdge": {
+     "label": "First Edge"
+    },
+    "fromSize": {
+     "label": "First Size"
+    },
+    "paint": {
+     "label": "အရောင်များ",
+     "options": [
+      "ရောစပ်ရန်",
+      "Keep First",
+      "Keep Second",
+      "One Color"
+     ]
+    },
+    "path": {
+     "label": "Move and Resize"
+    },
+    "pop": {
+     "label": "Bounce Size"
+    },
+    "progress": {
+     "label": "Morph"
+    },
+    "rim": {
+     "label": "Edge Glow"
+    },
+    "rimColor": {
+     "label": "အနားအရောင်"
+    },
+    "swirl": {
+     "label": "ဝဲလှည့်"
+    },
+    "toCenter": {
+     "label": "Second Center"
+    },
+    "toEdge": {
+     "label": "Second Edge"
+    },
+    "toSize": {
+     "label": "Second Size"
+    },
+    "turn": {
+     "label": "လှည့်ပတ်ရန်"
+    },
+    "wave": {
+     "label": "Ripple"
     }
    }
   },

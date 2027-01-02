@@ -90,7 +90,7 @@ object MultiSelect {
     }
 }
 
-private fun EditorState.numbered(base: String): String {
+internal fun EditorState.numbered(base: String): String {
     val used = scene.layers.mapNotNull { it.label.removePrefix("$base ").toIntOrNull().takeIf { _ -> it.label.startsWith("$base ") } }
     return "$base ${(used.maxOrNull() ?: 0) + 1}"
 }

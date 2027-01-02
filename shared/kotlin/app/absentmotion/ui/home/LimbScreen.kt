@@ -4,12 +4,19 @@ import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +55,7 @@ import app.absentmotion.ai.BestCutout
 import app.absentmotion.ai.Bones
 import app.absentmotion.ai.Joint
 import app.absentmotion.ai.Limb
+import app.absentmotion.ai.LimbStroke
 import app.absentmotion.ai.Pose
 import app.absentmotion.ai.SplitLayers
 import app.absentmotion.ai.cutLimbs
@@ -55,6 +63,7 @@ import app.absentmotion.ai.fillFrom
 import app.absentmotion.ai.guessPose
 import app.absentmotion.ai.inpaintArea
 import app.absentmotion.ai.limbLabels
+import app.absentmotion.ai.paintLimbs
 import app.absentmotion.ai.resample
 import app.absentmotion.ai.sizedPose
 import app.absentmotion.ai.solidShare
@@ -101,13 +110,13 @@ internal class LimbPicture(val argb: IntArray, val width: Int, val height: Int) 
 
     fun guess(): Pose = sizedPose(guessPose(look, smallWidth, smallHeight), 1f / small)
 
-    fun tinted(pose: Pose, parts: Set<Limb>): ImageBitmap {
-        val labels = limbLabels(look, smallWidth, smallHeight, sizedPose(pose, small), parts)
+    fun tinted(pose: Pose, parts: Set<Limb>, strokes: List<LimbStroke> = emptyList()): ImageBitmap {
+        val labels = limbLabels(look, smallWidth, smallHeight, sizedPose(pose, small), parts).also { paintLimbs(it, look, smallWidth, smallHeight, strokes, small, parts) }
         val out = IntArray(look.size) { i ->
             val p = look[i]
             val l = labels[i].toInt()
             val a = p ushr 24
-            if (l < 0 || a == 0) 0 else {
+            if (a == 0) 0 else if (l < 0) (a / 5) * 0x01010101 else {
                 val t = Tints[l % Tints.size]
                 fun mix(s: Int) = (((p shr s) and 255) * 0.55f + ((t shr s) and 255) * 0.45f).roundToInt() * a / 255
                 (a shl 24) or (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
@@ -135,14 +144,14 @@ internal suspend fun readLimbPicture(context: android.content.Context, source: S
     try { upright(android.net.Uri.fromFile(made.file).toString()) } finally { made.file.delete() }
 }
 
-internal suspend fun saveLimbs(context: android.content.Context, picture: LimbPicture, pose: Pose, parts: Set<Limb>, folder: File, progress: suspend (Float) -> Unit): List<LimbFile> = withContext(Dispatchers.Default) {
+internal suspend fun saveLimbs(context: android.content.Context, picture: LimbPicture, pose: Pose, parts: Set<Limb>, folder: File, strokes: List<LimbStroke> = emptyList(), progress: suspend (Float) -> Unit): List<LimbFile> = withContext(Dispatchers.Default) {
     folder.mkdirs()
     val light = AiModel.RemoveLight
     val net = if (light.installed(context)) runCatching { AiNet.open(context, light) }.getOrNull() else null
     try {
         val w = picture.width
         val h = picture.height
-        val pieces = cutLimbs(picture.argb, w, h, pose, parts) { pixels, hole ->
+        val pieces = cutLimbs(picture.argb, w, h, pose, parts, strokes = strokes) { pixels, hole ->
             fillFrom(pixels, hole, w, h)
             if (net != null) {
                 val seen = pixels.copyOf()
@@ -188,6 +197,8 @@ internal fun LimbScreen(start: SplitSource?, onAdd: suspend (SplitSource, List<L
     var picture by remember { mutableStateOf<LimbPicture?>(null) }
     var pose by remember { mutableStateOf<Pose>(emptyMap()) }
     var tips by remember { mutableStateOf(true) }
+    var fixing by remember { mutableStateOf(false) }
+    var strokes by remember { mutableStateOf<List<LimbStroke>>(emptyList()) }
     var busy by remember { mutableFloatStateOf(-1f) }
     var job by remember { mutableStateOf<Job?>(null) }
     var failed by remember { mutableStateOf<String?>(null) }
@@ -210,6 +221,7 @@ internal fun LimbScreen(start: SplitSource?, onAdd: suspend (SplitSource, List<L
     LaunchedEffect(source) {
         val from = source ?: return@LaunchedEffect
         picture = null
+        strokes = emptyList()
         work {
             val read = readLimbPicture(context, from) { f -> withContext(Dispatchers.Main) { busy = f } }
             pose = withContext(Dispatchers.Default) { read.guess() }
@@ -227,7 +239,7 @@ internal fun LimbScreen(start: SplitSource?, onAdd: suspend (SplitSource, List<L
                 work {
                     val folder = File(context.cacheDir, "limbs-${System.nanoTime()}")
                     try {
-                        onAdd(from, saveLimbs(context, made, pose, limbParts(tips), folder) { f -> withContext(Dispatchers.Main) { busy = f } })
+                        onAdd(from, saveLimbs(context, made, pose, limbParts(tips), folder, strokes) { f -> withContext(Dispatchers.Main) { busy = f } })
                         Toast.makeText(context, context.getString(R.string.limb_done), Toast.LENGTH_LONG).show()
                     } finally {
                         folder.deleteRecursively()
@@ -238,23 +250,25 @@ internal fun LimbScreen(start: SplitSource?, onAdd: suspend (SplitSource, List<L
         }
     }) {
         Spacer(Modifier.height(12.dp))
-        Text(stringResource(if (now == null) R.string.limb_about else R.string.limb_hint), color = Am.HomeDim, fontSize = 14.sp, lineHeight = 19.sp)
+        Text(stringResource(if (now == null) R.string.limb_about else if (fixing) R.string.limb_fix_hint else R.string.limb_hint), color = Am.HomeDim, fontSize = 14.sp, lineHeight = 19.sp)
         Spacer(Modifier.height(8.dp))
         if (start == null && now == null) PickCard(picked, unreadable, busy < 0f, R.string.split_pick) { picker.launch() }
         if (now != null) {
             Chips(listOf(stringResource(R.string.split_show_all), stringResource(R.string.limb_no_tips)), if (tips) 0 else 1, busy < 0f) { tips = it == 0 }
             Spacer(Modifier.height(8.dp))
-            JointEditor(now, pose, limbParts(tips), busy < 0f) { pose = it }
+            Chips(listOf(stringResource(R.string.limb_joints), stringResource(R.string.limb_fix)), if (fixing) 1 else 0, busy < 0f) { fixing = it == 1 }
+            Spacer(Modifier.height(8.dp))
+            if (fixing) PartPainter(now, pose, limbParts(tips), strokes, busy < 0f) { strokes = it } else JointEditor(now, pose, limbParts(tips), strokes, busy < 0f) { pose = it }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.JointEditor(picture: LimbPicture, pose: Pose, parts: Set<Limb>, enabled: Boolean, onPose: (Pose) -> Unit) {
+private fun ColumnScope.JointEditor(picture: LimbPicture, pose: Pose, parts: Set<Limb>, strokes: List<LimbStroke>, enabled: Boolean, onPose: (Pose) -> Unit) {
     var tinted by remember(picture) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(picture, pose, parts) {
         delay(60)
-        tinted = withContext(Dispatchers.Default) { picture.tinted(pose, parts) }
+        tinted = withContext(Dispatchers.Default) { picture.tinted(pose, parts, strokes) }
     }
     val live by rememberUpdatedState(pose)
     val change by rememberUpdatedState(onPose)
@@ -294,6 +308,83 @@ private fun ColumnScope.JointEditor(picture: LimbPicture, pose: Pose, parts: Set
                 val r = (if (j == held) 9.dp else 6.dp).toPx()
                 drawCircle(Color.Black.copy(alpha = 0.6f), r + 1.5.dp.toPx(), at(j))
                 drawCircle(if (j == held) Am.Accent else Color.White, r, at(j))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.PartPainter(picture: LimbPicture, pose: Pose, parts: Set<Limb>, strokes: List<LimbStroke>, enabled: Boolean, onStrokes: (List<LimbStroke>) -> Unit) {
+    var limb by remember { mutableStateOf<Limb?>(Limb.Torso) }
+    var brush by remember(picture) { mutableFloatStateOf(0.25f) }
+    var smart by remember { mutableStateOf(true) }
+    var tinted by remember(picture) { mutableStateOf<ImageBitmap?>(null) }
+    var zoom by remember(picture) { mutableFloatStateOf(1f) }
+    var shift by remember(picture) { mutableStateOf(Offset.Zero) }
+    var live by remember { mutableStateOf<List<Offset>>(emptyList()) }
+    LaunchedEffect(picture, pose, parts, strokes) { tinted = withContext(Dispatchers.Default) { picture.tinted(pose, parts, strokes) } }
+    val sides = listOf(stringResource(R.string.sprite_trigger_left), stringResource(R.string.sprite_trigger_right))
+    val all by rememberUpdatedState(strokes)
+    val change by rememberUpdatedState(onStrokes)
+    val pick by rememberUpdatedState(limb)
+    val cling by rememberUpdatedState(smart)
+    val radius = max(picture.width, picture.height) * (0.004f + 0.09f * brush * brush)
+    val wide by rememberUpdatedState(radius)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), Arrangement.spacedBy(6.dp)) {
+        for (l in listOf<Limb?>(Limb.Torso) + Limb.entries.filter { it in parts && it != Limb.Torso } + listOf(null)) {
+            val name = if (l == null) stringResource(R.string.limb_erase) else stringResource(limbName(l)) + when (l.name.last()) { 'L' -> " " + sides[0]; 'R' -> " " + sides[1]; else -> "" }
+            val tint = if (l == null) Am.HomeDim else Color(Tints[l.ordinal % Tints.size] or 0xFF000000.toInt())
+            Text(name, Modifier.testTag("limb-pick-${l?.name ?: "Erase"}").clip(RoundedCornerShape(12.dp)).background(if (limb == l) tint else Am.Card).clickable { limb = l }.padding(horizontal = 11.dp, vertical = 7.dp), color = if (limb == l) Color.Black else Am.Navy, fontSize = 13.sp, maxLines = 1)
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), Arrangement.spacedBy(8.dp), androidx.compose.ui.Alignment.CenterVertically) {
+        Text(stringResource(R.string.limb_brush), color = Am.HomeDim, fontSize = 13.sp)
+        app.absentmotion.ui.editor.panels.ThinSlider(brush, { brush = it }, Modifier.weight(1f).testTag("limb-brush"))
+        ToolChip(stringResource(R.string.limb_smart), smart, enabled) { smart = !smart }
+        ToolChip("−", false, zoom > 1f) { zoom = max(1f, zoom / 1.5f); if (zoom == 1f) shift = Offset.Zero }
+        ToolChip("+", false, zoom < 8f) { zoom = min(8f, zoom * 1.5f) }
+        ToolChip(stringResource(R.string.assist_undo), false, strokes.isNotEmpty()) { onStrokes(strokes.dropLast(1)) }
+    }
+    Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card).testTag("limb-paint")) {
+        fun fit(w: Float, h: Float) = min(w / picture.width, h / picture.height) * zoom
+        fun corner(w: Float, h: Float) = Offset((w - picture.width * fit(w, h)) / 2f, (h - picture.height * fit(w, h)) / 2f) + shift
+        Canvas(Modifier.fillMaxSize().padding(12.dp).pointerInput(picture, enabled) {
+            if (!enabled) return@pointerInput
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                down.consume()
+                fun place(at: Offset): Offset { val k = fit(size.width.toFloat(), size.height.toFloat()); val c = corner(size.width.toFloat(), size.height.toFloat()); return Offset((at.x - c.x) / k, (at.y - c.y) / k) }
+                val points = ArrayList<Offset>()
+                points += place(down.position)
+                live = points.toList()
+                var moving = false
+                while (true) {
+                    val event = awaitPointerEvent()
+                    if (event.changes.count { it.pressed } >= 2) {
+                        moving = true
+                        live = emptyList()
+                        val by = event.calculateZoom()
+                        zoom = (zoom * by).coerceIn(1f, 8f)
+                        shift = if (zoom == 1f) Offset.Zero else shift + event.calculatePan()
+                        event.changes.forEach { it.consume() }
+                        continue
+                    }
+                    val main = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!main.pressed) break
+                    main.consume()
+                    if (!moving) { points += place(main.position); live = points.toList() }
+                }
+                if (!moving) change(all + LimbStroke(pick, wide, cling, points.map { it.x to it.y }))
+                live = emptyList()
+            }
+        }) {
+            val k = fit(size.width, size.height)
+            val c = corner(size.width, size.height)
+            tinted?.let { drawImage(it, IntOffset.Zero, IntSize(it.width, it.height), IntOffset(c.x.roundToInt(), c.y.roundToInt()), IntSize((picture.width * k).roundToInt(), (picture.height * k).roundToInt())) }
+            val tint = limb?.let { Color(Tints[it.ordinal % Tints.size] or 0xFF000000.toInt()) } ?: Color.White
+            for (i in live.indices) {
+                val to = Offset(c.x + live[i].x * k, c.y + live[i].y * k)
+                if (i == 0) drawCircle(tint.copy(alpha = 0.6f), radius * k, to) else drawLine(tint.copy(alpha = 0.6f), Offset(c.x + live[i - 1].x * k, c.y + live[i - 1].y * k), to, radius * 2 * k, StrokeCap.Round)
             }
         }
     }

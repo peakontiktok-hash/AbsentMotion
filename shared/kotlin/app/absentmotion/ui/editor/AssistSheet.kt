@@ -3,7 +3,10 @@ package app.absentmotion.ui.editor
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,8 +15,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,8 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -40,7 +45,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,23 +58,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.absentmotion.R
-import app.absentmotion.assist.AssistCloud
-import app.absentmotion.assist.AssistComposer
-import app.absentmotion.assist.AssistSay
-import app.absentmotion.assist.AssistStep
-import app.absentmotion.assist.CloudFailure
-import app.absentmotion.assist.CloudProblem
-import app.absentmotion.assist.CompBrief
-import app.absentmotion.assist.CompKind
+import app.absentmotion.assist.GEMINI_KEYS
+import app.absentmotion.assist.HOME_SERVER
 import app.absentmotion.assist.Look
 import app.absentmotion.assist.LookMath
+import app.absentmotion.assist.ReadyLook
 import app.absentmotion.assist.readLook
+import app.absentmotion.editor.AgentChat
+import app.absentmotion.editor.AgentLine
 import app.absentmotion.editor.AssistKit
 import app.absentmotion.editor.EditorState
-import app.absentmotion.editor.addComp
 import app.absentmotion.editor.assist
 import app.absentmotion.editor.chosenForAssist
-import app.absentmotion.editor.compScene
 import app.absentmotion.i18n.AppText
 import app.absentmotion.platform.ActivityResultContracts
 import app.absentmotion.platform.LocalContext
@@ -79,153 +81,200 @@ import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.withUiFont
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
-internal enum class AssistTab(val label: Int) { Ask(R.string.assist_title), Comp(R.string.assist_tab_comp), Look(R.string.assist_tab_look) }
+internal enum class AssistTab(val label: Int) { Comp(R.string.assist_tab_comp), Look(R.string.assist_tab_look) }
 
-private class AssistLine(val mine: Boolean, val text: String, val found: List<String> = emptyList(), val steps: List<AssistStep> = emptyList()) { var used by mutableStateOf(false) }
-
-private val CompLabels = mapOf(
-    CompKind.Title to R.string.assist_kind_title, CompKind.Lyrics to R.string.assist_kind_lyrics, CompKind.Quote to R.string.assist_kind_quote, CompKind.Countdown to R.string.assist_kind_countdown,
-    CompKind.Outro to R.string.assist_kind_outro, CompKind.Showcase to R.string.assist_kind_showcase, CompKind.List to R.string.assist_kind_list,
-)
-private val StyleLabels = mapOf(
-    "neon" to R.string.assist_style_neon, "anime" to R.string.assist_style_anime, "cinematic" to R.string.assist_style_cinematic, "glitch" to R.string.assist_style_glitch, "clean" to R.string.assist_style_clean, "retro" to R.string.assist_style_retro,
-    "dreamy" to R.string.assist_style_dreamy, "street" to R.string.assist_style_street, "luxury" to R.string.assist_style_luxury, "space" to R.string.assist_style_space, "party" to R.string.assist_style_party,
+private val LookNames = mapOf(
+    "manga-gold" to R.string.look_manga_gold,
+    "manga-duel" to R.string.look_manga_duel,
+    "neon-panel" to R.string.look_neon_panel,
+    "ink" to R.string.look_ink,
+    "teal-orange" to R.string.look_teal_orange,
+    "night-city" to R.string.look_night_city,
+    "golden-hour" to R.string.look_golden_hour,
+    "dream" to R.string.look_dream,
+    "moody" to R.string.look_moody,
+    "blood-moon" to R.string.look_blood_moon,
+    "electric" to R.string.look_electric,
+    "vhs-90s" to R.string.look_vhs_90s,
+    "old-film" to R.string.look_old_film,
+    "analog" to R.string.look_analog,
+    "clean-pop" to R.string.look_clean_pop,
+    "silver" to R.string.look_silver,
+    "snowfall" to R.string.look_snowfall,
+    "galaxy" to R.string.look_galaxy,
+    "toxic" to R.string.look_toxic,
+    "comic" to R.string.look_comic,
 )
 private val Ideas = listOf(R.string.assist_idea_1, R.string.assist_idea_2, R.string.assist_idea_3, R.string.assist_idea_4)
 
 @Composable
-internal fun AssistSheet(state: EditorState, onClose: () -> Unit) {
+internal fun LooksSheet(state: EditorState, onClose: () -> Unit) {
     val context = LocalContext.current
     val kit by produceState<AssistKit?>(null) { value = withContext(Dispatchers.Default) { AssistKit.of(context) } }
     var tab by remember { mutableStateOf(state.assistTab) }
-    var brief by remember { mutableStateOf<CompBrief?>(null) }
-    val lines = remember { mutableStateListOf<AssistLine>() }
-    MotionSheet(stringResource(R.string.assist_title), onClose) {
+    MotionSheet(stringResource(R.string.assist_tab_comp), onClose) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), Arrangement.spacedBy(6.dp)) {
             for (t in AssistTab.entries) Chip(stringResource(t.label), tab == t, Modifier.testTag("assist-tab-${t.name}")) { tab = t }
         }
         val ready = kit
         if (ready == null) Text(stringResource(R.string.ai_loading_model), Modifier.padding(vertical = 30.dp), color = Am.OnDarkDim, fontSize = 14.sp)
-        else when (tab) {
-            AssistTab.Ask -> AskPage(state, ready, lines, onClose, { brief = it; tab = AssistTab.Comp }) { tab = AssistTab.Look }
-            AssistTab.Comp -> CompPage(state, ready, brief, onClose)
-            AssistTab.Look -> LookPage(state, ready, onClose)
+        else if (tab == AssistTab.Comp) ShelfPage(state, ready, onClose) else LookPage(state, ready, onClose)
+    }
+}
+
+@Composable
+private fun ShelfPage(state: EditorState, kit: AssistKit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scene = state.scene
+    var strength by remember { mutableFloatStateOf(1f) }
+    var overlays by remember { mutableStateOf(true) }
+    var subject by remember { mutableStateOf(true) }
+    val wanted = remember { state.lookWords.lowercase().split(' ').toSet() }
+    val looks = remember { kit.looks.sortedByDescending { l -> l.words.count { it in wanted } } }
+    val chosen = state.chosenForAssist.filter { id -> scene.layer(id)?.let { it.kind != "audio" && it.kind != "camera" && !it.locked } == true }.toSet()
+    val pictures = remember { mutableStateMapOf<String, ImageBitmap>() }
+    fun steps(look: ReadyLook, power: Float = strength) = look.steps(AppText.get(LookNames[look.id] ?: R.string.assist_tab_comp), power, 0f, (scene.totalTime / 1000f).coerceAtLeast(0.5f), chosen, overlays, subject)
+    LaunchedEffect(overlays, subject, strength) {
+        kotlinx.coroutines.delay(if (pictures.isEmpty()) 0 else 300)
+        if (scene.layers.isEmpty()) return@LaunchedEffect
+        for (look in looks) {
+            val made = withContext(Dispatchers.Default) { kit.hands.run(scene, steps(look), chosen).scene }
+            val file = File(context.cacheDir, "look-${look.id}.png")
+            val scale = 300f / maxOf(made.width, made.height)
+            if (state.engine.stillPng(made, state.timeMs, (made.width * scale).roundToInt().coerceAtLeast(2), (made.height * scale).roundToInt().coerceAtLeast(2), file)) withContext(Dispatchers.IO) { BitmapFactory.decodeFile(file.path) }?.let { pictures[look.id] = it.asImageBitmap() }
+        }
+    }
+    Text(stringResource(if (scene.layers.isEmpty()) R.string.looks_empty else R.string.looks_about), Modifier.padding(bottom = 8.dp), color = Am.OnDarkDim, fontSize = 13.sp, lineHeight = 18.sp)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), Arrangement.spacedBy(6.dp)) {
+        for (s in listOf(0.4f, 0.7f, 1f)) Chip("${(s * 100).roundToInt()}%", strength == s, Modifier.testTag("looks-$s")) { strength = s }
+        Chip(stringResource(R.string.overlay_title), overlays) { overlays = !overlays }
+        Chip(stringResource(R.string.looks_subject), subject) { subject = !subject }
+    }
+    Column(Modifier.fillMaxWidth().heightIn(max = 470.dp).verticalScroll(rememberScrollState()).padding(bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+        for (row in looks.chunked(3)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            for (look in row) Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Am.Field).clickable(enabled = scene.layers.isNotEmpty(), role = Role.Button) { if (state.assist(kit, steps(look)) > 0) onClose() }.testTag("look-${look.id}")) {
+                Box(Modifier.fillMaxWidth().height(112.dp), Alignment.Center) { pictures[look.id]?.let { Image(it, null, Modifier.fillMaxWidth().height(112.dp), contentScale = ContentScale.Crop) } ?: Text("…", color = Am.OnDarkDim, fontSize = 20.sp) }
+                Text(stringResource(LookNames[look.id] ?: R.string.assist_tab_comp), Modifier.padding(horizontal = 8.dp, vertical = 6.dp), color = Am.OnDark, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            repeat(3 - row.size) { Box(Modifier.weight(1f)) }
         }
     }
 }
 
 @Composable
-private fun AskPage(state: EditorState, kit: AssistKit, lines: MutableList<AssistLine>, onClose: () -> Unit, onComp: (CompBrief) -> Unit, onLook: () -> Unit) {
-    var text by remember { mutableStateOf("") }
+internal fun AgentPanel(state: EditorState, modifier: Modifier, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = LocalEditorScope.current
+    val desk = app.absentmotion.ui.adaptive.deskLayout || LocalWide.current
+    LaunchedEffect(state) { if (state.agent == null) { val kit = withContext(Dispatchers.Default) { AssistKit.of(context) }; if (state.agent == null) state.agent = AgentChat(context.applicationContext, state, kit) } }
+    val chat = state.agent
+    val settings = state.settings
+    var move by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var setup by remember { mutableStateOf(false) }
-    var job by remember { mutableStateOf<Job?>(null) }
-    val scope = rememberCoroutineScope()
+    var text by remember { mutableStateOf("") }
     val scroll = rememberScrollState()
-    val settings = state.settings
-    LaunchedEffect(lines.size) { scroll.animateScrollTo(Int.MAX_VALUE) }
-    fun say(asked: String) {
-        val wish = asked.trim().take(1200)
-        if (wish.isEmpty() || job?.isActive == true) return
-        text = ""
-        if (kit.filter.check(AssistBrainText.plain(wish)).hits > 0) { lines += AssistLine(true, kit.filter.check(wish).text); lines += AssistLine(false, AppText.get(R.string.assist_filtered)); return }
-        lines += AssistLine(true, wish)
-        while (lines.size > 60) lines.removeAt(0)
-        job = scope.launch {
-            val local = withContext(Dispatchers.Default) { kit.brain.answer(wish, state.scene, state.chosenForAssist) }
-            if (settings.assistCloud && settings.cloudServer.isNotEmpty() && local.say != AssistSay.LookNeeded) {
-                try {
-                    val found = withContext(Dispatchers.Default) { kit.brain.similar(wish, 24) }
-                    val answer = AssistCloud.ask(settings.cloudServer, settings.cloudCode, AssistCloud.request(wish, state.scene, state.chosenForAssist, found, kit.effects, kit.filter))
-                    val words = kit.filter.check(answer.say).text
-                    answer.compose?.let { c -> lines += AssistLine(false, words.ifEmpty { AppText.get(R.string.assist_say_comp) }); return@launch onComp(AssistCloud.brief(c, state.scene)) }
-                    val works = answer.steps.filter { it.kind != "compose" }
-                    if (words.isNotEmpty() || works.isNotEmpty()) { lines += AssistLine(false, words.ifEmpty { AppText.get(R.string.assist_say_plan) }, if (works.isEmpty()) local.found.take(4) else emptyList(), works); return@launch }
-                } catch (e: CancellationException) { throw e } catch (e: CloudFailure) { lines += AssistLine(false, AppText.get(problemText(e.problem))) }
+    val lines = chat?.lines.orEmpty()
+    LaunchedEffect(lines.size, chat?.doing) { kotlinx.coroutines.delay(60); scroll.animateScrollTo(Int.MAX_VALUE) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> uris.firstOrNull()?.let { uri -> scope.launch { chat?.attach(uri.toString()) } } }
+    fun send(words: String) { val c = chat ?: return; if (c.ready && !c.busy && words.isNotBlank()) { text = ""; c.say(scope, words) } }
+    Column(modifier.then(if (desk) Modifier.padding(14.dp).offset { androidx.compose.ui.unit.IntOffset(move.x.roundToInt(), move.y.roundToInt()) }.width(370.dp).heightIn(max = 620.dp) else Modifier.fillMaxWidth().systemBarsPadding().imePadding().heightIn(max = 400.dp))
+        .clip(RoundedCornerShape(if (desk) 14.dp else 16.dp)).background(Am.Panel).border(1.dp, Am.Line, RoundedCornerShape(if (desk) 14.dp else 16.dp)).pointerInput(Unit) { detectTapGestures { } }.padding(horizontal = 14.dp).testTag("agent-panel")) {
+        Row(Modifier.fillMaxWidth().height(46.dp).pointerInput(desk) { if (desk) detectDragGestures { change, by -> change.consume(); move += by } }, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.assist_title), Modifier.weight(1f), color = Am.OnDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            if (lines.isNotEmpty()) Chip(stringResource(R.string.agent_new), false) { chat?.clear() }
+            Box(Modifier.width(6.dp))
+            Chip(stringResource(R.string.agent_setup), setup, Modifier.testTag("agent-setup")) { setup = !setup }
+            BarButton(ChromeIcons.Close, stringResource(R.string.action_close), Modifier.size(38.dp), onClick = onClose)
+        }
+        if (setup) Column(Modifier.heightIn(max = 330.dp).verticalScroll(rememberScrollState())) { AgentSetup(state) }
+        else if (chat == null) Text(stringResource(R.string.ai_loading_model), Modifier.padding(vertical = 30.dp), color = Am.OnDarkDim, fontSize = 14.sp)
+        else if (!chat.ready) Column(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.agent_intro), color = Am.OnDark, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(stringResource(R.string.agent_privacy), color = Am.OnDarkDim, fontSize = 12.sp, lineHeight = 17.sp)
+            DialogPill(stringResource(R.string.start), Modifier.fillMaxWidth().testTag("agent-start")) { settings.assistCloud = true }
+        } else {
+            Column(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 120.dp).verticalScroll(scroll), Arrangement.spacedBy(8.dp)) {
+                if (lines.isEmpty()) {
+                    Text(stringResource(R.string.assist_about), color = Am.OnDarkDim, fontSize = 14.sp, lineHeight = 19.sp)
+                    for (idea in Ideas) { val words = stringResource(idea); Chip(words, false, Modifier.testTag("assist-idea")) { send(words) } }
+                }
+                for (line in lines) LineCard(state, chat, line)
+                chat.doing?.let { Text("$it…", Modifier.testTag("agent-doing"), color = Am.Accent, fontSize = 13.sp) }
             }
-            when (local.say) {
-                AssistSay.Comp -> { lines += AssistLine(false, AppText.get(R.string.assist_say_comp)); onComp(local.brief!!) }
-                AssistSay.LookNeeded -> { lines += AssistLine(false, AppText.get(R.string.assist_say_look), local.found); onLook() }
-                AssistSay.NeedLayer -> lines += AssistLine(false, AppText.get(R.string.assist_say_layer), local.found)
-                AssistSay.Plan -> lines += AssistLine(false, AppText.get(R.string.assist_say_plan), local.found.take(4), local.steps)
-                AssistSay.Found -> lines += AssistLine(false, AppText.get(R.string.assist_say_found), local.found)
-                else -> lines += AssistLine(false, AppText.get(R.string.assist_say_none))
-            }
-        }
-    }
-    Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 140.dp, max = 380.dp).verticalScroll(scroll), Arrangement.spacedBy(8.dp)) {
-            if (lines.isEmpty()) {
-                Text(stringResource(R.string.assist_about), color = Am.OnDarkDim, fontSize = 14.sp, lineHeight = 19.sp)
-                for (idea in Ideas) { val words = stringResource(idea); Chip(words, false, Modifier.testTag("assist-idea")) { say(words) } }
-            }
-            for (line in lines) LineCard(state, kit, line, onClose)
-            if (job?.isActive == true) Text(stringResource(R.string.assist_thinking), color = Am.OnDarkDim, fontSize = 13.sp)
-        }
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            TypeField(text, { text = it.take(1200) }, stringResource(R.string.assist_hint), Modifier.weight(1f).testTag("assist-field"), lines = 3) { say(text) }
-            DialogPill(stringResource(R.string.assist_send), Modifier.testTag("assist-send"), enabled = text.isNotBlank()) { say(text) }
-        }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { setup = !setup }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.assist_cloud), Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp)
-            Text(stringResource(if (settings.assistCloud && settings.cloudServer.isNotEmpty()) R.string.assist_cloud_on else R.string.assist_cloud_off), color = Am.Accent, fontSize = 13.sp)
-        }
-        if (setup) CloudSetup(state)
-    }
-}
-
-internal object AssistBrainText { fun plain(text: String) = app.absentmotion.assist.AssistBrain.unquoted(text) }
-
-private fun problemText(problem: CloudProblem): Int = when (problem) {
-    CloudProblem.Offline -> R.string.assist_cloud_offline
-    CloudProblem.Code -> R.string.assist_cloud_code
-    CloudProblem.Slow -> R.string.assist_cloud_slow
-    CloudProblem.Used -> R.string.assist_cloud_used
-    CloudProblem.Busy -> R.string.assist_cloud_busy
-    CloudProblem.Address -> R.string.assist_cloud_address
-}
-
-@Composable
-internal fun CloudSetup(state: EditorState, switch: Boolean = true) {
-    val settings = state.settings
-    var server by remember { mutableStateOf(settings.cloudServer) }
-    var code by remember { mutableStateOf(settings.cloudCode) }
-    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
-        if (switch) {
-            Text(stringResource(R.string.assist_cloud_about), color = Am.OnDarkDim, fontSize = 12.sp, lineHeight = 17.sp)
-            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).toggleable(settings.assistCloud, role = Role.Switch) { settings.assistCloud = it }, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.assist_cloud_use), Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp)
-                PanelSwitch(settings.assistCloud) { settings.assistCloud = it }
-            }
-        }
-        TypeField(server, { server = it.take(140); settings.cloudServer = app.absentmotion.room.RoomCode.cleanServer(server).orEmpty() }, stringResource(R.string.cloud_server), Modifier.fillMaxWidth().testTag("cloud-server")) {}
-        TypeField(code, { code = it.take(80); settings.cloudCode = code.trim() }, stringResource(R.string.cloud_code), Modifier.fillMaxWidth()) {}
-    }
-}
-
-@Composable
-private fun LineCard(state: EditorState, kit: AssistKit, line: AssistLine, onClose: () -> Unit) {
-    if (line.mine) {
-        Box(Modifier.fillMaxWidth(), Alignment.CenterEnd) { Text(line.text, Modifier.clip(RoundedCornerShape(12.dp)).background(Am.Accent).padding(horizontal = 12.dp, vertical = 7.dp), color = Am.OnAccent, fontSize = 14.sp) }
-        return
-    }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Am.Field).padding(12.dp), Arrangement.spacedBy(8.dp)) {
-        Text(line.text, color = Am.OnDark, fontSize = 14.sp, lineHeight = 19.sp)
-        if (line.steps.isNotEmpty()) {
-            for (step in line.steps.take(14)) Text("•  ${kit.line(step)}", color = Am.OnDarkDim, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (line.steps.size > 14) Text("+ ${line.steps.size - 14}", color = Am.OnDarkDim, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DialogPill(stringResource(if (line.used) R.string.assist_undo else R.string.assist_do), Modifier.testTag("assist-do"), primary = !line.used, editor = true) {
-                    if (line.used) { state.undo(); line.used = false } else if (state.assist(kit, line.steps) > 0) line.used = true else state.hint(R.string.assist_nothing_done)
+            chat.picture?.let { shown ->
+                Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Image(remember(shown) { shown.asImageBitmap() }, null, Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                    Chip(stringResource(R.string.delete), false) { chat.picture = null }
                 }
             }
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Chip("+", false, Modifier.testTag("agent-attach")) { picker.launch(arrayOf("image/*")) }
+                TypeField(text, { text = it.take(4000) }, stringResource(R.string.assist_hint), Modifier.weight(1f).testTag("assist-field"), lines = 3) { send(text) }
+                if (chat.busy) DialogPill(stringResource(R.string.agent_stop), Modifier.testTag("agent-stop"), primary = false, editor = true) { chat.stop() }
+                else DialogPill(stringResource(R.string.assist_send), Modifier.testTag("assist-send"), enabled = text.isNotBlank()) { send(text) }
+            }
         }
-        for (key in line.found) FoundRow(state, kit, key, onClose)
+    }
+}
+
+@Composable
+private fun AgentSetup(state: EditorState) {
+    val settings = state.settings
+    val links = LocalUriHandler.current
+    var key by remember { mutableStateOf(settings.geminiKey) }
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.agent_privacy), color = Am.OnDarkDim, fontSize = 12.sp, lineHeight = 17.sp)
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).toggleable(settings.assistCloud, role = Role.Switch) { settings.assistCloud = it }, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.agent_builtin), Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp)
+            PanelSwitch(settings.assistCloud) { settings.assistCloud = it }
+        }
+        Text(stringResource(R.string.agent_gemini), color = Am.OnDark, fontSize = 14.sp)
+        Text(stringResource(R.string.agent_gemini_about), color = Am.OnDarkDim, fontSize = 12.sp, lineHeight = 17.sp)
+        TypeField(key, { key = it.take(200); settings.geminiKey = key.trim() }, stringResource(R.string.agent_gemini_key), Modifier.fillMaxWidth().testTag("gemini-key"), secret = true) {}
+        DialogPill(stringResource(R.string.agent_gemini_get), primary = false, editor = true) { runCatching { links.openUri(GEMINI_KEYS) } }
+        CloudSetup(state)
+    }
+}
+
+@Composable
+internal fun CloudSetup(state: EditorState) {
+    val settings = state.settings
+    var open by remember { mutableStateOf(false) }
+    var server by remember { mutableStateOf(settings.cloudServer.takeIf { it != HOME_SERVER }.orEmpty()) }
+    var code by remember { mutableStateOf(settings.cloudCode) }
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.cloud_own), Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { open = !open }.padding(vertical = 8.dp), color = Am.Accent, fontSize = 13.sp)
+        if (open) {
+            TypeField(server, { server = it.take(140); settings.cloudServer = app.absentmotion.room.RoomCode.cleanServer(server) ?: HOME_SERVER }, stringResource(R.string.cloud_server), Modifier.fillMaxWidth().testTag("cloud-server")) {}
+            TypeField(code, { code = it.take(80); settings.cloudCode = code.trim() }, stringResource(R.string.cloud_code), Modifier.fillMaxWidth()) {}
+        }
+    }
+}
+
+@Composable
+private fun LineCard(state: EditorState, chat: AgentChat, line: AgentLine) {
+    if (line.mine) {
+        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.End) {
+            line.picture?.let { Image(remember(it) { it.asImageBitmap() }, null, Modifier.size(120.dp, 90.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop) }
+            Text(line.text, Modifier.clip(RoundedCornerShape(12.dp)).background(Am.Accent).padding(horizontal = 12.dp, vertical = 7.dp), color = Am.OnAccent, fontSize = 14.sp)
+        }
+        return
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Am.Field).padding(12.dp).testTag("agent-line"), Arrangement.spacedBy(8.dp)) {
+        Text(line.text, color = Am.OnDark, fontSize = 14.sp, lineHeight = 19.sp)
+        if (line.before != null) DialogPill(stringResource(R.string.assist_undo), Modifier.testTag("agent-undo"), primary = false, editor = true) { chat.undo(line) }
+        if (line.steps.isNotEmpty()) {
+            for (step in line.steps.take(14)) Text("•  ${chat.kit.line(step)}", color = Am.OnDarkDim, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            DialogPill(stringResource(if (line.used) R.string.assist_undo else R.string.assist_do), Modifier.testTag("assist-do"), primary = !line.used, editor = true) {
+                if (line.used) { state.undo(); line.used = false } else if (state.assist(chat.kit, line.steps) > 0) line.used = true else state.hint(R.string.assist_nothing_done)
+            }
+        }
+        for (key in line.found) FoundRow(state, chat.kit, key) {}
     }
 }
 
@@ -241,53 +290,6 @@ private fun FoundRow(state: EditorState, kit: AssistKit, key: String, onClose: (
         }
         if (step != null) DialogPill(stringResource(R.string.assist_add), primary = false, editor = true) { if (state.assist(kit, listOf(step)) == 0) state.hint(R.string.assist_say_layer) else state.hint(R.string.assist_added) }
         else if (key.startsWith("tool:")) DialogPill(stringResource(R.string.assist_open), primary = false, editor = true) { onClose(); state.openTool(key.substringAfter(':'), null) }
-    }
-}
-
-@Composable
-private fun CompPage(state: EditorState, kit: AssistKit, given: CompBrief?, onClose: () -> Unit) {
-    val context = LocalContext.current
-    var kind by remember(given) { mutableStateOf(given?.kind ?: CompKind.Title) }
-    var style by remember(given) { mutableStateOf(given?.style ?: "neon") }
-    var words by remember(given) { mutableStateOf(given?.lines?.joinToString("\n").orEmpty()) }
-    var seconds by remember(given) { mutableFloatStateOf(given?.seconds ?: 5f) }
-    var round by remember(given) { mutableIntStateOf(0) }
-    val colors = given?.colors.orEmpty()
-    val scene = state.scene
-    val pictures = remember { mutableStateMapOf<Int, ImageBitmap>() }
-    fun brief(): CompBrief {
-        val clean = kit.filter.check(words).let { if (given?.lines?.joinToString("\n") == words) it.text else words }
-        val lines = clean.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        return CompBrief(kind, style, lines, colors, if (kind == CompKind.Lyrics) maxOf(seconds, lines.size * 0.9f) else seconds, scene.bookmarks.map { it / 1000f }.takeIf { it.size >= 3 && scene.layers.any { l -> l.kind == "audio" } }.orEmpty(),
-            (scene.layers.filter { it.mediaFill != null && !it.locked }.let { all -> all.filter { it.id in state.chosenForAssist }.ifEmpty { all } }).map { it.id }.take(40), scene.width, scene.height, keepLength = false)
-    }
-    val key = listOf(kind, style, words, seconds, round)
-    LaunchedEffect(key) {
-        pictures.clear()
-        kotlinx.coroutines.delay(350)
-        val wish = brief()
-        for (i in 0 until 4) {
-            val made = withContext(Dispatchers.Default) { if (kind == CompKind.Showcase && wish.media.isNotEmpty()) kit.hands.run(scene, AssistComposer.compose(wish, round * 4 + i)).scene else compScene(kit, wish, round * 4 + i, scene.fps) }
-            val file = File(context.cacheDir, "assist-comp-$i.png")
-            val scale = 260f / maxOf(made.width, made.height)
-            if (state.engine.stillPng(made, (made.totalTime * 0.55f).roundToInt(), (made.width * scale).roundToInt().coerceAtLeast(2), (made.height * scale).roundToInt().coerceAtLeast(2), file)) withContext(Dispatchers.IO) { BitmapFactory.decodeFile(file.path) }?.let { pictures[i] = it.asImageBitmap() }
-        }
-    }
-    Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) { for (k in CompKind.entries) Chip(stringResource(CompLabels.getValue(k)), kind == k, Modifier.testTag("comp-kind-${k.id}")) { kind = k } }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) { for (s in AssistComposer.Styles) Chip(stringResource(StyleLabels.getValue(s.id)), style == s.id, Modifier.testTag("comp-style-${s.id}")) { style = s.id } }
-        TypeField(words, { words = it.take(4000) }, stringResource(R.string.assist_comp_words), Modifier.fillMaxWidth().testTag("comp-words"), lines = 5, enter = false) {}
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) { for (s in listOf(3f, 5f, 8f, 12f, 20f, 30f)) Chip("${s.roundToInt()} s", seconds == s) { seconds = s } }
-        if (kind == CompKind.Showcase && scene.layers.none { it.mediaFill != null }) Text(stringResource(R.string.assist_comp_media), color = Am.OnDarkDim, fontSize = 13.sp)
-        for (row in listOf(0, 2)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-            for (i in row..row + 1) Box(Modifier.weight(1f).height(150.dp).clip(RoundedCornerShape(8.dp)).background(Am.Field).clickable(enabled = pictures[i] != null, role = Role.Button) { if (state.addComp(kit, brief(), round * 4 + i)) onClose() }.testTag("comp-$i"), Alignment.Center) {
-                pictures[i]?.let { Image(it, null, Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Fit) } ?: Text("…", color = Am.OnDarkDim, fontSize = 20.sp)
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            Text(stringResource(if (scene.layers.isEmpty() || kind == CompKind.Showcase) R.string.assist_comp_tap else R.string.assist_comp_group), Modifier.weight(1f), color = Am.OnDarkDim, fontSize = 12.sp, lineHeight = 16.sp)
-            DialogPill(stringResource(R.string.assist_comp_more), Modifier.testTag("comp-more"), primary = false, editor = true) { round++ }
-        }
     }
 }
 
@@ -339,10 +341,11 @@ private fun Option(name: String, on: Boolean, change: (Boolean) -> Unit) = Row(M
 }
 
 @Composable
-internal fun TypeField(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier = Modifier, lines: Int = 1, enter: Boolean = true, onDone: () -> Unit) = BasicTextField(
+internal fun TypeField(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier = Modifier, lines: Int = 1, enter: Boolean = true, secret: Boolean = false, onDone: () -> Unit) = BasicTextField(
     value, onValue, modifier.clip(RoundedCornerShape(10.dp)).background(Am.Field).padding(horizontal = 12.dp, vertical = 11.dp),
     textStyle = TextStyle(color = Am.OnDark, fontSize = 15.sp).withUiFont(), cursorBrush = SolidColor(Am.Accent), singleLine = lines == 1 || enter, maxLines = if (enter) 1 else lines, minLines = if (enter) 1 else 2,
     keyboardOptions = KeyboardOptions(imeAction = if (enter) ImeAction.Send else ImeAction.Default), keyboardActions = KeyboardActions(onSend = { onDone() }),
+    visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
     decorationBox = { field -> Box { if (value.isEmpty()) Text(hint, color = Am.OnDarkDim, fontSize = 15.sp, maxLines = lines, overflow = TextOverflow.Ellipsis); field() } },
 )
 

@@ -11,7 +11,7 @@ class AssistStep(val json: JSONObject) {
     val on: String get() = json.optString("on", "selected").ifBlank { "selected" }
 
     companion object {
-        val Kinds = setOf("text", "shape", "background", "overlay", "effect", "adjust", "animate", "transition", "camera", "set", "key", "remove", "uneffect", "length", "color", "marker")
+        val Kinds = setOf("text", "shape", "background", "overlay", "effect", "adjust", "animate", "transition", "camera", "set", "key", "remove", "uneffect", "length", "color", "marker", "tune", "split", "light")
 
         fun of(vararg values: Pair<String, Any?>): AssistStep = AssistStep(JSONObject().also { o -> values.forEach { (k, v) -> if (v != null) o.put(k, v) } })
 
