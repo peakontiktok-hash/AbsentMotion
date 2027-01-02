@@ -193,7 +193,7 @@ class AssistHands(private val effects: EffectCatalog, private val shapes: List<S
 
         fun text(j: JSONObject): Layer {
             val words = clean(j.optString("text"), ASSIST_TEXT).ifBlank { "Text" }.let { if (j.optBoolean("upper")) it.uppercase(Locale.getDefault()) else it }
-            val size = fitted(words, (number(j, "size", 0.01f, 1f) ?: 0.12f) * short, number(j, "wide", 0.5f, 1.2f) ?: 0.6f, number(j, "width", 0.1f, 1f) ?: 0.88f)
+            val size = fitted(words, (number(j, "size", 0.01f, 1f) ?: 0.12f) * short, number(j, "wide", 0.5f, 1.2f) ?: 0.6f, number(j, "width", 0.1f, 1f) ?: 0.88f, number(j, "lines", 1f, 20f)?.toInt())
             val font = j.optString("font").takeIf { FontName.matches(it) } ?: "Roboto"
             val weight = (number(j, "weight", 100f, 900f) ?: 700f).roundToInt() / 100 * 100
             val node = XmlNode("text", attrs(j, words.replace('\n', ' ').take(24)) + linkedMapOf(
@@ -203,14 +203,14 @@ class AssistHands(private val effects: EffectCatalog, private val shapes: List<S
             return Layer(node).withFill("color", AssistWords.color(j.optString("color")) ?: WHITE).withContent(words)
         }
 
-        fun fitted(words: String, size: Float, wide: Float, share: Float): Float {
+        fun fitted(words: String, size: Float, wide: Float, share: Float, most: Int? = null): Float {
             val room = share * w
             val longest = words.split(Regex("\\s+")).maxOfOrNull { it.length } ?: 1
             var out = min(size, room / (longest.coerceAtLeast(1) * wide))
-            repeat(12) {
+            repeat(30) {
                 val lines = words.split('\n').sumOf { line -> Math.ceil((line.length * wide * out / room).toDouble()).toInt().coerceAtLeast(1) }
-                if (lines * out * 1.25f <= h * 0.8f) return out
-                out *= 0.86f
+                if (lines * out * 1.25f <= h * 0.8f && (most == null || lines <= most && words.length * wide * out <= room * most * 0.94f)) return out
+                out *= 0.9f
             }
             return out
         }

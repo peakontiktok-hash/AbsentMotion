@@ -102,6 +102,7 @@ class DeskAssistTest {
         ui.onNodeWithTag("assist-field").performTextInput("make me a neon intro that says \"NIGHT DRIVE\"")
         ui.onNodeWithTag("assist-send").performClick()
         settle(30)
+        ui.waitUntil(timeoutMillis = 180_000) { ui.waitForIdle(); Thread.sleep(50); ui.onAllNodes(hasTestTag("comp-1") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         shot("assist-comp")
         ui.onNodeWithTag("comp-1").performScrollTo().performClick()
         settle(5)

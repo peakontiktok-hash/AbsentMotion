@@ -42,7 +42,7 @@ internal suspend fun EditorState.addPhotoDepth(context: android.content.Context,
     val source = scene.layer(sourceId) ?: return false
     if (parts.size < 2) return false
     edit { now ->
-        val (made, _) = now.withPhotoDepth(source, parts, source.label.ifBlank { "Photo" }, if (move == "push-in") 1.06f else 1.3f)
+        val (made, _) = now.withPhotoDepth(source, parts, source.label.ifBlank { "Photo" }, when (move) { "push-in" -> 1.06f; "orbit" -> 1.48f; else -> 1.3f })
         val seconds = ((source.endTime - source.startTime) / 1000f).coerceIn(0.5f, 10f)
         kit.hands.run(made, listOf(AssistStep.of("do" to "camera", "id" to move, "depth" to true, "start" to source.startTime / 1000f, "seconds" to seconds))).scene
     }

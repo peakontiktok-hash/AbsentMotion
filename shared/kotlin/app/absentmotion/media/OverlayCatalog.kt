@@ -55,7 +55,7 @@ internal fun parseArchive(text: String): OverlayPage {
     val items = (0 until docs.length()).mapNotNull { i ->
         val d = docs.optJSONObject(i) ?: return@mapNotNull null
         val id = d.words("identifier").takeIf { Regex("[A-Za-z0-9._-]{2,120}").matches(it) } ?: return@mapNotNull null
-        val title = d.words("title").ifEmpty { id }.replace(Regex("(?i)\\s*[-|(]*\\s*(hd\\s*)?free (hd )?stock footage.*$"), "").trim().ifEmpty { id }.take(80)
+        val title = d.words("title").ifEmpty { id }.replace(Regex("(?i)\\s*[-|(]*\\s*(hd\\s*)?free (hd |to use )?.*$"), "").trim().ifEmpty { id }.take(80)
         val licence = licenceName(d.words("licenseurl"))
         if (licence.isEmpty() || Unfit.any { it in "$title $id".lowercase() }) return@mapNotNull null
         OverlayItem(id, title, listOf(licence, d.words("creator").take(40)).filter { it.isNotBlank() }.joinToString(" \u00b7 "), "https://archive.org/services/img/$id", null, "green" in title.lowercase() && "screen" in title.lowercase(), "https://archive.org/details/$id")

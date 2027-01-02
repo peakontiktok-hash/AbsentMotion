@@ -17,6 +17,7 @@ Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stan
 - Motion Blur and Smear Frames on a null work on every layer attached to it.
 - Freehand: Bucket fills the closed area you tap, seen over all visible layers, and goes under the lines.
 - Overlays: a library inside the app with openly licensed clips from the Internet Archive, and all of Pexels with your own free key. One press puts a clip on the timeline.
+- Overlay Footage, a new effect: light leaks, light rays, bokeh, dust, smoke, rain, snow, embers, film burn, prism, flare streaks, water light, halftone, speed lines, VHS and sparkles, drawn live. The built-in overlays are remade with it.
 - Topaz-style: a switch for videos over the usual size, up to 4K.
 - Export: AI detail while exporting, on computers. Sharpen, Upscale 2× or Anime 2×.
 - Assistant: ask in your own words for an effect, a change or a place in the app. It works on the device, shows its steps first and does them as one undo step. An optional Cloudflare server answers harder questions.

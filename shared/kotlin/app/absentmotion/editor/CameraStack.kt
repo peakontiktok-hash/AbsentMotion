@@ -87,12 +87,12 @@ private fun Scene.stackMove(move: StackMove, target: Layer, seconds: Float): Lis
     fun s(t: Float, period: Float, shift: Float = 0f) = sin(2 * PI * (t / period + shift)).toFloat()
     when (move) {
         StackMove.Float -> {
-            waves("location", 3, 0.35f) { t -> floatArrayOf(w * 0.014f * s(t, 6.3f), h * 0.018f * s(t, 4.7f, 0.2f), if (lens) far * 0.02f * s(t, 7.9f) else 0f) }
-            waves("rotation", 1, 0.35f) { t -> floatArrayOf(0.9f * s(t, 7.1f, 0.4f)) }
+            waves("location", 3, 0.35f) { t -> floatArrayOf(w * 0.03f * s(t, 5.3f), h * 0.036f * s(t, 3.9f, 0.2f), if (lens) far * 0.035f * s(t, 7.9f) else 0f) }
+            waves("rotation", 1, 0.35f) { t -> floatArrayOf(1.6f * s(t, 6.1f, 0.4f)) }
         }
         StackMove.Handheld -> {
-            waves("location", 3, 0.12f) { t -> floatArrayOf(w * (0.006f * s(t, 1.7f) + 0.003f * s(t, 0.61f, 0.3f)), h * (0.007f * s(t, 1.3f, 0.1f) + 0.003f * s(t, 0.53f)), 0f) }
-            waves("rotation", 1, 0.12f) { t -> floatArrayOf(0.5f * s(t, 2.1f, 0.2f) + 0.2f * s(t, 0.7f)) }
+            waves("location", 3, 0.12f) { t -> floatArrayOf(w * (0.011f * s(t, 1.7f) + 0.005f * s(t, 0.61f, 0.3f)), h * (0.013f * s(t, 1.3f, 0.1f) + 0.005f * s(t, 0.53f)), 0f) }
+            waves("rotation", 1, 0.12f) { t -> floatArrayOf(0.9f * s(t, 2.1f, 0.2f) + 0.3f * s(t, 0.7f)) }
         }
         StackMove.Push, StackMove.Pull -> {
             val near = move == StackMove.Push

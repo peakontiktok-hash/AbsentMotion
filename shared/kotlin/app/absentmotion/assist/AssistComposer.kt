@@ -99,9 +99,9 @@ object AssistComposer {
         }
 
         fun words(text: String, x: Float, y: Float, size: Float, from: Float, to: Float, enter: String?, leave: String? = null, color: String = ink, font: String = s.font, weight: Int = s.weight,
-            wide: Float = s.wide, effects: List<JSONObject> = s.title, width: Float = 0.88f, align: String = "center", enterSeconds: Float = 0.9f, opacity: Float? = null, upper: Boolean = s.upper, name: String? = null) =
+            wide: Float = s.wide, effects: List<JSONObject> = s.title, width: Float = 0.88f, align: String = "center", enterSeconds: Float = 0.9f, opacity: Float? = null, upper: Boolean = s.upper, name: String? = null, lines: Int? = null) =
             step("do" to "text", "text" to text, "x" to x, "y" to y, "size" to size, "start" to from, "end" to to, "in" to enter, "in_seconds" to min(enterSeconds, (to - from) * 0.6f), "out" to leave, "out_seconds" to min(0.45f, (to - from) * 0.25f),
-                "color" to color, "font" to font, "weight" to weight, "wide" to wide, "effects" to JSONArray(effects), "width" to width, "align" to align, "opacity" to opacity, "upper" to upper, "name" to name)
+                "color" to color, "font" to font, "weight" to weight, "wide" to wide, "effects" to JSONArray(effects), "width" to width, "align" to align, "opacity" to opacity, "upper" to upper, "name" to name, "lines" to lines)
 
         fun small(text: String, x: Float, y: Float, size: Float, from: Float, to: Float, enter: String = "text-words", width: Float = 0.8f, align: String = "center", color: String = ink) =
             words(text, x, y, size, from, to, enter, "fade", color, s.subFont, s.subWeight, 0.62f, emptyList(), width, align, 0.8f, 0.9f, upper = s.upper)
@@ -141,22 +141,23 @@ object AssistComposer {
             val center = if (sub.isEmpty()) 0.5f else 0.47f
             marks(0f, total, center + if (tall) 0.1f else 0.17f)
             val size = if (tall) 0.2f else 0.24f
+            val tallLines = if (main.length <= (if (tall) 9 else 18) || !main.trim().contains(' ')) 1 else 2
             when {
                 layout == 0 && main.length <= 14 -> {
-                    words(main, 0.5f, center, if (tall) 0.34f else 0.5f, 0f, total, "fade", "fade", palette[1], effects = emptyList(), opacity = 0.22f, width = 0.99f, name = "Big word")
-                    words(main, 0.5f, center, size, from, total, pick(s.enter), pick(s.leave))
+                    words(main, 0.5f, center, if (tall) 0.34f else 0.5f, 0f, total, "fade", "fade", palette[1], effects = emptyList(), opacity = 0.22f, width = 0.99f, name = "Big word", lines = 1)
+                    words(main, 0.5f, center, size, from, total, pick(s.enter), pick(s.leave), lines = tallLines)
                 }
                 layout == 1 && main.trim().contains(' ') -> {
                     val parts = main.trim().split(Regex("\\s+"))
                     val rows = if (parts.size <= 3) parts else listOf(parts.take(parts.size / 2).joinToString(" "), parts.drop(parts.size / 2).joinToString(" "))
                     val gap = (if (tall) 0.1f else 0.2f).coerceAtMost(0.6f / rows.size)
-                    rows.forEachIndexed { i, row -> words(row, 0.5f, center + (i - (rows.size - 1) / 2f) * gap, size, from + i * 0.16f, total, pick(s.enter), pick(s.leave), if (i % 2 == 1) readable(palette[1], palette[0]) else ink) }
+                    rows.forEachIndexed { i, row -> words(row, 0.5f, center + (i - (rows.size - 1) / 2f) * gap, size, from + i * 0.16f, total, pick(s.enter), pick(s.leave), if (i % 2 == 1) readable(palette[1], palette[0]) else ink, lines = 1) }
                 }
-                layout == 2 && !tall -> words(main, 0.5f, center, size, from, total, pick(s.enter), pick(s.leave), align = "left", width = 0.8f)
-                else -> words(main, 0.5f, center, size, from, total, pick(s.enter), pick(s.leave))
+                layout == 2 && !tall -> words(main, 0.5f, center, size, from, total, pick(s.enter), pick(s.leave), align = "left", width = 0.8f, lines = tallLines)
+                else -> words(main, 0.5f, center, size, from, total, pick(s.enter), pick(s.leave), lines = tallLines)
             }
-            val rows = if (layout == 1) main.trim().split(Regex("\\s+")).size.coerceAtMost(3) else 1
-            sub.take(3).forEachIndexed { i, text -> small(text, 0.5f, center + (if (tall) 0.11f else 0.19f) + (rows - 1) * (if (tall) 0.045f else 0.09f) + i * 0.06f, if (tall) 0.05f else 0.055f, from + 0.7f + i * 0.25f, total) }
+            val rows = if (layout == 1) main.trim().split(Regex("\\s+")).size.coerceAtMost(3) else tallLines
+            sub.take(3).forEachIndexed { i, text -> small(text, 0.5f, center + (if (tall) 0.11f else 0.19f) + (rows - 1) * (if (tall) 0.055f else 0.12f) + i * 0.06f, if (tall) 0.05f else 0.055f, from + 0.7f + i * 0.25f, total) }
         }
 
         fun cuts(count: Int): List<Float> {
@@ -213,7 +214,7 @@ object AssistComposer {
 
         fun outro() {
             marks(0f, total, 0.4f)
-            words(b.lines.firstOrNull() ?: "THANKS FOR WATCHING", 0.5f, if (tall) 0.3f else 0.24f, if (tall) 0.15f else 0.14f, 0.2f, total, pick(s.enter), "fade")
+            words(b.lines.firstOrNull() ?: "THANKS FOR WATCHING", 0.5f, if (tall) 0.3f else 0.24f, if (tall) 0.15f else 0.14f, 0.2f, total, pick(s.enter), "fade", lines = if (tall) 2 else 1)
             val frames = if (tall) listOf(0.5f to 0.5f) else listOf(0.28f to 0.58f, 0.72f to 0.58f)
             frames.forEachIndexed { i, (x, y) ->
                 val w = if (tall) 0.72f else 0.36f
@@ -226,7 +227,7 @@ object AssistComposer {
 
         fun list() {
             val lines = b.lines.ifEmpty { listOf("TOP 3", "First", "Second", "Third") }
-            words(lines.first(), 0.5f, if (tall) 0.2f else 0.18f, if (tall) 0.16f else 0.15f, 0.1f, total, pick(s.enter), "fade")
+            words(lines.first(), 0.5f, if (tall) 0.2f else 0.18f, if (tall) 0.16f else 0.15f, 0.1f, total, pick(s.enter), "fade", lines = 1)
             val rows = lines.drop(1).take(8)
             val gap = (if (tall) 0.56f else 0.62f) / max(rows.size, 3)
             rows.forEachIndexed { i, text ->

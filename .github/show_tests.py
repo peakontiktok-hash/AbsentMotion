@@ -10,6 +10,8 @@ for folder in sys.argv[1:]:
         for out in ET.parse(f).iter("system-out"):
             print("\n".join("SAID " + line for line in (out.text or "").splitlines() if line.startswith(("live ", "dragged ", "video "))))
         for case in ET.parse(f).iter("testcase"):
+            if case.find("skipped") is not None:
+                print("SKIPPED", case.get("name"))
             for node in case.findall("failure"):
                 print("FAILED", case.get("classname"), case.get("name"))
                 print("\n".join((node.text or "").splitlines()[:25]))

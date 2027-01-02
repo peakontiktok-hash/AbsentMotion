@@ -96,7 +96,7 @@ fun List<Keyframe>.curveChoices(end: Int, scene: CurveScene): List<CurveChoice> 
         val shrinking = before != null && !before.still && before.size > here.size * 1.25f
         add(if (shrinking) CurveReason.Settle else CurveReason.Sway, 0.86f + 0.04f * near.size)
     }
-    if (before != null && !before.still && came != null && came < 60f && !last && back != null && back < 60f) add(CurveReason.Flow, if (rig) 0.93f else 0.9f)
+    if (before != null && !before.still && came != null && came < 130f && !last && back != null && back < 130f) add(CurveReason.Flow, if (rig) 0.93f else 0.9f)
     val arrives = scene.startMs + this[end].t * scene.layerMs
     if (scene.beats.any { abs(it - arrives) < 45f } && here.seconds < 0.9f) add(CurveReason.Hit, 0.88f)
     if (named("shake", "impact", "hit", "punch", "slam")) add(CurveReason.Hit, 0.9f)

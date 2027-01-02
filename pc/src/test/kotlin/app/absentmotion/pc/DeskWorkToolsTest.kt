@@ -150,7 +150,7 @@ class DeskWorkToolsTest {
             val rest = still(Scene.parse(nulls("""<effect id="absent.smearframe"><property name="length" type="float" value="6"/></effect>""")), 1600, 640, 360)
             sheet("smear", listOf(plain, blur, smear, own))
             fun ink(p: BufferedImage, y: Int) = (0 until 640).count { x -> Color(p.getRGB(x, y)).let { it.red + it.green + it.blue } > 200 }
-            println("SAID video smear widths: plain ${ink(plain, 120)} blur ${ink(blur, 120)} smear ${ink(smear, 120)} own ${ink(own, 180)} rest ${ink(rest, 120)}")
+            println("video smear widths: plain ${ink(plain, 120)} blur ${ink(blur, 120)} smear ${ink(smear, 120)} own ${ink(own, 180)} rest ${ink(rest, 120)}")
             assertTrue(ink(smear, 120) > ink(plain, 120) + 25 && ink(smear, 240) > ink(plain, 240) + 25)
             assertTrue(ink(own, 180) > ink(plain, 120) + 25)
             assertTrue(apart(plain, blur) > 1.0)
@@ -186,7 +186,7 @@ class DeskWorkToolsTest {
         settle(2)
         assertEquals(null, editor.scene.layer(1)!!.node["parent"])
         val filmed = apart(still(editor.scene, 0, 320, 180), still(editor.scene, 1900, 320, 180))
-        println("SAID video camera: held $held filmed $filmed")
+        println("video camera: held $held filmed $filmed")
         assertTrue("$held $filmed", held < 0.5 && filmed > 3)
     }
 
@@ -217,7 +217,7 @@ class DeskWorkToolsTest {
             val right = still(Scene.parse(lit("""<effect id="absent.relight"><property name="light" type="vec2" value="0.9,0.3"/></effect>""")), 500, w, h)
             sheet("relight", listOf(depth, flat, left, right))
             fun light(p: BufferedImage, x: Int) = Color(p.getRGB(x, 90)).let { it.red + it.green + it.blue }
-            println("SAID video relight: left lamp ${light(left, 120)} ${light(left, 200)}, right lamp ${light(right, 120)} ${light(right, 200)}")
+            println("video relight: left lamp ${light(left, 120)} ${light(left, 200)}, right lamp ${light(right, 120)} ${light(right, 200)}")
             assertTrue(light(left, 120) > light(left, 200) + 40)
             assertTrue(light(right, 200) > light(right, 120) + 40)
         }
@@ -257,12 +257,12 @@ class DeskWorkToolsTest {
             settle(60)
             shot("overlay-live")
             val counts = OverlayTopics.map { (_, topic) -> topic to runCatching { work { searchOverlays(topic, 1) } }.getOrNull() }
-            println("SAID video overlays: ${counts.map { (t, p) -> "$t ${p?.items?.size}" }}")
-            counts.forEach { (t, p) -> println("SAID video overlay $t: ${p?.items?.take(6)?.map { it.title }}") }
+            println("video overlays: ${counts.map { (t, p) -> "$t ${p?.items?.size}" }}")
+            counts.forEach { (t, p) -> println("video overlay $t: ${p?.items?.take(6)?.map { it.title }}") }
             assertTrue(counts.count { (it.second?.items?.size ?: 0) > 0 } >= counts.size / 2)
             val picks = counts.mapNotNull { it.second?.items?.firstOrNull() }.distinctBy { it.id }.take(4)
             val results = picks.map { item -> item.title to (work { withContext(Dispatchers.Main) { addOverlayToTimeline(android.content.Desk.context, editor, item) } } ?: "added") }
-            println("SAID video overlay results: $results")
+            println("video overlay results: $results")
             assertTrue(results.any { it.second == "added" })
             settle(4)
             shot("overlay-added")
@@ -291,7 +291,7 @@ class DeskWorkToolsTest {
                     Triple(kind, file.length(), (System.nanoTime() - started) / 1_000_000)
                 }
             }
-            println("SAID video export enhance: $sizes")
+            println("video export enhance: $sizes")
             sheet("export-enhance", ExportEnhance.entries.map { kind ->
                 val frame = File("build/export-${kind.name}.png").absoluteFile.also { it.delete() }
                 ProcessBuilder(Judge.ffmpeg, "-v", "error", "-y", "-i", File("build/export-${kind.name}.mp4").absolutePath, "-vf", "select=eq(n\\,6)", "-frames:v", "1", frame.path).inheritIO().start().waitFor()

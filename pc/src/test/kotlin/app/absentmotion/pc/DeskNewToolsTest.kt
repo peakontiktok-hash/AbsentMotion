@@ -164,7 +164,8 @@ class DeskNewToolsTest {
         settle()
         val layer = editor.selected!!
         assertEquals(0 to 2000, layer.startTime to layer.endTime)
-        assertEquals("absent.backdrop", layer.effects.single()["id"])
+        assertEquals(0, layer.effects.size)
+        assertEquals("true", layer.node["adjustment"])
         assertEquals(layer.id, editor.scene.layers.last().id)
         shot("adjustment-layer")
     }
